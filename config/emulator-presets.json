@@ -309,7 +309,8 @@
       "folder": "roms/Neo Geo",
       "application": "NeoDS (argv-enabled BlocksDS build)",
       "formats": ".neo",
-      "notes": "Converted Neo Geo arcade games, not Neo Geo Pocket. Install the argv-enabled NeoDS.nds at /_nds/dsi-frontend/plugins/apps/NeoDS.nds. This build is not yet available through the add-on downloader. Original .zip arcade sets require NeoDSConvert on a computer; the selected BIOS is embedded during conversion. No separate BIOS file is loaded by the player. Nested folders and spaces are supported; .cfg save/config files stay beside each .neo. DSi hardware compatibility still needs testing."
+      "notes": "Neo Geo arcade content; Neo Geo Pocket uses NGPDS separately. The emulator writes .cfg saves/configuration beside the game.",
+      "addon": "neods"
     }
   ],
   "profiles": [

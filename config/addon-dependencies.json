@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "reviewed": "2026-11-20",
+  "reviewed": "2026-11-28",
   "default_policy": "bundle approved entries with confirmed coverage; --noncommercial adds permitted no-profit packages; unconfirmed entries are direct-download only",
   "application_directory": "_nds/dsi-frontend/plugins/apps",
   "applications": [
@@ -2093,6 +2093,120 @@
       ],
       "content_guidance": "roms/Tandy MC-10/: .c10 tapes; optional Alice .k7 tapes",
       "bios_mode": "required"
+    },
+    {
+      "id": "neods",
+      "repository": "https://github.com/nextcode4u/NeoDS",
+      "version": "v0.3.0-rc.1",
+      "commit": "f58d8c485aca16ce56cca7bc3e8699a72e952a05",
+      "release": "https://github.com/nextcode4u/NeoDS/releases/tag/v0.3.0-rc.1",
+      "release_assets": [
+        {
+          "name": "BUILD-INFO.json",
+          "url": "https://github.com/nextcode4u/NeoDS/releases/download/v0.3.0-rc.1/BUILD-INFO.json"
+        },
+        {
+          "name": "licenses.zip",
+          "url": "https://github.com/nextcode4u/NeoDS/releases/download/v0.3.0-rc.1/licenses.zip"
+        },
+        {
+          "name": "NeoDS-v0.3.0-rc.1-source.tar.gz",
+          "url": "https://github.com/nextcode4u/NeoDS/releases/download/v0.3.0-rc.1/NeoDS-v0.3.0-rc.1-source.tar.gz"
+        },
+        {
+          "name": "NeoDS-v0.3.0-rc.1.zip",
+          "url": "https://github.com/nextcode4u/NeoDS/releases/download/v0.3.0-rc.1/NeoDS-v0.3.0-rc.1.zip"
+        },
+        {
+          "name": "NeoDS.nds",
+          "url": "https://github.com/nextcode4u/NeoDS/releases/download/v0.3.0-rc.1/NeoDS.nds"
+        },
+        {
+          "name": "SHA256SUMS",
+          "url": "https://github.com/nextcode4u/NeoDS/releases/download/v0.3.0-rc.1/SHA256SUMS"
+        }
+      ],
+      "argv": "direct",
+      "argv_evidence": "https://github.com/nextcode4u/NeoDS/blob/f58d8c485aca16ce56cca7bc3e8699a72e952a05/arm9/source/template.c",
+      "argv_notes": "Accepts argv[1], spaces and nested folders. Reads DSi SD directly without nds-bootstrap or a RAM disk.",
+      "redistribution": "download-only",
+      "permission_confirmed": false,
+      "download_noncommercial": true,
+      "license": "Noncommercial NeoDS/Cyclone/DrZ80; retained SDK notices",
+      "distribution_notes": "Initial release candidate is downloaded directly from the fork, not embedded in Gloam archives, while complete inherited asset/component redistribution coverage is reviewed. The release includes source, noncommercial core terms and SDK notices.",
+      "bios": "NeoDSConvert embeds the owner-supplied BIOS in each .neo game. The player reads no separate BIOS file. Convert original arcade ZIPs first.",
+      "bios_mode": "none",
+      "bios_evidence": "https://github.com/nextcode4u/NeoDS/blob/f58d8c485aca16ce56cca7bc3e8699a72e952a05/readme.md",
+      "license_evidence": "https://github.com/nextcode4u/NeoDS/blob/f58d8c485aca16ce56cca7bc3e8699a72e952a05/release-notices/README.md",
+      "content_guidance": "roms/Neo Geo/: .neo converted arcade games, not Neo Geo Pocket or original arcade ZIPs.",
+      "prerelease": true,
+      "experimental": true,
+      "compatibility_notes": "DSi-mode emulation passed direct launch, pause/resume and save/config reload. Physical DSi, audio quality and loader return remain unverified. Use Save before exiting.",
+      "package": {
+        "source": {
+          "asset": "neods-f58d8c485aca16ce56cca7bc3e8699a72e952a05-source.tar.gz",
+          "url": "https://codeload.github.com/nextcode4u/NeoDS/tar.gz/f58d8c485aca16ce56cca7bc3e8699a72e952a05",
+          "sha256": "4fbb304ba7d5f3fedc1b1133b7645d7cf4581ef0eaea9c8b29211959cbd8c8af"
+        },
+        "files": [
+          {
+            "download": {
+              "asset": "neods-NeoDS.nds",
+              "url": "https://github.com/nextcode4u/NeoDS/releases/download/v0.3.0-rc.1/NeoDS.nds",
+              "sha256": "e3d3c8cc82a1350e4ae301736b7c3d8a60f18ed14bda3181c36f19cef97c4efc"
+            },
+            "format": "raw",
+            "destination": "_nds/dsi-frontend/plugins/apps/NeoDS.nds",
+            "sha256": "e3d3c8cc82a1350e4ae301736b7c3d8a60f18ed14bda3181c36f19cef97c4efc"
+          }
+        ],
+        "notices": [
+          {
+            "member": "NeoDS-f58d8c485aca16ce56cca7bc3e8699a72e952a05/readme.md",
+            "destination": "readme.md"
+          },
+          {
+            "member": "NeoDS-f58d8c485aca16ce56cca7bc3e8699a72e952a05/release-notices/Cyclone.txt",
+            "destination": "release-notices/Cyclone.txt"
+          },
+          {
+            "member": "NeoDS-f58d8c485aca16ce56cca7bc3e8699a72e952a05/release-notices/DrZ80.txt",
+            "destination": "release-notices/DrZ80.txt"
+          },
+          {
+            "member": "NeoDS-f58d8c485aca16ce56cca7bc3e8699a72e952a05/release-notices/README.md",
+            "destination": "release-notices/README.md"
+          },
+          {
+            "member": "NeoDS-f58d8c485aca16ce56cca7bc3e8699a72e952a05/release-notices/sdk/crts-COPYING.mpl2",
+            "destination": "release-notices/sdk/crts-COPYING.mpl2"
+          },
+          {
+            "member": "NeoDS-f58d8c485aca16ce56cca7bc3e8699a72e952a05/release-notices/sdk/crts-COPYING.zlib",
+            "destination": "release-notices/sdk/crts-COPYING.zlib"
+          },
+          {
+            "member": "NeoDS-f58d8c485aca16ce56cca7bc3e8699a72e952a05/release-notices/sdk/gcc-COPYING.RUNTIME",
+            "destination": "release-notices/sdk/gcc-COPYING.RUNTIME"
+          },
+          {
+            "member": "NeoDS-f58d8c485aca16ce56cca7bc3e8699a72e952a05/release-notices/sdk/gcc-COPYING3",
+            "destination": "release-notices/sdk/gcc-COPYING3"
+          },
+          {
+            "member": "NeoDS-f58d8c485aca16ce56cca7bc3e8699a72e952a05/release-notices/sdk/libnds-LICENSE",
+            "destination": "release-notices/sdk/libnds-LICENSE"
+          },
+          {
+            "member": "NeoDS-f58d8c485aca16ce56cca7bc3e8699a72e952a05/release-notices/sdk/libnds-LICENSE.FatFs",
+            "destination": "release-notices/sdk/libnds-LICENSE.FatFs"
+          },
+          {
+            "member": "NeoDS-f58d8c485aca16ce56cca7bc3e8699a72e952a05/release-notices/sdk/picolibc-COPYING",
+            "destination": "release-notices/sdk/picolibc-COPYING"
+          }
+        ]
+      }
     },
     {
       "id": "nesds",

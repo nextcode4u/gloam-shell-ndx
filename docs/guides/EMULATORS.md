@@ -38,7 +38,7 @@ These are default collection folders and configured formats, not every format ea
 | `roms/PC Engine/` | NitroGrafx | .pce cartridge files |
 | `roms/Pokemon Mini/` | PokeMini | .min |
 | `roms/WonderSwan/` | NitroSwan | .ws, .wsc |
-| `roms/Neo Geo/` | NeoDS (argv build, not yet published) | .neo |
+| `roms/Neo Geo/` | NeoDS (argv release candidate) | .neo |
 | `roms/Neo Geo Pocket/` | NGPDS | .ngp, .ngc |
 | `roms/Atari/2600/` | StellaDS | .a26 |
 | `roms/Atari/5200/` | A5200DS | .a52 |
@@ -302,8 +302,8 @@ folders are not assigned automatically.
 
 The `.neo` association targets an argv-enabled BlocksDS NeoDS build at
 `/_nds/dsi-frontend/plugins/apps/NeoDS.nds`. Keep converted games under
-`/roms/Neo Geo/`; Neo Geo Pocket uses NGPDS separately. The custom build is not
-yet published or pinned in the add-on installer. It reads DSi SD directly;
+`/roms/Neo Geo/`; Neo Geo Pocket uses NGPDS separately. Select NeoDS in the add-on installer to download the
+[pinned fork release](https://github.com/nextcode4u/NeoDS/releases/tag/v0.3.0-rc.1). It reads DSi SD directly;
 no RAM disk or nds-bootstrap is required. Hardware testing remains pending.
 
 NeoDSConvert embeds the selected BIOS in each converted game. Original arcade

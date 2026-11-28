@@ -172,6 +172,19 @@ class AddonTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "No pinned binary"):
             selected_applications(self.lock, only=["demo"])
 
+    def test_neods_download_pin_targets_argv_fork_without_bundling(self):
+        root = Path(__file__).resolve().parents[1]
+        lock = json.loads((root / "config/addon-dependencies.json").read_text())
+        entry = next(a for a in lock["applications"] if a["id"] == "neods")
+        self.assertEqual(entry["repository"], "https://github.com/nextcode4u/NeoDS")
+        self.assertEqual(entry["argv"], "direct")
+        self.assertTrue(entry["experimental"])
+        item = next(a for a in download_manifest(lock, set())["applications"] if a["id"] == "neods")
+        self.assertEqual(item["files"][0]["destination"], "_nds/dsi-frontend/plugins/apps/NeoDS.nds")
+        self.assertTrue(item["files"][0]["download"]["url"].startswith(entry["repository"] + "/releases/download/"))
+        with self.assertRaisesRegex(ValueError, "not eligible"):
+            selected_applications(lock, noncommercial=True, only=["neods"])
+
     def test_download_catalog_is_metadata_only_and_excludes_bundled_apps(self):
         root = Path(__file__).resolve().parents[1]
         lock = json.loads((root / "config/addon-dependencies.json").read_text())
@@ -179,7 +192,7 @@ class AddonTests(unittest.TestCase):
         catalog = download_manifest(lock, bundled)
         ready = {a["id"] for a in catalog["applications"]}
         self.assertEqual(len(bundled), 15)
-        self.assertEqual(len(ready), 18)
+        self.assertEqual(len(ready), 19)
         self.assertFalse(ready & bundled)
         all_ids = {app["id"] for app in lock["applications"]}
         self.assertEqual(ready | bundled, all_ids)
@@ -195,7 +208,7 @@ class AddonTests(unittest.TestCase):
         self.assertNotIn("scummvm", bundled)
         with self.assertRaisesRegex(ValueError, "not eligible"):
             selected_applications(lock, only=["scummvm"])
-        self.assertEqual(len(catalog["updates"]), 33)
+        self.assertEqual(len(catalog["updates"]), 34)
         payload = next(a for a in catalog["updates"] if a["id"] == "snemulds")
         self.assertEqual(payload["requires"], ["snemulds", "snemulds-shim"])
         self.assertTrue({"gbarunner3", "nesds", "tuna-vids", "ds994a"} <= ready)
