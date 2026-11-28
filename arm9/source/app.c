@@ -285,7 +285,10 @@ void app_move(App *app, int delta)
     Location *location = &app->locations[app->category];
     int previous = location->selected;
     location->selected =
-        ((location->selected + delta) % app->entry_count + app->entry_count) % app->entry_count;
+        (previous + delta % app->entry_count + app->entry_count) % app->entry_count;
+    /* A wrapped/no-op step must not cancel artwork or postpone autosaving. */
+    if (location->selected == previous)
+        return;
     if (app->category == CATEGORY_SYSTEM && app->installed_open &&
         app->entries[location->selected].kind == ITEM_INSTALLED_TITLE)
         app->installed_selected_id =

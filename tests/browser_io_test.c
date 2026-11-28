@@ -37,6 +37,28 @@ int __wrap_stat(const char *path, struct stat *info)
 }
 static App app;
 static App fast;
+static App before_move;
+static void unchanged_selection(void)
+{
+    int count = fast.entry_count;
+    for (int style = BROWSER_CLASSIC; style < BROWSER_STYLE_COUNT; style++) {
+        fast.browser_style = style;
+        before_move = fast;
+        unsigned opens = all_opens, stats = all_stats;
+        app_move(&fast, 0);
+        app_move(&fast, count);
+        app_move(&fast, -count);
+        assert(!memcmp(&fast, &before_move, sizeof fast));
+        fast.entry_count = 1;
+        before_move = fast;
+        app_move(&fast, 1);
+        app_move(&fast, -1);
+        assert(!memcmp(&fast, &before_move, sizeof fast));
+        assert(all_opens == opens && all_stats == stats);
+        fast.entry_count = count;
+    }
+    fast.browser_style = BROWSER_CLASSIC;
+}
 static void copy_image(const char *from, const char *to)
 {
     FILE *in = fopen(from, "rb"), *out = fopen(to, "wb");
@@ -77,6 +99,7 @@ static void check_fast_covers(const char *root)
     assert(fast.artwork.ready && frames < 12 && fast.entries[0].artwork_hint == 3);
     assert(!strcmp(fast.artwork.source, "Sidecar JPEG"));
     unsigned decodes = artwork_cache_decodes();
+    unchanged_selection();
     fast.navigation_held = true;
     app_move(&fast, 1);
     app_move(&fast, -1);
