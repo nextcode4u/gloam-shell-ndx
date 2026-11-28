@@ -190,7 +190,25 @@ int main(int argc, char **argv)
     assert(retained && retained->ready);
     assert(artwork_shelf_for_entry(&app, 2)->ready);
     assert(app.artwork_reads == shelf_reads); /* Selection does not reload neighbors. */
-    app_reset_preview(&app);
+    /* Grid selection uses the same three path-keyed neighbors as Shelf.
+     * Moving between cells must not discard them or dirty the folder index. */
+    app.browser_style = BROWSER_GRID;
+    app.top_content = TOP_CONTENT_NEIGHBORS;
+    app.shelf_offset_fixed = 0;
+    app.library_index_dirty = false;
+    for (int size = 0; size < ICON_SIZE_COUNT; size++) {
+        app.icon_size = size;
+        app_move(&app, -1);
+        retained = artwork_shelf_for_entry(&app, 1);
+        assert(retained && retained->ready);
+        retained = artwork_shelf_for_entry(&app, 2);
+        assert(retained && retained->ready);
+        app_move(&app, 1);
+        retained = artwork_shelf_for_entry(&app, 0);
+        assert(retained && retained->ready);
+        assert(app.artwork_reads == shelf_reads && !app.library_index_dirty);
+    }
+    browser_reflow(&app); /* Explicit reflow still invalidates stale surfaces. */
     assert(!artwork_shelf_for_entry(&app, 1));
     assert(!app.shelf_resolved[0] && !app.shelf_artwork[2].ready);
     puts("PASS: bounded prepared artwork LRU, negative cache, source invalidation, refresh and "

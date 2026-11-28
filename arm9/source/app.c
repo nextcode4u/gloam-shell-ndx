@@ -311,8 +311,9 @@ void app_move(App *app, int delta)
         return;
     }
     if (layout_is_grid(app)) {
-        browser_reflow(app);
+        browser_ensure_visible(app);
         app->icons_idle_frames = 0;
+        reset_selection_preview(app);
         app_mark_preferences_dirty(app);
         return;
     }

@@ -385,7 +385,7 @@ void browser_batch(App *app, int direction)
     app_mark_preferences_dirty(app);
 }
 
-void browser_reflow(App *app)
+void browser_ensure_visible(App *app)
 {
     if (app->directory_error)
         return; /* An unavailable folder has no snapshot against which to clamp selection. */
@@ -396,7 +396,6 @@ void browser_reflow(App *app)
         location->selected = 0;
     if (app->browser_style == BROWSER_SHELF) {
         location->scroll = location->selected > 0 ? location->selected - 1 : 0;
-        app_reset_preview(app);
         return;
     }
     if (layout_is_grid(app)) {
@@ -414,7 +413,6 @@ void browser_reflow(App *app)
         if (first_row > maximum)
             first_row = maximum;
         location->scroll = first_row * layout_grid_columns(app);
-        app_reset_preview(app);
         return;
     }
     if (location->scroll > location->selected)
@@ -426,6 +424,13 @@ void browser_reflow(App *app)
         last_scroll = 0;
     if (location->scroll > last_scroll)
         location->scroll = last_scroll;
+}
+
+void browser_reflow(App *app)
+{
+    if (app->directory_error)
+        return;
+    browser_ensure_visible(app);
     app_reset_preview(app);
     if (app->browser_style == BROWSER_INDEX)
         browser_index_rebuild(app);

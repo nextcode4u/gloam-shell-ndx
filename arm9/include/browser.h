@@ -7,6 +7,8 @@ void browser_scan_cancel(App *app);
 void browser_scan_begin(App *app);
 void browser_scan_step(App *app);
 void browser_reflow(App *app);
+/* Geometry only: selection changes keep the current folder's artwork cache. */
+void browser_ensure_visible(App *app);
 void browser_refresh(App *app);
 void browser_restore_selection(App *app, const char *path);
 /* Explicit search result: locate across bounded folder batches, never launch. */
