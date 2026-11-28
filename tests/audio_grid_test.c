@@ -240,6 +240,19 @@ int main(int argc, char **argv)
     assert(grid_touch_index(&app, 208, 90) == -1); /* No item after the last. */
     assert(grid_touch_index(&app, 128, 90) == 16);
     app.reduced_motion = false;
+    app.locations[1].selected = 5;
+    app.shelf_offset_fixed = 40 * 256; /* Halfway through a rightward step. */
+    browser_direction(&app, -1, 0);
+    assert(app.locations[1].selected == 4 && app.shelf_offset_fixed == -40 * 256);
+    /* Item 5 stays at x=137, so its center remains touchable after reversal. */
+    assert(grid_touch_index(&app, 168, 90) == 5);
+    browser_direction(&app, 1, 0);
+    assert(app.locations[1].selected == 5 && app.shelf_offset_fixed == 40 * 256);
+    assert(grid_touch_index(&app, 168, 90) == 5);
+    browser_direction(&app, 1, 0);
+    assert(app.shelf_offset_fixed == 80 * 256); /* Repeats never build a queue. */
+    browser_direction(&app, 0, 1);
+    assert(app.shelf_offset_fixed == 0); /* Page jumps remain immediate. */
     for (int i = 0; i < 36; i++) {
         if (i % 9 == 0)
             browser_direction(&app, i % 18 ? -1 : 1, 0);

@@ -292,9 +292,16 @@ void app_move(App *app, int delta)
             app->installed_catalog.titles[app->entries[location->selected].target].title.low;
     if (app->browser_style == BROWSER_SHELF) {
         location->scroll = location->selected > 0 ? location->selected - 1 : 0;
-        app->shelf_offset_fixed = !app->reduced_motion && abs(location->selected - previous) == 1
-                                      ? (location->selected - previous) * 80 * 256
-                                      : 0;
+        int step = location->selected - previous;
+        if (!app->reduced_motion && abs(step) == 1) {
+            /* Keep cards in place when reversing an unfinished slide. Bound
+             * rapid repeats to one card so visual lag cannot accumulate. */
+            int offset = app->shelf_offset_fixed + step * 80 * 256;
+            app->shelf_offset_fixed = offset > 80 * 256    ? 80 * 256
+                                      : offset < -80 * 256 ? -80 * 256
+                                                           : offset;
+        } else
+            app->shelf_offset_fixed = 0;
         app->icons_idle_frames = 0;
         reset_selection_preview(app);
         app_mark_preferences_dirty(app);
