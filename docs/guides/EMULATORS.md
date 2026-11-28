@@ -303,8 +303,8 @@ folders are not assigned automatically.
 The `.neo` association targets an argv-enabled BlocksDS NeoDS build at
 `/_nds/dsi-frontend/plugins/apps/NeoDS.nds`. Keep converted games under
 `/roms/Neo Geo/`; Neo Geo Pocket uses NGPDS separately. Select NeoDS in the add-on installer to download the
-[pinned fork release](https://github.com/nextcode4u/NeoDS/releases/tag/v0.3.0-rc.1). It reads DSi SD directly;
-no RAM disk or nds-bootstrap is required. Hardware testing remains pending.
+[pinned fork release](https://github.com/nextcode4u/NeoDS/releases/tag/v0.3.0-rc.2). It reads DSi SD directly;
+no RAM disk or nds-bootstrap is required. Alpha Mission II launches on the reporting DSi; broader hardware compatibility remains unverified.
 
 NeoDSConvert embeds the selected BIOS in each converted game. Original arcade
 ZIP sets cannot be opened directly. Keep `.cfg` saves beside their `.neo` files.

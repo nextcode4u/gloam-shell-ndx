@@ -17,12 +17,13 @@ Add-on package: direct upstream download with shared installer; terms:
 Noncommercial NeoDS/Cyclone/DrZ80; retained SDK notices.
 
 Experimental download; select this application explicitly using --only /
--Only. DSi-mode emulation passed direct launch, pause/resume and save/config
-reload. Physical DSi, audio quality and loader return remain unverified. Use
-Save before exiting.
+-Only. Alpha Mission II launches on the reporting physical DSi after the
+shared-control cache fix. DSi-mode emulation passed direct launch,
+pause/resume and save/config reload. Broader hardware compatibility, audio
+quality and loader return remain unverified. Use Save before exiting.
 
 Upstream: https://github.com/nextcode4u/NeoDS
-Release: https://github.com/nextcode4u/NeoDS/releases/tag/v0.3.0-rc.1
+Release: https://github.com/nextcode4u/NeoDS/releases/tag/v0.3.0-rc.2
 
 Neo Geo arcade content; Neo Geo Pocket uses NGPDS separately. The emulator
 writes .cfg saves/configuration beside the game.
