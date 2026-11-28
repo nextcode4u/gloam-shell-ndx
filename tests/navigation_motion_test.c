@@ -2,6 +2,7 @@
 #include "app.h"
 #include "cheats.h"
 #include "font_pack.h"
+#include "frame_pacing.h"
 #include "grid.h"
 #include "layout.h"
 #include "library_search.h"
@@ -65,12 +66,16 @@ static void scrolling(int *selected, int *scroll, int list_top, int height, int 
     *scroll = 1;
     navigation_motion_tick(&app);
     int position = navigation_motion_scroll(&app, 1);
+    assert(navigation_motion_active(&app));
+    /* Releasing the D-pad while artwork decodes must still present motion. */
+    assert(frame_pacing_draw_due(100, 100, true, navigation_motion_active(&app)));
     assert(position > 0 && position < 256);
     assert(navigation_motion_index(&app, 1, list_top, height, list_top) == 0);
     assert(navigation_motion_index(&app, 1, list_top, height, list_top + height) == 1);
     rendered();
     memcpy(stationary, bottom.pixels, sizeof stationary);
     app.reduced_motion = true;
+    assert(!navigation_motion_active(&app));
     rendered();
     for (int y = 0; y < 192; y++)
         if (y < list_top || y >= list_top + height * rows)
@@ -85,10 +90,12 @@ static void scrolling(int *selected, int *scroll, int list_top, int height, int 
         rendered();
     }
     assert(navigation_motion_scroll(&app, 0) == 0);
+    assert(!navigation_motion_active(&app));
     *selected = 20;
     *scroll = 13;
     navigation_motion_tick(&app);
     assert(navigation_motion_scroll(&app, 13) == 13 * 256); /* Page jumps snap. */
+    assert(!navigation_motion_active(&app));
     app.reduced_motion = true;
     *selected = 21;
     *scroll = 14;

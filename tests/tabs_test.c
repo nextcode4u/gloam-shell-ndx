@@ -1,6 +1,7 @@
 #include "app.h"
 #include "browser.h"
 #include "font_pack.h"
+#include "frame_pacing.h"
 #include "paths.h"
 #include "preferences.h"
 #include "renderer.h"
@@ -136,6 +137,8 @@ static void check_dock_motion(const char *root)
     motion.tab_focus_fixed = 2 * TAB_POSITION_SCALE;
     motion.frame_count = 100;
     motion.tab_text_started_frame = 100;
+    assert(tabs_motion_active(&motion));
+    assert(frame_pacing_draw_due(100, 100, true, tabs_motion_active(&motion)));
     assert(tabs_visual_start(&motion, 5) == 0);
     unsigned previous = 0;
     for (int step = 0; step < 6; step++) {
@@ -150,6 +153,7 @@ static void check_dock_motion(const char *root)
         previous = start;
     }
     assert(motion.tab_focus_fixed == 3 * TAB_POSITION_SCALE);
+    assert(!tabs_motion_active(&motion));
     /* Reverse while the strip is moving; keep its current visual position. */
     motion.category = 4;
     motion.tab_text_started_frame = motion.frame_count;
@@ -174,6 +178,7 @@ static void check_dock_motion(const char *root)
     motion.reduced_motion = true;
     motion.category = 4;
     assert(tabs_visual_start(&motion, 5) == 2 * TAB_POSITION_SCALE);
+    assert(!tabs_motion_active(&motion));
     tabs_motion_tick(&motion);
     assert(motion.tab_focus_fixed == 4 * TAB_POSITION_SCALE);
     motion.reduced_motion = false;

@@ -31,6 +31,7 @@
 #include "startup.h"
 #include "storage_state.h"
 #include "system_routes.h"
+#include "tabs.h"
 #include "themes.h"
 #include "update_transport.h"
 #include <dswifi9.h>
@@ -998,8 +999,11 @@ int main(int argc, char **argv)
                         !app.picker.open && !app.settings.open;
         bool decoder_progress = boot_finished && browsing && artwork_cache_pending() &&
                                 !image_job_task_pending() && image_job_yields() != previous_yields;
+        bool moving =
+            decoder_progress && (navigation_motion_active(&app) || tabs_motion_active(&app) ||
+                                 (!app.reduced_motion && app.shelf_offset_fixed != 0));
         if (!frame_pacing_draw_due(splash_clock, last_presented, decoder_progress,
-                                   down || repeat || keysHeld())) {
+                                   down || repeat || keysHeld() || moving)) {
             diagnostics_observe_frame(splash_clock, app.frame_count, artwork_cache_pending());
             cothread_yield();
             continue;

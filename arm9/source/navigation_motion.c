@@ -111,6 +111,12 @@ static bool current(const App *app)
            scope == app->navigation_motion.scope && selected == app->navigation_motion.selected &&
            scroll == app->navigation_motion.scroll;
 }
+bool navigation_motion_active(const App *app)
+{
+    return current(app) &&
+           (app->navigation_motion.focus_fixed != app->navigation_motion.selected * 256 ||
+            app->navigation_motion.scroll_fixed != app->navigation_motion.scroll * 256);
+}
 int navigation_motion_scroll(const App *app, int scroll)
 {
     return current(app) && scroll == app->navigation_motion.scroll

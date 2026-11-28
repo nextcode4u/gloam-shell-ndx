@@ -61,7 +61,8 @@ Transient metadata read errors do not create hints.
 
 During idle browser cover decoding, the frame loop waits two VBlanks after the
 last display transfer before repainting. Decoder slices and input polling continue;
-input, decoder completion, dialogs and theme-loading jobs bypass this limit.
+input, unfinished navigation motion, decoder completion, dialogs and theme-loading jobs
+bypass this limit.
 This avoids repainting both themed screens after every small decoder slice.
 
 Native title discovery publishes boot-content IDs only after complete metadata

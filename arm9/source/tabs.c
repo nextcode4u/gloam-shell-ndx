@@ -250,6 +250,12 @@ int tabs_visual_focus(const App *app)
                : app->tab_focus_fixed;
 }
 
+bool tabs_motion_active(const App *app)
+{
+    int focus = app->rail_focus ? app->rail_selected : app->category;
+    return tabs_visual_focus(app) != focus * TAB_POSITION_SCALE;
+}
+
 void tabs_motion_tick(App *app)
 {
     app->tab_focus_fixed = tabs_visual_focus(app);
