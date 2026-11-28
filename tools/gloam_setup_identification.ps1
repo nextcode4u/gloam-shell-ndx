@@ -118,10 +118,15 @@ function Find-GloamDatNames([string]$Root, [string]$Content, [string]$System, [s
     }
 }
 
+function Get-GloamCatalogArtworkUrl([string]$System, [string]$Name) {
+    $repository=Get-GloamCoverRepository $System
+    return 'https://raw.githubusercontent.com/libretro-thumbnails/'+[Uri]::EscapeDataString($repository.Name)+'/'+$repository.Branch+'/Named_Boxarts/'+[Uri]::EscapeDataString($Name+'.png')
+}
 function Get-GloamIdentifiedCover([string]$Root, [string]$Content, [string]$System, [string]$Name, [string]$Region, [bool]$UseDat, [string]$Cache, [string]$ArchiveMember="", [string]$IdentityChoice="") {
     $system=Resolve-GloamArtworkSystem $Content $System
     if ($IdentityChoice) {
-        $url=Get-GloamArtworkUrl $Root $Content $system $IdentityChoice $Region
+        $choiceSystem=if ($system -eq 'Nintendo DS (GameTDB ID)') { 'Nintendo - Nintendo DS' } else { $system }
+        $url=Get-GloamCatalogArtworkUrl $choiceSystem $IdentityChoice
         return [pscustomobject]@{Bytes=(Get-GloamArtworkDownload $url);Url=$url;Identification='User-selected title (review)';Name=$IdentityChoice}
     }
     if ($system -eq 'Nintendo DS (GameTDB ID)') {
@@ -171,8 +176,7 @@ function Get-GloamIdentifiedCover([string]$Root, [string]$Content, [string]$Syst
             if ($available[0] -cne $candidate.Name) { $candidate=[pscustomobject]@{Name=$available[0];Method=($candidate.Method+' / title catalog match; artwork region/revision may differ')} }
         }
         $url=if ($null -ne $catalog) {
-            $repository=Get-GloamCoverRepository $system
-            'https://raw.githubusercontent.com/libretro-thumbnails/'+[Uri]::EscapeDataString($repository.Name)+'/'+$repository.Branch+'/Named_Boxarts/'+[Uri]::EscapeDataString($candidate.Name+'.png')
+            Get-GloamCatalogArtworkUrl $system $candidate.Name
         } else { Get-GloamArtworkUrl $Root $Content $system $candidate.Name $Region }
         if ($seen.ContainsKey($url)) { continue }; $seen[$url]=$true
         try {
@@ -256,6 +260,11 @@ function Get-GloamCoverNameKey([string]$Name) {
     $name=$Name -replace '^\d{4}\s*-\s*','' -replace '\[!?\]',''
     return (($name.Normalize([Text.NormalizationForm]::FormKC).ToLowerInvariant() -replace '[^\p{L}\p{Nd}]',''))
 }
+function Get-GloamCoverYear([string]$Name) {
+    $year=[regex]::Match($Name,'\(((?:19|20)[0-9]{2})(?:[)\-])')
+    if ($year.Success) { return $year.Groups[1].Value }
+    return ''
+}
 function Get-GloamCoverBaseKey([string]$Name) {
     # Regions/revisions share box artwork; hacks, prototypes and demos do not.
     if ($Name -match '[\(\[].*\b(hack|prototype|proto|beta|demo|unl|homebrew)\b') { return '' }
@@ -291,7 +300,17 @@ function Find-GloamCatalogCoverNames($Catalog, [string]$Name) {
         if ($base -and $Catalog.Titles.ContainsKey($base)) {
             # These are artwork aliases for the same title, not checksum-based
             # identification. Prefer an English/US box, then a stable name.
-            $matches=@($Catalog.Titles[$base].ToArray() | Sort-Object @{Expression={if ($_ -match '\(USA') {0} elseif ($_ -match '\(Europe|\(World') {1} else {2}}}, @{Expression={$_}} | Select-Object -First 1)
+            $titles=@($Catalog.Titles[$base].ToArray())
+            $year=Get-GloamCoverYear $Name
+            $years=@($titles | ForEach-Object { Get-GloamCoverYear $_ } | Where-Object { $_ } | Sort-Object -Unique)
+            if ($year -and $years.Count) {
+                $titles=@($titles | Where-Object { (Get-GloamCoverYear $_) -ceq $year })
+            } elseif (-not $year -and $years.Count -gt 1) {
+                $error=[InvalidOperationException]::new('Same-name games from different years require an artwork choice.')
+                $error.Data['Choices']=$titles
+                throw $error
+            }
+            $matches=@($titles | Sort-Object @{Expression={if ($_ -match '\(USA') {0} elseif ($_ -match '\(Europe|\(World') {1} else {2}}}, @{Expression={$_}} | Select-Object -First 1)
         }
     }
     if ($matches.Count -eq 1) { return $matches }

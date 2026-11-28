@@ -276,7 +276,8 @@ association defaults. Save/configuration files and support directories are skipp
   Choose a system or correct the exact title for a single checked item when needed.
   DAT identification can resolve renamed files. Cached platform catalogues also
   match punctuation, release numbers and TOSEC titles. Same-title box art may
-  use another region or revision; hacks and ambiguous names need review.
+  use another region or revision. Different known release years, hacks and
+  ambiguous names need review.
   DS cover language can be selected explicitly. A missing match is not an error
   in the ROM, and these services do not have covers for every title.
 - **Fill missing covers** downloads and applies matches throughout the chosen

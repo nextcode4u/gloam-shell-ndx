@@ -1821,4 +1821,16 @@ function Get-GloamArtworkDownload($Url) {
 }
 $match=Get-GloamIdentifiedCover $root 'roms/Atari/8-bit/Authored Test.atr' 'Automatic by folder' 'Authored Test' 'US' $false (Join-Path $root 'metadata')
 if ($match.Bytes.Length -ne 3) { throw 'No artwork returned' }
+$chosen=Get-GloamIdentifiedCover $root 'roms/Atari/8-bit/Authored Test.atr' 'Automatic by folder' 'Authored Test' 'US' $false (Join-Path $root 'metadata') '' 'Authored Test'
+if ($chosen.Bytes.Length -ne 3 -or $chosen.Identification -notlike 'User-selected*') { throw 'Manual artwork choice used the wrong source' }
+""")
+
+    def test_same_named_covers_do_not_cross_known_release_years(self):
+        self.run_ps('. '+literal(win(self.installer/'gloam-setup-artwork.ps1'))+'; . '+literal(win(self.installer/'gloam-setup-identification.ps1'))+r"""
+$catalog=New-GloamCoverCatalogIndex @('Example (1984)(Publisher A)','Example (1990)(Publisher B)')
+if ((Find-GloamCatalogCoverNames $catalog 'Example (1990)(Publisher B)[a]') -cne 'Example (1990)(Publisher B)') { throw 'Wrong release year chosen' }
+if (@(Find-GloamCatalogCoverNames $catalog 'Example (1987)(Unknown)').Count) { throw 'Known mismatching year accepted' }
+$refused=$false
+try { Find-GloamCatalogCoverNames $catalog 'Example'|Out-Null }catch{$refused=$_.Exception.Data.Contains('Choices')}
+if (-not $refused) { throw 'Different-year games were guessed' }
 """)
