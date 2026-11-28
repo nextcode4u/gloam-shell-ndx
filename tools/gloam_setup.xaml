@@ -350,6 +350,7 @@
               <Button x:Name="ArtworkMissing" Content="Select missing"/>
               <Button x:Name="ArtworkClearChecks" Content="Clear selection"/>
               <Button x:Name="ArtworkFetch" Content="Download previews"/>
+              <Button x:Name="ArtworkFillMissing" Content="Fill missing covers" ToolTip="Download and apply missing covers across this folder. Existing artwork is kept. Same-title artwork may use another region. Supports large libraries without the preview batch limit; Cancel keeps completed covers."/>
               <Button x:Name="ArtworkImport" Content="Import image..."/>
               <Button x:Name="ArtworkMetadata" Content="Edit title details..." ToolTip="Edit or import optional title, developer, year, genre and description for the top-screen Context view."/>
               <Button x:Name="ArtworkRemove" Content="Clear assignment" ToolTip="Restore automatic artwork lookup. Original images, sidecars and embedded art are not deleted."/>

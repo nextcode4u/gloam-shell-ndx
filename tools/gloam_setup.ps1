@@ -141,12 +141,12 @@ function Start-SetupJob([string]$Action, [string[]]$Sources = @(), [hashtable]$O
     $null = $process.Handle # Keep a process handle so ExitCode remains available after exit.
     $script:Job = @{ Process = $process; Folder = $folder; Action = $Action }; $script:LastLog = ''
     $ui.Workspace.IsEnabled = $Action -in @('ThemeCatalog','ThemePreview'); $ui.TargetBar.IsEnabled = $false; $ui.Progress.Visibility = 'Visible'; $ui.Progress.IsIndeterminate = $true
-    $ui.CancelArtwork.Visibility = if ($Action -in @('ArtworkScan','ArtworkFetch','ThemeCatalog','ThemePreview','ThemeInstall','BuildSearchIndex')) { 'Visible' } else { 'Collapsed' }; $ui.CancelArtwork.IsEnabled=$true
+    $ui.CancelArtwork.Visibility = if ($Action -in @('ArtworkScan','ArtworkFetch','ArtworkFillMissing','ThemeCatalog','ThemePreview','ThemeInstall','BuildSearchIndex')) { 'Visible' } else { 'Collapsed' }; $ui.CancelArtwork.IsEnabled=$true
     $ui.CancelArtwork.Content = if ($Action -eq 'BuildSearchIndex') { 'Cancel search index' } elseif ($Action -like 'Theme*') { 'Cancel theme operation' } else { 'Cancel artwork operation' }
     $ui.Status.Text = 'Working: ' + $Action; Write-Activity ('Started: ' + $Action)
 }
 $ui.CancelArtwork.Add_Click({ Invoke-UiAction {
-    if ($null -eq $script:Job -or $script:Job.Action -notin @('ArtworkScan','ArtworkFetch','ThemeCatalog','ThemePreview','ThemeInstall','BuildSearchIndex')) { return }
+    if ($null -eq $script:Job -or $script:Job.Action -notin @('ArtworkScan','ArtworkFetch','ArtworkFillMissing','ThemeCatalog','ThemePreview','ThemeInstall','BuildSearchIndex')) { return }
     [IO.File]::WriteAllText((Join-Path $script:Job.Folder 'cancel'), '')
     $ui.CancelArtwork.IsEnabled=$false
     $ui.Status.Text='Cancelling after the current file/request; existing SD files will be kept.'

@@ -50,6 +50,14 @@ function Show-GloamArtworkSelection {
 function Complete-GloamArtworkJob($Job) {
     if ($Job.Action -notlike 'Artwork*') { return }
     if ($Job.Action -in @('ArtworkDatImport','ArtworkDatUpdate')) { $ui.ArtworkSummary.Text='DAT metadata is ready on this PC. Download previews to identify checked files; see the activity log for imported record counts.'; return }
+    if ($Job.Action -eq 'ArtworkFillMissing') {
+        $summary=Join-Path $Job.Folder 'cover-summary.json'
+        if (Test-Path -LiteralPath $summary) {
+            $counts=[IO.File]::ReadAllText($summary)|ConvertFrom-Json
+            $ui.ArtworkSummary.Text="Covers: $($counts.Applied) installed, $($counts.Kept) kept, $($counts.Unmatched) unmatched. Scan a collection to review it. Detailed report: $(Join-Path $Job.Folder 'cover-results.jsonl')"
+        }
+        return
+    }
     $file = Join-Path $Job.Folder 'artwork-results.json'
     if (-not (Test-Path -LiteralPath $file)) { return }
     $results = @(Get-Content -LiteralPath $file -Raw -Encoding UTF8 | ConvertFrom-Json | ForEach-Object { $_ })
@@ -98,6 +106,9 @@ $ui.ArtworkMissing.Add_Click({
     $ui.ArtworkList.Items.Refresh()
 })
 $ui.ArtworkClearChecks.Add_Click({ foreach ($item in $ui.ArtworkList.ItemsSource) { $item.Selected=$false }; $ui.ArtworkList.Items.Refresh() })
+$ui.ArtworkFillMissing.Add_Click({ Invoke-UiAction {
+    Start-SetupJob 'ArtworkFillMissing' @() @{ Folder=$ui.ArtworkFolder.Text; Recursive=[bool]$ui.ArtworkRecursive.IsChecked; System=[string]$ui.ArtworkSystem.SelectedItem; Region=[string]$ui.ArtworkRegion.SelectedItem; UseDat=[bool]$ui.ArtworkUseDat.IsChecked; DatDirectory=(Join-Path $env:LOCALAPPDATA 'Gloam/Setup/databases') }
+} })
 $ui.ArtworkFetch.Add_Click({ Invoke-UiAction {
     $ui.ArtworkList.CommitEdit() | Out-Null
     $items = @($ui.ArtworkList.ItemsSource | Where-Object Selected)

@@ -49,6 +49,10 @@ try {
             $count=Update-GloamDat $job.Options.DatDirectory $job.Options.System
             Write-Host ("Updated $count identification records for " + $job.Options.System)
         }
+        'ArtworkFillMissing' {
+            if ($job.Offline) { throw 'Cover downloads require an internet connection.' }
+            Install-GloamMissingCovers $root $job.Options.Folder ([bool]$job.Options.Recursive) $job.Options.System $job.Options.Region ([bool]$job.Options.UseDat) $job.Options.DatDirectory ([IO.Path]::GetDirectoryName($Request)) | Out-Null
+        }
         'ArtworkScan' {
             $rows = @(Get-GloamArtworkLibrary $root $job.Options.Folder ([bool]$job.Options.Recursive))
             [IO.File]::WriteAllText((Join-Path ([IO.Path]::GetDirectoryName($Request)) 'artwork-results.json'), (ConvertTo-Json -InputObject $rows -Depth 12), [Text.UTF8Encoding]::new($false))

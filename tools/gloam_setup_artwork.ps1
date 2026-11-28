@@ -6,8 +6,8 @@ $GloamArtworkSystems = [ordered]@{
     'Nintendo - Nintendo Entertainment System'='NES'; 'Nintendo - Super Nintendo Entertainment System'='SNES';
     'Sega - Mega Drive - Genesis'='Genesis'; 'Sega - Master System - Mark III'='Master System';
     'Sega - Game Gear'='Game Gear'; 'Sega - SG-1000'='SG-1000';
-    'NEC - PC Engine - TurboGrafx 16'='PC Engine'; 'Bandai - WonderSwan'='WonderSwan';
-    'SNK - Neo Geo Pocket Color'='Neo Geo Pocket'; 'Atari - 2600'='2600';
+    'NEC - PC Engine - TurboGrafx 16'='PC Engine'; 'Bandai - WonderSwan'='WonderSwan'; 'Bandai - WonderSwan Color'='WonderSwan';
+    'SNK - Neo Geo Pocket Color'='Neo Geo Pocket'; 'SNK - Neo Geo Pocket'='Neo Geo Pocket'; 'SNK - Neo Geo'='Neo Geo'; 'Atari - 2600'='2600';
     'Atari - 5200'='5200'; 'Atari - 7800'='7800'; 'Atari - Lynx'='Lynx';
     'Coleco - ColecoVision'='ColecoVision'; 'Mattel - Intellivision'='Intellivision';
     'Nintendo - Pokemon Mini'='Pokemon Mini'; 'Commodore - 64'='Commodore 64';
@@ -88,6 +88,10 @@ function Resolve-GloamArtworkSystem([string]$Content, [string]$System) {
     if (-not $GloamArtworkSystems.Contains($System)) { throw 'Choose an artwork system.' }
     if ($System -eq 'Automatic by folder') {
         if ([IO.Path]::GetExtension($Content) -in @('.nds','.dsi','.srl')) { $System='Nintendo DS (GameTDB ID)' }
+        elseif ([IO.Path]::GetExtension($Content) -eq '.wsc') { $System='Bandai - WonderSwan Color' }
+        elseif ([IO.Path]::GetExtension($Content) -eq '.ws') { $System='Bandai - WonderSwan' }
+        elseif ([IO.Path]::GetExtension($Content) -eq '.ngc') { $System='SNK - Neo Geo Pocket Color' }
+        elseif ([IO.Path]::GetExtension($Content) -eq '.ngp') { $System='SNK - Neo Geo Pocket' }
         else {
             $matches = @($GloamArtworkSystems.Keys | Where-Object { $GloamArtworkSystems[$_] -and $GloamArtworkSystems[$_] -in ($Content -split '/') })
             if ($matches.Count -ne 1) { throw 'Choose a download system for this collection, or import an image.' }
@@ -116,7 +120,15 @@ function Get-GloamArtworkUrl([string]$Root, [string]$Content, [string]$System, [
     return 'https://thumbnails.libretro.com/' + [Uri]::EscapeDataString($System) + '/Named_Boxarts/' + [Uri]::EscapeDataString($name) + '.png'
 }
 
-function Get-GloamArtworkDownload([string]$Url) {
+function Resolve-GloamArtworkAlias([string]$Url, [byte[]]$Bytes, [int]$Depth) {
+    $uri=[Uri]$Url
+    if ($Depth -ge 4 -or $Bytes.Length -gt 1024 -or $uri.Host -cne 'raw.githubusercontent.com' -or
+        $uri.AbsolutePath -cnotmatch '^/libretro-thumbnails/[^/]+/[^/]+/Named_Boxarts/[^/]+$') { return '' }
+    $name=[Text.Encoding]::UTF8.GetString($Bytes).Trim()
+    if ($name -cnotmatch '^[^/\\\p{C}]+\.png$') { return '' }
+    return $Url.Substring(0,$Url.LastIndexOf('/')+1)+[Uri]::EscapeDataString($name)
+}
+function Get-GloamArtworkDownload([string]$Url, [int]$AliasDepth=0) {
     $uri = [Uri]$Url
     if (-not $uri.IsAbsoluteUri -or $uri.Scheme -ne 'https' -or $uri.UserInfo) { throw 'Use an HTTPS image URL without embedded credentials.' }
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -132,12 +144,16 @@ function Get-GloamArtworkDownload([string]$Url) {
             $buffer = [byte[]]::new(16384)
             $watch = [Diagnostics.Stopwatch]::StartNew()
             while (($count = $inputStream.Read($buffer,0,$buffer.Length)) -gt 0) {
+                Assert-GloamArtworkActive
                 if ($watch.Elapsed.TotalSeconds -gt 30 -or $output.Length + $count -gt 8MB) { throw 'Artwork download exceeded its size/time limit.' }
                 $output.Write($buffer,0,$count)
             }
-            return ,(ConvertTo-GloamArtworkPng $output.ToArray())
+            $bytes=$output.ToArray()
         } finally { $inputStream.Dispose(); $output.Dispose() }
     } finally { $response.Close() }
+    $alias=Resolve-GloamArtworkAlias $Url $bytes $AliasDepth
+    if ($alias) { return ,(Get-GloamArtworkDownload $alias ($AliasDepth+1)) }
+    return ,(ConvertTo-GloamArtworkPng $bytes)
 }
 
 function Get-GloamEmbeddedArtwork([string]$Path) {
@@ -243,11 +259,11 @@ function Get-GloamArtworkState([string]$Root, [string]$Content, [object[]]$Profi
 
 function Assert-GloamArtworkActive {
     if ((Test-Path variable:script:GloamCancelFile) -and (Test-Path -LiteralPath $script:GloamCancelFile)) {
-        throw [OperationCanceledException]::new('Artwork operation cancelled; no SD artwork was changed.')
+        throw [OperationCanceledException]::new('Artwork operation cancelled; completed changes were retained.')
     }
 }
 
-function Get-GloamArtworkLibrary([string]$Root, [string]$Folder, [bool]$Recursive) {
+function Get-GloamArtworkLibrary([string]$Root, [string]$Folder, [bool]$Recursive, [int]$Maximum=5000) {
     $relative = ConvertTo-GloamRelative $Root $Folder
     $pending = [Collections.Generic.Queue[string]]::new(); $pending.Enqueue($relative)
     $count = 0; $profiles = @(Get-GloamArtworkProfiles $Root)
@@ -261,7 +277,7 @@ function Get-GloamArtworkLibrary([string]$Root, [string]$Folder, [bool]$Recursiv
             if (-not $item.PSIsContainer -and ($item.Extension -in @('.png','.jpg','.jpeg','.sav','.pub','.prv','.bak','.ini','.json','.xml','.log') -or $item.Name -match '^README')) { continue }
             $content = ($current + '/' + $item.Name).TrimStart('/')
             if ($item.PSIsContainer -and $Recursive) { $pending.Enqueue($content) }
-            if (++$count -gt 5000) { throw 'More than 5,000 items. Select a smaller folder.' }
+            if (++$count -gt $Maximum -and $Maximum -gt 0) { throw 'More than 5,000 items. Select a smaller folder.' }
             try { $state = Get-GloamArtworkState $Root $content $profiles }
             catch { $state = [pscustomobject]@{ Status='Check record'; Kind=$_.Exception.Message; Image='' } }
             [pscustomobject]@{ Selected=$false; Content=$content; Name=$item.Name; IsFolder=$item.PSIsContainer;
@@ -282,8 +298,8 @@ function Set-GloamArtwork([string]$Root, [string]$Content, [string]$Candidate, [
     $record = Read-GloamArtworkRecord $Root $Content
     $digest = [Security.Cryptography.SHA256]::Create()
     try { $imageHash = ([BitConverter]::ToString($digest.ComputeHash($bytes))).Replace('-','').ToLowerInvariant() } finally { $digest.Dispose() }
-    $prefix = if ($record.Bucketed) { $record.Hash.Substring(0,2) + '/' } else { '' }
-    $image = '_nds/dsi-frontend/covers/' + $prefix + $record.Hash + '-' + $imageHash.Substring(0,12) + '.png'
+    # Byte-identical covers share one immutable image across revisions/titles.
+    $image = '_nds/dsi-frontend/covers/' + $imageHash.Substring(0,2) + '/' + $imageHash + '.png'
     # Store immutable prepared images first; a failed record write leaves the old
     # assignment intact. Old images remain available for manual recovery.
     $imagePath = Get-GloamPath $Root $image

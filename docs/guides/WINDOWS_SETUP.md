@@ -274,16 +274,23 @@ association defaults. Save/configuration files and support directories are skipp
   [GameTDB](https://www.gametdb.com/DS/Downloads); other configured systems use the
   filename and [Libretro's box-art naming convention](https://github.com/libretro-thumbnails/libretro-thumbnails).
   Choose a system or correct the exact title for a single checked item when needed.
-  Region/revision suffixes matter; DAT identification can resolve renamed files
-  before the filename fallback. There is no fuzzy title guessing.
+  DAT identification can resolve renamed files. Cached platform catalogues also
+  match punctuation, release numbers and TOSEC titles. Same-title box art may
+  use another region or revision; hacks and ambiguous names need review.
   DS cover language can be selected explicitly. A missing match is not an error
   in the ROM, and these services do not have covers for every title.
+- **Fill missing covers** downloads and applies matches throughout the chosen
+  folder, including large libraries. Existing art stays in place. Cancel keeps
+  completed covers; retry resumes by skipping them. Results and unmatched files
+  are recorded on the PC. Turn off DAT identification for a quicker filename-only
+  pass; enable it when identifying renamed files.
 - A **direct HTTPS image URL** works for one checked item, including books, music
   or custom folders. Use the final PNG/JPEG URL; redirects and non-image pages are
   rejected. Music/book database searches are not provided. Existing MP3 APIC art
   is read using the same bounded ID3v2.3/v2.4 subset as the launcher.
 - Review the previews, then **Apply checked previews**. Existing artwork is kept
-  unless **Replace existing artwork** is enabled. Prepared PNGs retain aspect ratio
+  unless **Replace existing artwork** is enabled. Identical prepared images share
+  one managed file. Prepared PNGs retain aspect ratio
   and fit within 256 pixels and 1 MiB. Version-1 per-item records point to managed
   images under `/_nds/dsi-frontend/covers/`; application/icon preferences are retained.
 - **Clear assignment** restores automatic lookup. It never deletes sidecars,

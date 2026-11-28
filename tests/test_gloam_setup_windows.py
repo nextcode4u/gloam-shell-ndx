@@ -422,7 +422,7 @@ if ($rows[0].Status -ne 'Check record') { throw 'Invalid record was hidden' }
         self.assertFalse((self.sd / '_nds/dsi-frontend/items').exists())
 
     def test_path_fast_checks_reject_junctions_and_file_parents(self):
-        self.run_ps(r"""
+        self.run_ps('. '+literal(win(self.installer/'gloam-setup-identification.ps1'))+'; Initialize-GloamDat; '+r"""
 $outside=Join-Path ([IO.Directory]::GetParent($root).FullName) 'outside'
 [IO.Directory]::CreateDirectory($outside) | Out-Null
 [IO.File]::WriteAllText((Join-Path $outside 'private.txt'),'authored fixture')
@@ -580,6 +580,7 @@ $cache=Join-Path $root 'dat-cache'
 $folder=Get-GloamDatFolder $cache 'Nintendo - Game Boy'
 [IO.Directory]::CreateDirectory($folder) | Out-Null
 Copy-Item -LiteralPath $dat -Destination (Join-Path $folder 'libretro.dat')
+function Get-GloamCoverCatalog { New-GloamCoverCatalogIndex @('Canonical Title (USA)','Unknown') }
 function Get-GloamArtworkDownload([string]$Url) { return ,([byte[]](1,2,3)) }
 $result=Get-GloamIdentifiedCover $root 'roms/Game Boy/Unknown.gb' 'Automatic by folder' 'Unknown' 'US' $true $cache
 if ($result.Name -ne 'Canonical Title (USA)' -or $result.Identification -ne 'SHA-1 + size / Libretro DAT') { throw 'Did not prefer checksum identity' }
@@ -1663,3 +1664,161 @@ if ((Read-GloamState $root).Values.interface_language -cne 'custom') { throw 'La
                     'try {$window.Show();$timer.Start();Open-GloamTitleEditor $root "roms/Example.nds"} finally {$timer.Stop();$window.Close()}; '
                     'if(-not $result.Clicked -or $result.Error){throw ("Dialog save failed: " + $result.Error)}; '
                     'if((Read-GloamTitleMetadata $root "roms/Example.nds").Values.title -cne "Edited in the dialog"){throw "Dialog did not save its fields"} }')
+
+    def test_cover_catalog_matching_preserves_hacks_and_resolves_dump_names(self):
+        self.run_ps('. '+literal(win(self.installer/'gloam-setup-artwork.ps1'))+'; . '+literal(win(self.installer/'gloam-setup-identification.ps1'))+r"""
+$catalog=New-GloamCoverCatalogIndex @('Example - Game (USA)', 'Example - Game (Europe)', 'The Book (USA)', 'Other Game (Japan)')
+if ((Find-GloamCatalogCoverNames $catalog '0001 - Example - Game (USA) [!]') -cne 'Example - Game (USA)') { throw 'Release/dump alias failed' }
+if ((Find-GloamCatalogCoverNames $catalog 'Example - Game (1987)(Publisher)[Part 1 of 2]') -cne 'Example - Game (USA)') { throw 'TOSEC title failed' }
+if ((Find-GloamCatalogCoverNames $catalog 'Book, The (Europe)') -cne 'The Book (USA)') { throw 'Article alias failed' }
+if (@(Find-GloamCatalogCoverNames $catalog 'Example - Game (Hack)').Count) { throw 'Guessed original artwork for hack' }
+if (@(Find-GloamCatalogCoverNames $catalog 'Completely different title').Count) { throw 'Unrelated title matched' }
+$ambiguous=New-GloamCoverCatalogIndex @('Foo-Bar (USA)','Foo Bar (USA)')
+$refused=$false
+try { Find-GloamCatalogCoverNames $ambiguous 'Foo_Bar (USA)' | Out-Null } catch { $refused=$_.Exception.Data.Contains('Choices') }
+if (-not $refused) { throw 'Ambiguous punctuation match was guessed' }
+""")
+
+    def test_cover_catalog_reuses_cache_and_routes_color_handhelds(self):
+        self.run_ps('. '+literal(win(self.installer/'gloam-setup-artwork.ps1'))+'; . '+literal(win(self.installer/'gloam-setup-identification.ps1'))+r"""
+$cache=Join-Path $root 'metadata'
+$folder=Get-GloamDatFolder $cache 'Nintendo - Game Boy Advance'
+[IO.Directory]::CreateDirectory($folder) | Out-Null
+$saved=@{Version=2;System='Nintendo - Game Boy Advance';Fetched=[DateTime]::UtcNow.ToString('o');Names=@('Example (USA)','../refused','bad/name')}
+[IO.File]::WriteAllText((Join-Path $folder 'boxart-names.json'),($saved|ConvertTo-Json))
+$catalog=Get-GloamCoverCatalog 'Nintendo - Game Boy Advance' $cache
+if (-not $catalog.Exact.Contains('Example (USA)') -or $catalog.Exact.Count -ne 1) { throw 'Invalid cached paths accepted' }
+[IO.File]::Delete((Join-Path $folder 'boxart-names.json'))
+$again=Get-GloamCoverCatalog 'Nintendo - Game Boy Advance' $cache
+if (-not [object]::ReferenceEquals($catalog,$again)) { throw 'Platform index rebuilt per ROM' }
+if ((Resolve-GloamArtworkSystem 'roms/WonderSwan/Example.wsc' 'Automatic by folder') -ne 'Bandai - WonderSwan Color') { throw 'Color WS routing' }
+if ((Resolve-GloamArtworkSystem 'roms/Neo Geo Pocket/Example.ngp' 'Automatic by folder') -ne 'SNK - Neo Geo Pocket') { throw 'Monochrome NGP routing' }
+""")
+
+    def test_bulk_covers_continue_after_failure_and_preserve_existing_art(self):
+        from PIL import Image
+        folder=self.sd/'roms/NES'
+        folder.mkdir(parents=True)
+        for name in ('Broken','Kept','New'):
+            (folder/(name+'.nes')).write_bytes(b'authored fixture')
+        Image.new('RGB',(2,2),(100,150,200)).save(folder/'Kept.nes.png')
+        Image.new('RGB',(2,2),(50,70,90)).save(self.root/'candidate.png')
+        self.run_ps('. '+literal(win(self.installer/'gloam-setup-artwork.ps1'))+'; . '+literal(win(self.installer/'gloam-setup-identification.ps1'))+r"""
+$work=[IO.Directory]::GetParent($root).FullName
+function Get-GloamIdentifiedCover($Root,$Content) {
+    if ($Content -like '*Broken*') { throw 'Authored missing artwork fixture' }
+    return @{Bytes=[IO.File]::ReadAllBytes((Join-Path $work 'candidate.png'));Url='https://example.invalid/authored.png';Identification='Authored fixture'}
+}
+$counts=Install-GloamMissingCovers $root 'roms/NES' $true 'Automatic by folder' 'US' $false (Join-Path $work 'metadata') $work
+if ($counts.Applied -ne 1 -or $counts.Kept -ne 1 -or $counts.Unmatched -ne 1) { throw 'Bulk stopped early or replaced existing artwork' }
+if ((Get-GloamArtworkState $root 'roms/NES/New.nes').Status -eq 'Missing') { throw 'Missing applied artwork' }
+if (@([IO.File]::ReadAllLines((Join-Path $work 'cover-results.jsonl'))).Count -ne 3) { throw 'Incomplete PC report' }
+""")
+        self.assertEqual((folder/'Kept.nes').read_bytes(),b'authored fixture')
+        self.assertTrue((self.root/'cover-results.jsonl').is_file())
+        self.assertFalse((self.sd/'cover-results.jsonl').exists())
+
+    def test_bulk_cover_cancel_retains_completed_items(self):
+        from PIL import Image
+        folder=self.sd/'roms/NES';folder.mkdir(parents=True)
+        for name in ('A','B','C'):
+            (folder/(name+'.nes')).write_bytes(b'authored fixture')
+        Image.new('RGB',(2,2),(50,70,90)).save(self.root/'candidate.png')
+        self.run_ps('. '+literal(win(self.installer/'gloam-setup-artwork.ps1'))+'; . '+literal(win(self.installer/'gloam-setup-identification.ps1'))+r"""
+$work=[IO.Directory]::GetParent($root).FullName
+$script:GloamCancelFile=Join-Path $work 'cancel'
+function Get-GloamIdentifiedCover($Root,$Content) {
+    if ($Content -like '*B.nes') { [IO.File]::WriteAllText($script:GloamCancelFile,'') }
+    return @{Bytes=[IO.File]::ReadAllBytes((Join-Path $work 'candidate.png'));Url='https://example.invalid/authored.png';Identification='Authored fixture'}
+}
+$cancelled=$false
+try { Install-GloamMissingCovers $root 'roms/NES' $true 'Automatic by folder' 'US' $false (Join-Path $work 'metadata') $work | Out-Null }
+catch { $cancelled=$_.Exception -is [OperationCanceledException] }
+if (-not $cancelled) { throw 'Cancellation not propagated' }
+if ((Get-GloamArtworkState $root 'roms/NES/A.nes').Status -eq 'Missing') { throw 'Completed artwork was lost' }
+if ((Get-GloamArtworkState $root 'roms/NES/B.nes').Status -ne 'Missing') { throw 'Wrote cancelled artwork' }
+if (Test-Path -LiteralPath (Join-Path $work 'cover-candidate.png')) { throw 'Candidate cleanup failed' }
+""")
+
+    def test_artwork_streaming_scan_retains_bounded_preview_mode(self):
+        folder=self.sd/'roms/NES';folder.mkdir(parents=True)
+        for name in ('A','B','C'):
+            (folder/(name+'.nes')).write_bytes(b'authored fixture')
+        self.run_ps('. '+literal(win(self.installer/'gloam-setup-artwork.ps1'))+r"""
+$refused=$false
+try { Get-GloamArtworkLibrary $root 'roms/NES' $true 2 | Out-Null } catch { $refused=$true }
+if (-not $refused) { throw 'Preview limit bypassed' }
+$rows=@(Get-GloamArtworkLibrary $root 'roms/NES' $true 0)
+if ($rows.Count -ne 3) { throw 'Streaming scan lost entries' }
+""")
+
+    def test_identical_covers_share_one_managed_image(self):
+        from PIL import Image
+        folder=self.sd/'roms/NES';folder.mkdir(parents=True)
+        for name in ('First','Second'):
+            (folder/(name+'.nes')).write_bytes(b'authored fixture')
+        Image.new('RGB',(2,2),(50,70,90)).save(self.root/'candidate.png')
+        self.run_ps('. '+literal(win(self.installer/'gloam-setup-artwork.ps1'))+r"""
+$candidate=Join-Path ([IO.Directory]::GetParent($root).FullName) 'candidate.png'
+foreach ($name in @('First','Second')) { Set-GloamArtwork $root ('roms/NES/'+$name+'.nes') $candidate (Get-GloamHash $candidate) 'Authored fixture' $false }
+$first=Read-GloamArtworkRecord $root 'roms/NES/First.nes'
+$second=Read-GloamArtworkRecord $root 'roms/NES/Second.nes'
+if ($first.Values['cover'] -cne $second.Values['cover']) { throw 'Identical covers were duplicated' }
+if (@([IO.Directory]::EnumerateFiles((Get-GloamPath $root '_nds/dsi-frontend/covers'),'*.png',[IO.SearchOption]::AllDirectories)).Count -ne 1) { throw 'Extra managed image written' }
+""")
+
+    def test_cover_catalog_uses_complete_subtree_and_skips_git_symlinks(self):
+        self.run_ps('. '+literal(win(self.installer/'gloam-setup-artwork.ps1'))+'; . '+literal(win(self.installer/'gloam-setup-identification.ps1'))+r"""
+$script:reads=0
+function Read-GloamCoverTree($Repository,$Revision) {
+    $script:reads++
+    if ($Revision -eq 'master') { return @{tree=@(@{path='Named_Boxarts';type='tree';sha=('a'*40)})} }
+    return @{tree=@(@{path='Example.png';type='blob';mode='120000'},@{path='Example (1987)(Publisher).png';type='blob';mode='100644'},@{path='nested/refused.png';type='blob';mode='100644'})}
+}
+$cache=Join-Path $root 'metadata'
+$catalog=Get-GloamCoverCatalog 'Nintendo - Game Boy' $cache
+if ($script:reads -ne 2 -or $catalog.Exact.Count -ne 1) { throw 'Incorrect subtree/index filtering' }
+if ((Find-GloamCatalogCoverNames $catalog 'Example') -cne 'Example (1987)(Publisher)') { throw 'Real artwork alias not resolved' }
+$again=Get-GloamCoverCatalog 'Nintendo - Game Boy' $cache
+if ($script:reads -ne 2) { throw 'Repeated catalog request' }
+""")
+
+    def test_artwork_aliases_stay_inside_trusted_catalog_folder(self):
+        self.run_ps('. '+literal(win(self.installer/'gloam-setup-artwork.ps1'))+r"""
+$url='https://raw.githubusercontent.com/libretro-thumbnails/Example/master/Named_Boxarts/A.png'
+$bytes=[Text.Encoding]::UTF8.GetBytes('Real Game (USA).png')
+$expected=$url.Substring(0,$url.LastIndexOf('/')+1)+[Uri]::EscapeDataString('Real Game (USA).png')
+if ((Resolve-GloamArtworkAlias $url $bytes 0) -cne $expected) { throw 'Known image alias rejected' }
+foreach ($bad in @('../outside.png','https://example.invalid/x.png',"bad`nname.png")) {
+    if (Resolve-GloamArtworkAlias $url ([Text.Encoding]::UTF8.GetBytes($bad)) 0) { throw 'Alias escaped its image folder' }
+}
+if (Resolve-GloamArtworkAlias $url $bytes 4) { throw 'Alias loop limit bypassed' }
+if (Resolve-GloamArtworkAlias 'https://example.invalid/image.png' $bytes 0) { throw 'Untrusted alias accepted' }
+""")
+
+    def test_arcade_cover_identification_uses_neods_header_set_name(self):
+        folder=self.sd/'roms/Neo Geo';folder.mkdir(parents=True)
+        header=bytearray(44)
+        struct.pack_into('<I',header,0,0x7e0116e0)
+        header[28:35]=b'fixture'
+        rom=folder/'Renamed.neo';rom.write_bytes(header)
+        dat=self.root/'arcade.dat'
+        dat.write_text('game ( name "Authored Neo Test (set 1)" rom ( name fixture.zip size 8 crc 12345678 ) )')
+        self.run_ps('. '+literal(win(self.installer/'gloam-setup-artwork.ps1'))+'; . '+literal(win(self.installer/'gloam-setup-identification.ps1'))+'; $dat='+literal(win(dat))+r"""
+$cache=Join-Path $root 'metadata'
+Import-GloamDat $cache 'SNK - Neo Geo' $dat | Out-Null
+$matches=@(Find-GloamDatNames $root 'roms/Neo Geo/Renamed.neo' 'SNK - Neo Geo' $cache)
+if ($matches.Count -ne 1 -or $matches[0].Name -ne 'Authored Neo Test (set 1)' -or $matches[0].Method -notlike '*not a checksum*') { throw 'NeoDS set metadata missing/mislabeled' }
+""")
+        self.assertEqual(rom.read_bytes(),header)
+
+    def test_atari_cover_repository_uses_upstream_main_branch(self):
+        self.run_ps('. '+literal(win(self.installer/'gloam-setup-artwork.ps1'))+'; . '+literal(win(self.installer/'gloam-setup-identification.ps1'))+r"""
+function Get-GloamCoverCatalog { New-GloamCoverCatalogIndex @('Authored Test') }
+function Get-GloamArtworkDownload($Url) {
+    if ($Url -cne 'https://raw.githubusercontent.com/libretro-thumbnails/Atari_-_8-bit/main/Named_Boxarts/Authored%20Test.png') { throw ('Wrong repository: '+$Url) }
+    return ,([byte[]](1,2,3))
+}
+$match=Get-GloamIdentifiedCover $root 'roms/Atari/8-bit/Authored Test.atr' 'Automatic by folder' 'Authored Test' 'US' $false (Join-Path $root 'metadata')
+if ($match.Bytes.Length -ne 3) { throw 'No artwork returned' }
+""")
