@@ -23,6 +23,7 @@ README.txt with configured formats and application/firmware notes.
 - MSX2
 - Master System
 - NES
+- Neo Geo
 - Neo Geo Pocket
 - Nintendo DS
 - PC Engine

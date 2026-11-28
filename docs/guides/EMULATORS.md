@@ -1,6 +1,6 @@
 # Emulator and media associations
 
-Gloam includes 31 grouped profiles covering 78 extensions and 79 configured handler entries. These defaults model
+Gloam includes 32 grouped profiles covering 79 extensions and 80 configured handler entries. These defaults model
 established argv association conventions, use upstream application filenames
 and preserve console-mode choices. Profiles are editable defaults; application
 compatibility depends on the chosen build. The optional
@@ -38,6 +38,7 @@ These are default collection folders and configured formats, not every format ea
 | `roms/PC Engine/` | NitroGrafx | .pce cartridge files |
 | `roms/Pokemon Mini/` | PokeMini | .min |
 | `roms/WonderSwan/` | NitroSwan | .ws, .wsc |
+| `roms/Neo Geo/` | NeoDS (argv build, not yet published) | .neo |
 | `roms/Neo Geo Pocket/` | NGPDS | .ngp, .ngc |
 | `roms/Atari/2600/` | StellaDS | .a26 |
 | `roms/Atari/5200/` | A5200DS | .a52 |
@@ -101,6 +102,7 @@ Paths in the next table are relative to `_nds/dsi-frontend/plugins/apps/`. Full 
 | `lodjurds.ini` | `.lnx` | `LodjurDS.nds` | — |
 | `microds.ini` | `.c10`, `.k7` | `MicroDS.nds` | — |
 | `nesds.ini` | `.fds`, `.nes` | `nesDS.nds` | — |
+| `neods.ini` | `.neo` | `NeoDS.nds` (argv build) | — |
 | `ngpds.ini` | `.ngc`, `.ngp` | `NGPDS.nds` | — |
 | `nintv-ds.ini` | `.int` | `NINTV-DS.nds` | — |
 | `nitrografx.ini` | `.pce` | `NitroGrafx.nds` | — |
@@ -295,3 +297,17 @@ Nintellivision needs its BIOS directory set explicitly if files live in `/data/b
 Emulator-specific save directories, firmware and media conversion remain the
 application's responsibility. Generic `.bin`/`.rom`, archives and game-data
 folders are not assigned automatically.
+
+## Neo Geo arcade
+
+The `.neo` association targets an argv-enabled BlocksDS NeoDS build at
+`/_nds/dsi-frontend/plugins/apps/NeoDS.nds`. Keep converted games under
+`/roms/Neo Geo/`; Neo Geo Pocket uses NGPDS separately. The custom build is not
+yet published or pinned in the add-on installer. It reads DSi SD directly;
+no RAM disk or nds-bootstrap is required. Hardware testing remains pending.
+
+NeoDSConvert embeds the selected BIOS in each converted game. Original arcade
+ZIP sets cannot be opened directly. Keep `.cfg` saves beside their `.neo` files.
+
+Based on [DS-Homebrew’s BlocksDS port](https://github.com/DS-Homebrew/NeoDS),
+with the original authors’ noncommercial terms and notices retained.

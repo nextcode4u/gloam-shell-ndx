@@ -13,7 +13,7 @@ class EmulatorPresetTests(unittest.TestCase):
     def test_generated_profiles_preserve_configured_fields(self):
         catalog = json.loads(CATALOG.read_text())
         profiles = catalog["profiles"]
-        self.assertEqual(len(profiles), 31)
+        self.assertEqual(len(profiles), 32)
         limits = (PROJECT_ROOT / "arm9/include/types.h").read_text()
         capacity = int(re.search(r"#define ASSOCIATION_CAP (\d+)", limits).group(1))
         self.assertLessEqual(len(profiles), capacity)
@@ -43,7 +43,7 @@ class EmulatorPresetTests(unittest.TestCase):
                 if key in profile["settings"]:
                     relative = profile["settings"][key]
                     self.assertNotIn("..", Path(relative).parts)
-        self.assertEqual(len(seen), 78)
+        self.assertEqual(len(seen), 79)
         self.assertIn("mx2", seen)
         self.assertIn("mxd", seen)
         self.assertIn("epub", seen)
@@ -52,6 +52,16 @@ class EmulatorPresetTests(unittest.TestCase):
         self.assertIn("pmlz", seen)
         self.assertIn("tcr", seen)
         self.assertNotIn("bin", seen)
+
+    def test_neo_geo_arcade_is_separate_from_pocket(self):
+        catalog = json.loads(CATALOG.read_text())
+        profiles = {p["id"]: p for p in catalog["profiles"]}
+        self.assertEqual(profiles["neods"]["extensions"], ["neo"])
+        self.assertEqual(profiles["neods"]["settings"]["argv"], "1")
+        self.assertEqual(profiles["neods"]["settings"]["bootstrap"], "0")
+        self.assertTrue(profiles["neods"]["settings"]["path"].endswith("/NeoDS.nds"))
+        self.assertNotIn("neo", profiles["ngpds"]["extensions"])
+        self.assertIn("roms/Neo Geo", catalog["rom_directories"])
 
     def test_plugin_apps_share_directory_and_scummvm_keeps_collection_root(self):
         presets = json.loads(CATALOG.read_text())

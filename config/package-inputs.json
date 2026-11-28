@@ -944,7 +944,9 @@
     "sdroot/roms/Watara Supervision/README.txt",
     "sdroot/roms/WonderSwan/README.txt",
     "sdroot/roms/ZX Spectrum/README.txt",
-    "sdroot/roms/bios/README.txt"
+    "sdroot/roms/bios/README.txt",
+    "sdroot/_nds/dsi-frontend/plugins/neods.ini",
+    "sdroot/roms/Neo Geo/README.txt"
   ],
   "sd_directories": [
     "_gba",
@@ -1018,7 +1020,8 @@
     "roms/Watara Supervision",
     "roms/WonderSwan",
     "roms/ZX Spectrum",
-    "roms/bios"
+    "roms/bios",
+    "roms/Neo Geo"
   ],
   "source_files": [
     ".clang-format",
@@ -2542,7 +2545,10 @@
     "tools/theme_selections.py",
     "tools/verify_release.py",
     "tools/write_build_info.py",
-    "zensical.toml"
+    "zensical.toml",
+    "sdroot/_nds/dsi-frontend/plugins/neods.ini",
+    "sdroot/roms/Neo Geo/.gitkeep",
+    "sdroot/roms/Neo Geo/README.txt"
   ],
   "include_forwarder": true
 }

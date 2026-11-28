@@ -25,6 +25,7 @@
     "roms/MSX2",
     "roms/Master System",
     "roms/NES",
+    "roms/Neo Geo",
     "roms/Neo Geo Pocket",
     "roms/Nintendo DS",
     "roms/PC Engine",
@@ -303,6 +304,12 @@
       "formats": ".epub, .kepub, .fb2/.fbz/.fb2.zip, .mobi/.azw/.azw3/.prc/.pdb, .pdf text, .txt/.text/.md/.markdown, .html/.xhtml, .rtf/.docx/.odt, .opf/.oeb/.oebzip, .htmlz/.txtz, .pml/.pmlz/.tcr",
       "addon": "dslibris",
       "notes": "OPF/OEB packages must retain their referenced chapter files. Supplied fonts use /data/dslibris/font. DRM, scans without text and comics are unsupported. Folder rules route .md in /media/books to DSLibris and .md in /roms/Genesis to PicoDriveTWL; elsewhere Gloam offers a handler chooser."
+    },
+    {
+      "folder": "roms/Neo Geo",
+      "application": "NeoDS (argv-enabled BlocksDS build)",
+      "formats": ".neo",
+      "notes": "Converted Neo Geo arcade games, not Neo Geo Pocket. Install the argv-enabled NeoDS.nds at /_nds/dsi-frontend/plugins/apps/NeoDS.nds. This build is not yet available through the add-on downloader. Original .zip arcade sets require NeoDSConvert on a computer; the selected BIOS is embedded during conversion. No separate BIOS file is loaded by the player. Nested folders and spaces are supported; .cfg save/config files stay beside each .neo. DSi hardware compatibility still needs testing."
     }
   ],
   "profiles": [
@@ -728,6 +735,18 @@
       },
       "repository": "https://github.com/nextcode4u/dslibris",
       "notes": "BlocksDS argv reader. Folder preference covers /media/books and descendants; shared extensions outside matching folders use the application chooser."
+    },
+    {
+      "id": "neods",
+      "application_name": "NeoDS",
+      "extensions": [
+        "neo"
+      ],
+      "settings": {
+        "argv": "1",
+        "bootstrap": "0",
+        "path": "_nds/dsi-frontend/plugins/apps/NeoDS.nds"
+      }
     }
   ]
 }

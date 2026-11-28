@@ -26,7 +26,7 @@ int main(int argc, char **argv)
         associations_load(&app);
         count_size_seeks = false;
         assert(!size_seeks);
-        assert(app.association_count == 31);
+        assert(app.association_count == 32);
         FILE *file = fopen(argv[2], "r");
         assert(file);
         char line[1024];
@@ -46,8 +46,8 @@ int main(int argc, char **argv)
         }
         assert(fclose(file) == 0);
     }
-    assert(checked == 158);
-    puts("PASS: all 79 configured handler entries resolve in their preferred folders in DS and DSi "
+    assert(checked == 160);
+    puts("PASS: all 80 configured handler entries resolve in their preferred folders in DS and DSi "
          "modes");
     return 0;
 }
