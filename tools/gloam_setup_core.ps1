@@ -22,6 +22,7 @@ function Get-GloamRoot([string]$Target) {
 }
 
 function Get-GloamPath([string]$Root, [string]$Relative) {
+    if ('GloamSafePaths' -as [type]) { return [GloamSafePaths]::Resolve($Root,$Relative) }
     if (-not $Relative -or $Relative -match '(^[/\\]|:|[\x00-\x1f]|(^|[/\\])\.\.?([/\\]|$))') {
         throw "Invalid SD-relative path: $Relative"
     }

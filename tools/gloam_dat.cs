@@ -261,3 +261,40 @@ public static class GloamDat
         return output.ToArray();
     }
 }
+
+// Native ancestor checks avoid PowerShell's per-exception/provider overhead on
+// large cover batches. Every call still checks for newly introduced junctions.
+public static class GloamSafePaths
+{
+    public static string Resolve(string root, string relative)
+    {
+        if (String.IsNullOrEmpty(root) || !Directory.Exists(root))
+            throw new IOException("Choose an existing SD card or staging folder first.");
+        if (String.IsNullOrEmpty(relative) || relative[0] == '/' || relative[0] == '\\')
+            throw new ArgumentException("Invalid SD-relative path.");
+        foreach (char character in relative)
+            if (character == ':' || character < 32)
+                throw new ArgumentException("Invalid SD-relative path.");
+        foreach (string part in relative.Split(new char[] { '/', '\\' }, StringSplitOptions.RemoveEmptyEntries))
+            if (part == "." || part == "..")
+                throw new ArgumentException("Invalid SD-relative path.");
+        string normalizedRoot = Path.GetFullPath(root).TrimEnd('\\') + "\\";
+        string system = Environment.GetEnvironmentVariable("SystemDrive");
+        if (!String.IsNullOrEmpty(system) && String.Equals(normalizedRoot.TrimEnd('\\'), system, StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("Choose the SD card or a staging folder, not the Windows system drive.");
+        string path = Path.GetFullPath(Path.Combine(normalizedRoot, relative));
+        if (!path.StartsWith(normalizedRoot, StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("Path leaves the selected SD folder.");
+        for (string cursor = path; !String.IsNullOrEmpty(cursor); cursor = Path.GetDirectoryName(cursor)) {
+            FileAttributes attributes;
+            try { attributes = File.GetAttributes(cursor); }
+            catch (FileNotFoundException) { continue; }
+            catch (DirectoryNotFoundException) { continue; }
+            if ((attributes & FileAttributes.ReparsePoint) != 0)
+                throw new IOException("Linked SD paths are not supported.");
+            if (!String.Equals(cursor, path, StringComparison.OrdinalIgnoreCase) && (attributes & FileAttributes.Directory) == 0)
+                throw new IOException("A parent path is a file.");
+        }
+        return path;
+    }
+}
