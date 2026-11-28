@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <unistd.h>
 static const char *watched_paths[2];
 static FILE *watched_streams[2];
 static size_t read_limit = (size_t)-1;
@@ -20,6 +21,8 @@ static unsigned database_end_seeks;
 static bool measure_payload_writes;
 static unsigned payload_writes, payload_renames;
 static int reads_before_open_failure = -1;
+static unsigned late_read, read_sequence;
+static FILE *late_stream;
 int __real_rename(const char *, const char *);
 int __wrap_rename(const char *from, const char *to)
 {
@@ -46,6 +49,9 @@ FILE *__wrap_fopen(const char *path, const char *mode)
 {
     if (measure_payload_writes && *mode != 'r')
         payload_writes++;
+    bool target = watched_paths[0] && !strcmp(path, watched_paths[0]) && *mode == 'r';
+    if (target)
+        read_sequence++;
     if (watched_paths[0] && !strcmp(path, watched_paths[0]) && *mode == 'r' &&
         reads_before_open_failure >= 0) {
         if (!reads_before_open_failure--) {
@@ -53,11 +59,13 @@ FILE *__wrap_fopen(const char *path, const char *mode)
             return NULL;
         }
     }
-    if (fail_open && watched_paths[0] && !strcmp(path, watched_paths[0]) && *mode == 'r') {
+    if (fail_open && target && (!late_read || late_read == read_sequence)) {
         errno = EIO;
         return NULL;
     }
     FILE *file = __real_fopen(path, mode);
+    if (target && late_read == read_sequence)
+        late_stream = file;
     for (unsigned i = 0; i < 2; i++)
         if (watched_paths[i] && !strcmp(path, watched_paths[i]) && *mode == 'r')
             watched_streams[i] = file;
@@ -65,7 +73,8 @@ FILE *__wrap_fopen(const char *path, const char *mode)
 }
 static bool watched(FILE *file)
 {
-    return file && (file == watched_streams[0] || file == watched_streams[1]);
+    return file && (late_read ? file == late_stream
+                              : file == watched_streams[0] || file == watched_streams[1]);
 }
 char *__real_fgets(char *, int, FILE *);
 char *__wrap_fgets(char *text, int capacity, FILE *file)
@@ -101,6 +110,8 @@ size_t __wrap___fread_chk(void *buffer, size_t capacity, size_t size, size_t cou
 int __wrap_fclose(FILE *file)
 {
     bool deny = watched(file) && fail_close;
+    if (file == late_stream)
+        late_stream = NULL;
     for (unsigned i = 0; i < 2; i++)
         if (file == watched_streams[i])
             watched_streams[i] = NULL;
@@ -114,7 +125,8 @@ int __wrap_fclose(FILE *file)
 int __wrap_fstat(int descriptor, struct stat *status)
 {
     for (unsigned i = 0; i < 2; i++)
-        if (fail_metadata && watched_streams[i] && fileno(watched_streams[i]) == descriptor) {
+        if (fail_metadata && watched(watched_streams[i]) &&
+            fileno(watched_streams[i]) == descriptor) {
             errno = EIO;
             return -1;
         }
@@ -198,6 +210,72 @@ static void ownership_failures(const char *root, const char *game, const char *s
     watched_paths[0] = watched_paths[1] = NULL;
     assert(cheats_backend_available(root, error));
 }
+static void unchanged_payload_checks(const char *root, const char *game, const char *shared,
+                                     const unsigned char *payload, size_t bytes)
+{
+    char snapshot[PATH_CAP], candidate[PATH_CAP], error[160];
+    assert(path_preferences_file(snapshot, root, "last-cheatData.bin"));
+    assert(path_preferences_file(candidate, root, "next-cheatData.bin"));
+    measure_payload_writes = true;
+    for (int i = 0; i < 100; i++)
+        assert(cheats_backend_commit(root, game, error));
+    measure_payload_writes = false;
+    assert(!payload_writes && !payload_renames);
+    /* Fail the comparison after the initial ownership proof has completed. */
+    for (unsigned target = 0; target < 2; target++)
+        for (unsigned failure = 0; failure < 4; failure++) {
+            watched_paths[0] = target ? snapshot : shared;
+            late_read = target ? 2 : 3;
+            read_sequence = 0;
+            fail_open = failure == 0;
+            fail_metadata = failure == 1;
+            read_limit = failure == 2 ? 8 : (size_t)-1;
+            fail_close = failure == 3;
+            measure_payload_writes = true;
+            assert(!cheats_backend_commit(root, game, error));
+            measure_payload_writes = false;
+            assert(!payload_writes && !payload_renames);
+            fail_open = fail_metadata = fail_close = false;
+            read_limit = (size_t)-1;
+            late_read = read_sequence = 0;
+            late_stream = NULL;
+            watched_paths[0] = NULL;
+        }
+    /* A leftover private candidate still completes the normal transaction. */
+    write_file(candidate, "old candidate", 13);
+    measure_payload_writes = true;
+    assert(cheats_backend_commit(root, game, error));
+    measure_payload_writes = false;
+    assert(payload_writes == 2 && payload_renames == 3);
+    assert(access(candidate, F_OK) && errno == ENOENT);
+    unsigned char actual[4096];
+    size_t actual_bytes;
+    read_database(shared, actual, &actual_bytes);
+    assert(actual_bytes == bytes && !memcmp(actual, payload, bytes));
+    read_database(snapshot, actual, &actual_bytes);
+    assert(actual_bytes == bytes && !memcmp(actual, payload, bytes));
+    /* Equal lengths do not mean the selected code bytes are unchanged. */
+    cheats_toggle(&state, 1);
+    assert(cheats_save(&state, root));
+    unsigned char changed[CHEAT_PAYLOAD_CAP];
+    size_t changed_bytes;
+    assert(cheats_payload(&state, changed, &changed_bytes));
+    assert(changed_bytes == bytes && memcmp(changed, payload, bytes));
+    payload_writes = payload_renames = 0;
+    measure_payload_writes = true;
+    assert(cheats_backend_commit(root, game, error));
+    measure_payload_writes = false;
+    assert(payload_writes == 2 && payload_renames == 3);
+    read_database(shared, actual, &actual_bytes);
+    assert(actual_bytes == bytes && !memcmp(actual, changed, bytes));
+    read_database(snapshot, actual, &actual_bytes);
+    assert(actual_bytes == bytes && !memcmp(actual, changed, bytes));
+    cheats_toggle(&state, 2);
+    assert(cheats_save(&state, root) && cheats_backend_commit(root, game, error));
+    read_database(shared, actual, &actual_bytes);
+    assert(actual_bytes == bytes && !memcmp(actual, payload, bytes));
+    payload_writes = payload_renames = 0;
+}
 static void selection_write_guards(const char *root)
 {
     char folder[PATH_CAP], current[PATH_CAP] = "", backup[PATH_CAP], key[PATH_CAP];
@@ -226,7 +304,13 @@ static void selection_write_guards(const char *root)
         fail_close = fault == 1;
         fail_metadata = fault == 2;
         read_limit = fault == 3 ? 8 : (size_t)-1;
+        measure_payload_writes = true;
         bool saved = cheats_save(&state, root);
+        cheats_toggle(&state, 3);
+        bool unchanged_saved = cheats_save(&state, root);
+        cheats_toggle(&state, 3);
+        measure_payload_writes = false;
+        assert(!unchanged_saved && !payload_writes && !payload_renames);
         fail_open = fail_close = fail_metadata = false;
         read_limit = (size_t)-1;
         assert(!saved);
@@ -335,6 +419,11 @@ int main(int argc, char **argv)
     assert(cheats_payload(&state, payload, &bytes) && bytes == 20);
     assert(!memcmp(payload + 16, "\0\0\0\xCF", 4));
     assert(cheats_save(&state, root));
+    measure_payload_writes = true;
+    for (int i = 0; i < 100; i++)
+        assert(cheats_save(&state, root));
+    measure_payload_writes = false;
+    assert(!payload_writes && !payload_renames);
     selection_write_guards(root);
     assert(cheats_load(&restored, root, game) && restored.entries[2].selected &&
            restored.entries[3].selected);
@@ -345,6 +434,7 @@ int main(int argc, char **argv)
     assert(path_join(shared, root, "_nds/nds-bootstrap/cheatData.bin"));
     read_database(shared, after, &after_bytes);
     assert(after_bytes == bytes && !memcmp(payload, after, bytes));
+    unchanged_payload_checks(root, game, shared, payload, bytes);
     ownership_failures(root, game, shared, payload, bytes);
     /* A payload changed by another owner is preserved and blocks this adapter. */
     write_file(shared, "foreign", 7);
@@ -417,7 +507,10 @@ int main(int argc, char **argv)
     /* Interrupted staging files are never overwritten or mistaken for ownership. */
     assert(path_join(next_payload, root, "_nds/nds-bootstrap/cheatData.frontend-next"));
     write_file(next_payload, "interrupted", 11);
+    measure_payload_writes = true;
     assert(!cheats_backend_commit(root, game, error));
+    measure_payload_writes = false;
+    assert(!payload_writes && !payload_renames);
     read_database(next_payload, after, &after_bytes);
     assert(after_bytes == 11 && !memcmp(after, "interrupted", 11));
     read_database(shared, after, &after_bytes);

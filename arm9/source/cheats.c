@@ -335,8 +335,10 @@ bool cheats_payload(const CheatState *state, unsigned char *output, size_t *byte
 }
 /* Verify the complete existing record before rotating it into the backup.
  * Database revisions may change; ownership stays with version and content. */
-static bool selection_replaceable(const char *path, const char *key)
+static bool selection_compare(const char *path, const char *key, const char *desired, size_t length,
+                              bool *same)
 {
+    *same = false;
     FILE *file = fopen(path, "rb");
     if (!file)
         return errno == ENOENT;
@@ -352,6 +354,7 @@ static bool selection_replaceable(const char *path, const char *key)
         free(contents);
         return false;
     }
+    bool identical = bytes == length && !memcmp(contents, desired, bytes);
     contents[bytes] = 0;
     unsigned seen = 0;
     char *cursor = contents;
@@ -378,6 +381,7 @@ static bool selection_replaceable(const char *path, const char *key)
         }
     }
     free(contents);
+    *same = valid && seen == 3 && identical;
     return valid && seen == 3;
 }
 bool cheats_save(const CheatState *state, const char *root)
@@ -393,11 +397,9 @@ bool cheats_save(const CheatState *state, const char *root)
     struct stat status;
     if (mkdir(dir, 0777) && (stat(dir, &status) || !S_ISDIR(status.st_mode)))
         return false;
-    /* A hash collision or an unrecognized current record must not overwrite
-     * another title's saved choices. Database revisions may change normally. */
-    if (!selection_replaceable(current, key))
-        return false;
-    FILE *file = fopen(temporary, "w");
+    char *contents = NULL;
+    size_t length = 0;
+    FILE *file = open_memstream(&contents, &length);
     if (!file)
         return false;
     fprintf(file,
@@ -408,6 +410,29 @@ bool cheats_save(const CheatState *state, const char *root)
         if (state->entries[i].selected && !state->entries[i].folder)
             fprintf(file, "enabled=%X\n", i);
     bool written = !ferror(file);
+    if (fclose(file))
+        written = false;
+    if (!written) {
+        free(contents);
+        return false;
+    }
+    /* Check complete ownership and bytes before opening a disk writer. */
+    bool same;
+    if (!selection_compare(current, key, contents, length, &same)) {
+        free(contents);
+        return false;
+    }
+    if (same) {
+        free(contents);
+        return true;
+    }
+    file = fopen(temporary, "w");
+    if (!file) {
+        free(contents);
+        return false;
+    }
+    written = fwrite(contents, 1, length, file) == length && !ferror(file);
+    free(contents);
     if (fclose(file))
         written = false;
     if (!written) {

@@ -80,6 +80,36 @@ bool cheats_backend_available(const char *root, char error[160])
     }
     return true;
 }
+/* A matching prefix or metadata tuple cannot establish identical payloads. */
+static bool payload_matches(const char *path, const unsigned char *payload, size_t length,
+                            bool *same)
+{
+    *same = false;
+    FILE *file = fopen(path, "rb");
+    if (!file)
+        return errno == ENOENT;
+    struct stat info;
+    bool valid = !fstat(fileno(file), &info) && S_ISREG(info.st_mode) && info.st_size >= 0 &&
+                 info.st_size <= CHEAT_PAYLOAD_CAP;
+    if (valid && (size_t)info.st_size == length) {
+        *same = true;
+        for (size_t offset = 0; valid && offset < length;) {
+            unsigned char bytes[512];
+            size_t count = length - offset;
+            if (count > sizeof bytes)
+                count = sizeof bytes;
+            valid = fread(bytes, 1, count, file) == count;
+            if (valid && memcmp(bytes, payload + offset, count))
+                *same = false;
+            offset += count;
+        }
+        valid = valid && fgetc(file) == EOF && !ferror(file);
+    }
+    if (fclose(file))
+        valid = false;
+    return valid;
+}
+
 static bool write_bytes(const char *path, const void *data, size_t bytes, bool exclusive)
 {
     FILE *file = fopen(path, exclusive ? "wbx" : "wb");
@@ -143,6 +173,25 @@ bool cheats_backend_commit(const char *root, const char *content, char error[160
                 return true;
             }
             /* Clear a stale active ownership record once, using the normal transaction. */
+        }
+    }
+    /* Detect an exclusive staging conflict before touching the private snapshot.
+     * The exclusive open below also guards a file appearing after this check. */
+    if (valid && (!stat(next, &status) || errno != ENOENT))
+        valid = false;
+    if (valid && bytes > 4 && had_current) {
+        bool shared_same, snapshot_same;
+        valid = payload_matches(shared, payload, bytes, &shared_same) &&
+                payload_matches(snapshot, payload, bytes, &snapshot_same);
+        if (valid && shared_same && snapshot_same) {
+            if (stat(snapshot_next, &status)) {
+                if (errno == ENOENT) {
+                    free(payload);
+                    return true;
+                }
+                valid = false;
+            }
+            /* A leftover ownership candidate is resolved by the normal transaction. */
         }
     }
     if (valid && mkdir(directory, 0777) && (stat(directory, &status) || !S_ISDIR(status.st_mode)))

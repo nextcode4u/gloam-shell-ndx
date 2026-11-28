@@ -132,6 +132,10 @@ a new sample buffer; a failed load preserves the caller's clip.
 Appearance presets, named collections and cheat selections verify the complete
 opened record and close result before applying it. Incomplete reads and embedded
 NUL bytes reject the record; presets and cheats may use a valid recovery copy.
+Unchanged cheat selections skip replacement after complete ownership/byte checks.
+Nonempty backend payload reuse requires both shared bytes and the ownership snapshot to
+match the generated codes, with no unresolved staging file. Changed codes retain
+the normal transaction; staging conflicts stop before writing a new snapshot.
 
 `game_options_resolve` checks both defaults and title overrides before launch.
 Missing records may inherit; unreadable or damaged layers require a valid backup.
