@@ -73,6 +73,11 @@ records. `theme_prepared_surfaces.py` reproduces native integer blending at
 authoring time; mismatched personal overrides and invalid bundles retain PNG
 fallback. Temporary bundle data is released after populating the existing banks.
 
+`preferences.c` serializes state in temporary RAM and compares the complete bytes
+before opening an SD writer. An unchanged save preserves both `state.ini` and its
+backup; changed or missing state uses the existing recoverable replacement.
+Inspection/read/close failures retain the unsaved flag instead of claiming success.
+
 `tabs.c` resolves library/custom-tab browsing roots before preferences load.
 Saved locations, directory entry handoff and scan startup enforce those roots;
 Back stops at each assigned root. Files retains SD-wide browsing.

@@ -350,23 +350,8 @@ static bool save_failed(App *app, const char *operation, int error)
     return false;
 }
 
-bool app_save(App *app)
+static void write_state(FILE *file, const App *app)
 {
-    app->preferences_error[0] = 0;
-    if (!app->storage_ready || app->storage_lost)
-        return save_failed(app, "SD unavailable", ENODEV);
-    if (!path_prepare_preferences_directory(app->root))
-        return save_failed(app, "prepare _nds/dsi-frontend", errno);
-
-    char current[PATH_CAP], temporary[PATH_CAP], backup[PATH_CAP];
-    if (!path_preferences_file(current, app->root, "state.ini") ||
-        !path_preferences_file(temporary, app->root, "state.tmp") ||
-        !path_preferences_file(backup, app->root, "state.bak"))
-        return save_failed(app, "settings path too long", ENAMETOOLONG);
-
-    FILE *file = fopen(temporary, "w");
-    if (!file)
-        return save_failed(app, "open state.tmp", errno);
     errno = 0;
     fprintf(file,
             "version=1\ntheme=%d\ncategory=%d\nreduced_motion=%d\n"
@@ -469,7 +454,96 @@ bool app_save(App *app)
 
     fprintf(file, "installed_open=%d\ninstalled_selection=%08lx\n", app->installed_open,
             (unsigned long)app->installed_selected_id);
-    int write_error = ferror(file) ? (errno ? errno : EIO) : 0;
+}
+
+typedef enum { STATE_DIFFERENT, STATE_SAME, STATE_UNREADABLE } StateComparison;
+
+/* Compare exact serialized bytes, without trusting a RAM fingerprint or FAT
+ * timestamps. External edits and missing files still take the normal save path. */
+static StateComparison compare_state(const char *path, const char *contents, size_t length)
+{
+    FILE *file = fopen(path, "rb");
+    if (!file)
+        return errno == ENOENT ? STATE_DIFFERENT : STATE_UNREADABLE;
+    struct stat metadata;
+    StateComparison result = STATE_DIFFERENT;
+    int error = 0;
+    if (fstat(fileno(file), &metadata) || !S_ISREG(metadata.st_mode) || metadata.st_size < 0) {
+        error = errno ? errno : EIO;
+    } else if ((uint64_t)metadata.st_size == length) {
+        result = STATE_SAME;
+        for (size_t offset = 0; offset < length;) {
+            char bytes[512];
+            size_t count = length - offset;
+            if (count > sizeof bytes)
+                count = sizeof bytes;
+            if (fread(bytes, 1, count, file) != count) {
+                error = errno ? errno : EIO;
+                break;
+            }
+            if (memcmp(bytes, contents + offset, count))
+                result = STATE_DIFFERENT;
+            offset += count;
+        }
+        if (!error && (fgetc(file) != EOF || ferror(file)))
+            error = errno ? errno : EIO;
+    }
+    if (fclose(file) && !error)
+        error = errno ? errno : EIO;
+    if (error) {
+        errno = error;
+        return STATE_UNREADABLE;
+    }
+    return result;
+}
+
+bool app_save(App *app)
+{
+    app->preferences_error[0] = 0;
+    if (!app->storage_ready || app->storage_lost)
+        return save_failed(app, "SD unavailable", ENODEV);
+    char current[PATH_CAP], temporary[PATH_CAP], backup[PATH_CAP];
+    if (!path_preferences_file(current, app->root, "state.ini") ||
+        !path_preferences_file(temporary, app->root, "state.tmp") ||
+        !path_preferences_file(backup, app->root, "state.bak"))
+        return save_failed(app, "settings path too long", ENAMETOOLONG);
+
+    char *contents = NULL;
+    size_t length = 0;
+    FILE *memory = open_memstream(&contents, &length);
+    if (!memory)
+        return save_failed(app, "prepare settings", errno);
+    errno = 0;
+    write_state(memory, app);
+    int memory_error = ferror(memory) ? (errno ? errno : ENOMEM) : 0;
+    if (fclose(memory) && !memory_error)
+        memory_error = errno ? errno : ENOMEM;
+    if (memory_error) {
+        free(contents);
+        return save_failed(app, "prepare settings", memory_error);
+    }
+    errno = 0;
+    StateComparison comparison = compare_state(current, contents, length);
+    if (comparison != STATE_DIFFERENT) {
+        free(contents);
+        if (comparison == STATE_UNREADABLE)
+            return save_failed(app, "read state.ini", errno);
+        app->preferences_dirty = false;
+        return true;
+    }
+    if (!path_prepare_preferences_directory(app->root)) {
+        free(contents);
+        return save_failed(app, "prepare _nds/dsi-frontend", errno);
+    }
+    FILE *file = fopen(temporary, "w");
+    if (!file) {
+        free(contents);
+        return save_failed(app, "open state.tmp", errno);
+    }
+    errno = 0;
+    bool written = fwrite(contents, 1, length, file) == length;
+    free(contents);
+    int write_error = !written || ferror(file) ? (errno ? errno : EIO) : 0;
     if (fclose(file) != 0 && !write_error)
         write_error = errno ? errno : EIO;
     if (write_error) {

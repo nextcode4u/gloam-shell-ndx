@@ -18,6 +18,10 @@ static FILE *record_stream;
 static bool short_record, deny_record_stat;
 static bool deny_record_remove, deny_record_install;
 static bool short_read;
+static unsigned state_writers, state_renames, state_removes;
+static FILE *state_writer;
+static bool deny_writer_close, deny_state_stat, deny_state_open;
+static FILE *state_reader;
 static FILE *state_stream;
 static int state_lines;
 size_t __real_fread(void *, size_t, size_t, FILE *);
@@ -38,11 +42,21 @@ static bool named(const char *path, const char *name)
 }
 FILE *__wrap_fopen(const char *path, const char *mode)
 {
+    if (deny_state_open && named(path, "state.ini") && *mode == 'r') {
+        errno = EIO;
+        return NULL;
+    }
     if (deny_open && named(path, "state.tmp") && *mode == 'w') {
         errno = EROFS;
         return NULL;
     }
     FILE *file = __real_fopen(path, mode);
+    if (named(path, "state.ini") && *mode == 'r')
+        state_reader = file;
+    if (named(path, "state.tmp") && *mode == 'w') {
+        state_writers++;
+        state_writer = file;
+    }
     if (short_read && named(path, "state.ini") && *mode == 'r') {
         state_stream = file;
         state_lines = 0;
@@ -80,16 +94,32 @@ char *__wrap___fgets_chk(char *buffer, size_t capacity, int size, FILE *file)
 #endif
 int __wrap_fclose(FILE *file)
 {
+    bool deny_writer = deny_writer_close && file == state_writer;
+    /* Disk-close faults do not pretend that a RAM stream wrote to the card. */
+    bool deny_disk = deny_close && fileno(file) >= 0;
+    if (file == state_writer)
+        state_writer = NULL;
+    if (file == state_reader)
+        state_reader = NULL;
     if (file == state_stream)
         state_stream = NULL;
     if (file == record_stream)
         record_stream = NULL;
     int result = __real_fclose(file);
-    if (deny_close) {
+    if (deny_disk || deny_writer) {
         errno = ENOSPC;
         return EOF;
     }
     return result;
+}
+int __real_fstat(int, struct stat *);
+int __wrap_fstat(int descriptor, struct stat *status)
+{
+    if (deny_state_stat && state_reader && descriptor == fileno(state_reader)) {
+        errno = EIO;
+        return -1;
+    }
+    return __real_fstat(descriptor, status);
 }
 int __real_stat(const char *, struct stat *);
 int __wrap_stat(const char *path, struct stat *status)
@@ -102,6 +132,8 @@ int __wrap_stat(const char *path, struct stat *status)
 }
 int __wrap_remove(const char *path)
 {
+    if (named(path, "state.ini") || named(path, "state.bak") || named(path, "state.tmp"))
+        state_removes++;
     if ((deny_record_remove && record_current && !strcmp(path, record_current)) ||
         (deny_remove && named(path, "state.bak"))) {
         errno = EACCES;
@@ -111,6 +143,8 @@ int __wrap_remove(const char *path)
 }
 int __wrap_rename(const char *from, const char *to)
 {
+    if (named(from, "state.ini") || named(from, "state.bak") || named(from, "state.tmp"))
+        state_renames++;
     if ((deny_record_install && record_temporary && !strcmp(from, record_temporary)) ||
         (deny_rotate && named(from, "state.ini")) || (deny_install && named(from, "state.tmp")) ||
         (deny_restore && named(from, "state.bak"))) {
@@ -275,10 +309,10 @@ int main(int argc, char **argv)
     assert(!app_save(&app) && strstr(app.preferences_error, "open state.tmp"));
     expect(current, "original\n");
     deny_open = false;
-    deny_close = true;
+    deny_writer_close = true;
     assert(!app_save(&app) && strstr(app.preferences_error, "write state.tmp"));
     expect(current, "original\n");
-    deny_close = false;
+    deny_writer_close = false;
     deny_remove = true;
     assert(!app_save(&app) && strstr(app.preferences_error, "remove old state.bak"));
     expect(current, "original\n");
@@ -303,8 +337,36 @@ int main(int argc, char **argv)
     assert(app_save(&app) && !app.preferences_dirty && !*app.preferences_error);
     expect(current, "version=1\n");
     expect(backup, "original\n");
-    assert(app_save(&app)); /* Repeated saves with FAT rename behavior. */
-    expect(backup, "version=1\n");
+    unsigned writers = state_writers, renames = state_renames, removes = state_removes;
+    for (int i = 0; i < 100; i++) {
+        app.preferences_dirty = true; /* A change reverted before saving is a no-op too. */
+        assert(app_save(&app) && !app.preferences_dirty);
+    }
+    assert(state_writers == writers && state_renames == renames && state_removes == removes);
+    expect(backup, "original\n"); /* No-op saves retain the earlier recovery copy. */
+    deny_state_stat = true;
+    assert(!app_save(&app) && app.preferences_dirty);
+    deny_state_stat = false;
+    deny_state_open = true;
+    assert(!app_save(&app) && app.preferences_dirty);
+    deny_state_open = false;
+    short_read = true;
+    assert(!app_save(&app) && app.preferences_dirty &&
+           strstr(app.preferences_error, "read state.ini"));
+    short_read = false;
+    deny_close = true;
+    assert(!app_save(&app) && app.preferences_dirty);
+    deny_close = false;
+    assert(state_writers == writers && state_renames == renames && state_removes == removes);
+    assert(app_save(&app));
+    /* Same-sized external edits must be checked, regardless of FAT timestamps. */
+    FILE *edited = __real_fopen(current, "r+");
+    assert(edited && fputc('X', edited) != EOF && !__real_fclose(edited));
+    assert(app_save(&app) && state_writers == writers + 1);
+    expect(current, "version=1\n");
+    assert(app_save(&app) && state_writers == writers + 1);
+    app.scroll_speed = 1;
+    assert(app_save(&app) && state_writers == writers + 2);
     assert(path_commit_file(current, current, backup) == FILE_COMMIT_INSPECT);
     expect(current, "version=1\n");
     /* A failed primary read must not apply even its first complete setting. */
