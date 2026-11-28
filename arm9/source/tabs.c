@@ -239,3 +239,36 @@ void tabs_load(App *app)
         app->tab_config_skipped++;
     free(data);
 }
+
+int tabs_visual_focus(const App *app)
+{
+    int focus = app->rail_focus ? app->rail_selected : app->category;
+    int target = focus * TAB_POSITION_SCALE;
+    /* Reduced motion and distant jumps never traverse a whole tab library. */
+    return app->reduced_motion || abs(target - app->tab_focus_fixed) > 2 * TAB_POSITION_SCALE
+               ? target
+               : app->tab_focus_fixed;
+}
+
+void tabs_motion_tick(App *app)
+{
+    app->tab_focus_fixed = tabs_visual_focus(app);
+    int focus = app->rail_focus ? app->rail_selected : app->category;
+    int distance = focus * TAB_POSITION_SCALE - app->tab_focus_fixed;
+    /* Present the outgoing window once before easing toward the new one. */
+    if (app->reduced_motion || app->frame_count - app->tab_text_started_frame <= 1)
+        return;
+    if (abs(distance) <= 4)
+        app->tab_focus_fixed += distance;
+    else
+        app->tab_focus_fixed += distance * 3 / 4;
+}
+
+int tabs_visual_start(const App *app, int visible)
+{
+    if (visible < 1 || app->tab_count <= visible)
+        return 0;
+    int start = tabs_visual_focus(app) - (visible / 2) * TAB_POSITION_SCALE;
+    int maximum = (app->tab_count - visible) * TAB_POSITION_SCALE;
+    return start < 0 ? 0 : start > maximum ? maximum : start;
+}

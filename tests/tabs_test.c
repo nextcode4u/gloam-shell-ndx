@@ -1,10 +1,13 @@
 #include "app.h"
 #include "browser.h"
+#include "font_pack.h"
 #include "paths.h"
 #include "preferences.h"
 #include "renderer.h"
 #include "tabs.h"
+#include "theme_composition.h"
 #include <assert.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -119,6 +122,108 @@ static void check_display_preferences(const char *root)
         app_category(&app, i);
         assert(app.browser_style == BROWSER_EXTENDED && app.icon_size == ICON_MEDIUM);
     }
+}
+
+static void check_dock_motion(const char *root)
+{
+    static App motion;
+    static uint16_t still[256 * 192];
+    app_init(&motion, root, false, true);
+    motion.tab_count = 14;
+    for (int i = 0; i < motion.tab_count; i++)
+        snprintf(motion.tabs[i].label, sizeof motion.tabs[i].label, "%d", i + 1);
+    motion.category = 3;
+    motion.tab_focus_fixed = 2 * TAB_POSITION_SCALE;
+    motion.frame_count = 100;
+    motion.tab_text_started_frame = 100;
+    assert(tabs_visual_start(&motion, 5) == 0);
+    unsigned previous = 0;
+    for (int step = 0; step < 6; step++) {
+        motion.frame_count++;
+        tabs_motion_tick(&motion);
+        unsigned start = tabs_visual_start(&motion, 5);
+        assert(start >= previous && start <= TAB_POSITION_SCALE);
+        if (step == 0)
+            assert(start == 0);
+        if (step == 1)
+            assert(start > 0 && start < TAB_POSITION_SCALE);
+        previous = start;
+    }
+    assert(motion.tab_focus_fixed == 3 * TAB_POSITION_SCALE);
+    /* Reverse while the strip is moving; keep its current visual position. */
+    motion.category = 4;
+    motion.tab_text_started_frame = motion.frame_count;
+    for (int step = 0; step < 2; step++) {
+        motion.frame_count++;
+        tabs_motion_tick(&motion);
+    }
+    int halfway = motion.tab_focus_fixed;
+    assert(halfway > 3 * TAB_POSITION_SCALE && halfway < 4 * TAB_POSITION_SCALE);
+    motion.category = 3;
+    motion.tab_text_started_frame = motion.frame_count;
+    motion.frame_count++;
+    tabs_motion_tick(&motion);
+    assert(motion.tab_focus_fixed == halfway);
+    for (int step = 0; step < 6; step++) {
+        int before = motion.tab_focus_fixed;
+        motion.frame_count++;
+        tabs_motion_tick(&motion);
+        assert(motion.tab_focus_fixed <= before);
+    }
+    assert(motion.tab_focus_fixed == 3 * TAB_POSITION_SCALE);
+    motion.reduced_motion = true;
+    motion.category = 4;
+    assert(tabs_visual_start(&motion, 5) == 2 * TAB_POSITION_SCALE);
+    tabs_motion_tick(&motion);
+    assert(motion.tab_focus_fixed == 4 * TAB_POSITION_SCALE);
+    motion.reduced_motion = false;
+    motion.category = 13;
+    assert(tabs_visual_start(&motion, 5) == 9 * TAB_POSITION_SCALE);
+    tabs_motion_tick(&motion);
+    motion.category = 0;
+    assert(tabs_visual_start(&motion, 5) == 0);
+    tabs_motion_tick(&motion);
+    assert(motion.tab_focus_fixed == 0);
+    /* Frame counter wrap retains the initial hold and then advances normally. */
+    motion.category = 3;
+    motion.tab_focus_fixed = 2 * TAB_POSITION_SCALE;
+    motion.frame_count = motion.tab_text_started_frame = UINT_MAX;
+    motion.frame_count++;
+    tabs_motion_tick(&motion);
+    assert(motion.tab_focus_fixed == 2 * TAB_POSITION_SCALE);
+    motion.frame_count++;
+    tabs_motion_tick(&motion);
+    assert(motion.tab_focus_fixed > 2 * TAB_POSITION_SCALE);
+    /* Partial cells remain inside the dock, including text, numbered and icon
+     * styles with maximum font height, gaps and either dock position. */
+    motion.themes.active.top_layout = TOP_DOSSIER;
+    motion.themes.active.font.height = FONT_MAX_HEIGHT;
+    motion.entry_count = 0;
+    motion.category = 4;
+    motion.frame_count = motion.tab_text_started_frame = 0;
+    for (int style = 0; style < 3; style++)
+        for (int visible = 3; visible <= 5; visible++)
+            for (int gap = 0; gap <= 8; gap += 4)
+                for (int above = 1; above <= 2; above++) {
+                    motion.themes.active.tab_style = style;
+                    motion.themes.active.tab_visible = visible;
+                    motion.themes.active.tab_gap = gap;
+                    motion.themes.active.tabs_position = above;
+                    motion.reduced_motion = true;
+                    render_app(&motion, top.pixels, bottom.pixels, "12:00");
+                    memcpy(still, top.pixels, sizeof still);
+                    motion.reduced_motion = false;
+                    motion.tab_focus_fixed = 3 * TAB_POSITION_SCALE + TAB_POSITION_SCALE / 2;
+                    top.before = top.after = bottom.before = bottom.after = 0x12345678;
+                    render_app(&motion, top.pixels, bottom.pixels, "12:00");
+                    assert(top.before == 0x12345678 && top.after == 0x12345678);
+                    assert(bottom.before == 0x12345678 && bottom.after == 0x12345678);
+                    int y = theme_composition(&motion.themes.active).tabs_y;
+                    for (int row = 0; row < 192; row++)
+                        for (int x = 0; x < 256; x++)
+                            if (x < 7 || x >= 249 || row < y || row >= y + 20)
+                                assert(top.pixels[row * 256 + x] == still[row * 256 + x]);
+                }
 }
 
 int main(int argc, char **argv)
@@ -320,6 +425,7 @@ int main(int argc, char **argv)
     assert(!path_resolve_sd(path, root, "roms/A/../B"));
     assert(!path_resolve_sd(path, root, "roms\\A"));
     check_display_preferences(root);
+    check_dock_motion(root);
     puts("PASS: configured tabs, independent display/recovery/migration, L/R rail scrolling/wrap, "
          "ID persistence, folder roots and invalid "
          "config recovery");

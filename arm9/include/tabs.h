@@ -9,6 +9,11 @@ const char *tabs_label(const App *app, int index);
 /* Navigation boundary: libraries/custom tabs use their assigned folder; Files uses SD. */
 const char *tabs_browse_root(const App *app, int index);
 void tabs_ensure_visible(App *app);
+enum { TAB_POSITION_SCALE = 256 };
+/* Controller-owned motion; the renderer only reads the bounded window start. */
+void tabs_motion_tick(App *app);
+int tabs_visual_focus(const App *app);
+int tabs_visual_start(const App *app, int visible);
 /* Unsaved tabs inherit the legacy global display settings on first startup. */
 void tabs_display_init(App *app);
 void tabs_display_remember(App *app);

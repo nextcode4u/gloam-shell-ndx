@@ -11,6 +11,7 @@
 #include "renderer.h"
 #include "script_fonts.h"
 #include "settings.h"
+#include "tabs.h"
 #include "theme_motion.h"
 #include "themes.h"
 #ifdef __GLIBC__
@@ -227,6 +228,8 @@ int main(int argc, char **argv)
                  location->path + root_length + (location->path[root_length] == '/'));
         path_copy(location->path, display, sizeof location->path);
     }
+    /* Single authoring screenshots show the settled dock, not a paused transition. */
+    app.tab_focus_fixed = (app.rail_focus ? app.rail_selected : app.category) * TAB_POSITION_SCALE;
     render_app(&app, top, bottom, "22:30");
     char path[1024];
     snprintf(path, sizeof path, "%s-top.ppm", argv[2]);

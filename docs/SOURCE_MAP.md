@@ -85,6 +85,11 @@ when their recovered values match the requested save.
 Saved locations, directory entry handoff and scan startup enforce those roots;
 Back stops at each assigned root. Files retains SD-wide browsing.
 
+`tabs.c` owns a small fixed-point transition for scrolling horizontal docks.
+Cached icons/labels slide beneath the selection marker; long jumps, wrapping
+and Reduced motion snap to their target. Rendering clips partial cells inside
+the dock margins, and authoring screenshots use the settled position.
+
 `tabs.c` also retains per-tab view, icon size and icon-label visibility. The
 controller snapshots outgoing display state before changing tabs and restores
 the incoming tab before scanning. `preferences.c` stores bounded `tab_display`

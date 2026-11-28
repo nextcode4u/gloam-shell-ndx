@@ -375,6 +375,7 @@ typedef struct {
     unsigned startup_countdown;
     int rail_selected, rail_saved_scroll;
     unsigned tab_text_started_frame;
+    int tab_focus_fixed; /* Visual tab position, with eight fractional bits. */
     unsigned char tab_details[TAB_CAP];
     struct {
         unsigned char view, icons, labels;

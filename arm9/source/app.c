@@ -189,6 +189,7 @@ void app_init_progress(App *app, const char *root, bool storage, bool dsi, bool 
     app->detail_tab = app->tab_details[app->category];
     tabs_display_restore(app);
     tabs_ensure_visible(app);
+    app->tab_focus_fixed = app->category * TAB_POSITION_SCALE;
     boot_profile_enter(BOOT_FOLDER);
     app_scan(app);
     boot_profile_leave(BOOT_FOLDER);
@@ -898,6 +899,7 @@ void app_tick(App *app)
     if (app->navigation_held)
         app->selection_idle_frames = 0;
     app->frame_count++;
+    tabs_motion_tick(app);
     bool browsing = !app->search && !app->storage_lost && !app->scan_directory && !app->cheats &&
                     !app->game_editor.open && !app->themes.open && !app->dashboard.open &&
                     !app->association_editor.open && !app->picker.open && !app->settings.open;

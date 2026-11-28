@@ -268,15 +268,29 @@ static void draw_context_tabs_at(const App *app, uint16_t *pixels, Palette color
     }
     int visible = theme->tab_visible, gap = theme->tab_gap;
     int width = (242 - gap * (visible - 1)) / visible;
-    int start = tab_window_start(app, focus, visible);
-    for (int cell = 0; cell < visible; cell++) {
+    int position = tabs_visual_start(app, visible);
+    int start = position / TAB_POSITION_SCALE;
+    int shift = (position % TAB_POSITION_SCALE) * (width + gap) / TAB_POSITION_SCALE;
+    /* Drawing primitives clip to the screen. Preserve the seven-pixel side
+     * margins too, so partial incoming/outgoing cells cannot cover theme trim.
+     * Body glyphs are at most 16 pixels high, starting three pixels below y. */
+    uint16_t edges[20][14];
+    if (shift)
+        for (int row = 0; row < 20; row++) {
+            memcpy(edges[row], pixels + (y + row) * 256, 7 * sizeof(uint16_t));
+            memcpy(edges[row] + 7, pixels + (y + row) * 256 + 249, 7 * sizeof(uint16_t));
+        }
+    int visual = tabs_visual_focus(app);
+    int selected_x = 7 + (visual - position) * (width + gap) / TAB_POSITION_SCALE;
+    uint16_t selected_color = draw_tab_highlight(theme, pixels, colors, selected_x, y, width, 18);
+    int colored_focus = (visual + TAB_POSITION_SCALE / 2) / TAB_POSITION_SCALE;
+    for (int cell = 0; cell < visible + (shift != 0); cell++) {
         int index = start + cell;
         if (index >= app->tab_count)
             break;
-        int x = 7 + cell * (width + gap);
+        int x = 7 + cell * (width + gap) - shift;
         bool active = index == focus;
-        uint16_t color =
-            active ? draw_tab_highlight(theme, pixels, colors, x, y, width, 18) : colors.muted;
+        uint16_t color = index == colored_focus ? selected_color : colors.muted;
         if (theme->tab_style == 1) {
             draw_tab_icon(theme, pixels, x + (width - 16) / 2, y + 1, 16, index, color);
         } else {
@@ -289,6 +303,11 @@ static void draw_context_tabs_at(const App *app, uint16_t *pixels, Palette color
                                 width - inset - 4, elapsed, active && !app->reduced_motion);
         }
     }
+    if (shift)
+        for (int row = 0; row < 20; row++) {
+            memcpy(pixels + (y + row) * 256, edges[row], 7 * sizeof(uint16_t));
+            memcpy(pixels + (y + row) * 256 + 249, edges[row] + 7, 7 * sizeof(uint16_t));
+        }
     if (theme->tab_style == 1)
         draw_text_scrolling(pixels, 12, y + 20, tabs_label(app, focus), colors.text, 232, elapsed,
                             !app->reduced_motion);
