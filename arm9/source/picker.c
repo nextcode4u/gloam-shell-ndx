@@ -12,6 +12,7 @@
 #include "icons.h"
 #include "item_preferences.h"
 #include "launch.h"
+#include "navigation_motion.h"
 #include "paths.h"
 #include "splash_preferences.h"
 #include "themes.h"
@@ -596,7 +597,8 @@ void picker_touch(App *app, int x, int y)
     }
     if (x < 6 || x >= 250 || y < PICKER_TOP || y >= PICKER_TOP + 7 * PICKER_ROW_HEIGHT)
         return;
-    int selected = app->picker.scroll + (y - PICKER_TOP) / PICKER_ROW_HEIGHT;
+    int selected =
+        navigation_motion_index(app, app->picker.scroll, PICKER_TOP, PICKER_ROW_HEIGHT, y);
     if (selected >= app->picker.count)
         return;
     if (selected == app->picker.selected)

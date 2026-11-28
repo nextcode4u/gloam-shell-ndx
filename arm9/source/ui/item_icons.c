@@ -61,9 +61,9 @@ void draw_icon_bitmap(uint16_t *pixels, const uint16_t *image, int x, int y, int
 {
     if (!image || size <= 0 || size > 96 || x >= 256 || y >= 192 || x <= -size || y <= -size)
         return;
-    int left = x < 0 ? -x : 0, top = y < 0 ? -y : 0;
+    int left = x < 0 ? -x : 0, top = y < draw_clip_top ? draw_clip_top - y : 0;
     int right = size < 256 - x ? size : 256 - x;
-    int bottom = size < 192 - y ? size : 192 - y;
+    int bottom = size < draw_clip_bottom - y ? size : draw_clip_bottom - y;
     uint8_t columns[96];
     for (int column = left; column < right; column++)
         columns[column] = column * 32 / size;

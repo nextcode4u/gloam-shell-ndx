@@ -79,18 +79,17 @@ void game_editor_render(const App *app, uint16_t *top, uint16_t *bottom)
         "dialog.game_slot_label",        "dialog.game_size_label",
         "dialog.game_hotkey_label",      "dialog.game_overlay_language_label",
         "dialog.game_screen_swap_label", "dialog.game_manual_label"};
-    for (int row = 0; row < 7; row++) {
-        int option = editor->scroll + row;
+    DrawList list = draw_list_begin(app, editor->selected, editor->scroll, 41, 18, 7, true);
+    draw_list_paint(&list, &app->themes.active, bottom, editor->selected, GAME_OPTION_COUNT, 6, 244,
+                    false);
+    for (int row = 0; row < list.rows; row++) {
+        int option = list.first + row;
         if (option >= GAME_OPTION_COUNT)
             break;
-        int y = 41 + row * 18;
-        if (option == editor->selected) {
-            draw_theme_selection(&app->themes.active, bottom, 6, y, 244, 18);
-        }
         bool selected = option == editor->selected;
         unsigned elapsed = app->frame_count - editor->text_started_frame;
         draw_text_scrolling(
-            bottom, 14, y + 3,
+            bottom, 14, draw_list_text_y(&list, option),
             ui_translate(&app->language, label_keys[option], game_option_label(option)),
             selected ? themes_selection_text(&app->themes.active) : p.text, 110, elapsed,
             selected && !app->reduced_motion);
@@ -101,10 +100,11 @@ void game_editor_render(const App *app, uint16_t *top, uint16_t *bottom)
             game_option_value(&editor->inherited, option, effective);
             snprintf(value, sizeof value, "Default: %.38s", effective);
         }
-        draw_text_scrolling(bottom, 132, y + 3, value,
+        draw_text_scrolling(bottom, 132, draw_list_text_y(&list, option), value,
                             selected ? themes_selection_text(&app->themes.active) : p.accent, 112,
                             elapsed, selected && !app->reduced_motion);
     }
+    draw_clip_reset();
     draw_text_clipped(bottom, 10, 170, editor->status, p.muted, 33);
     draw_text(bottom, 10, 182,
               ui_translate(&app->language, "dialog.save_back", "B / START save and back"),

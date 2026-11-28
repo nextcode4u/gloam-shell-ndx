@@ -20,6 +20,7 @@
 #include "layout.h"
 #include "library_search.h"
 #include "navigation.h"
+#include "navigation_motion.h"
 #include "paths.h"
 #include "picker.h"
 #include "preferences.h"
@@ -757,7 +758,7 @@ int main(int argc, char **argv)
             else if (app.panel == PANEL_QUICK || app.panel == PANEL_ACTIONS) {
                 int rows_top = layout_panel_top(&app) + 29;
                 int row = ((int)t.py - rows_top) / 15;
-                int index = app.panel_scroll + row;
+                int index = navigation_motion_index(&app, app.panel_scroll, rows_top - 2, 15, t.py);
                 int count = app.panel == PANEL_QUICK ? QUICK_CONTROL_COUNT : ACTION_COUNT;
                 if (t.px >= 4 && t.px < 252 && t.py >= rows_top && row < UI_PANEL_VISIBLE_ROWS &&
                     index < count) {
@@ -776,8 +777,9 @@ int main(int argc, char **argv)
                 Location *location = &app.locations[app.category];
                 int i = layout_is_grid(&app)
                             ? grid_touch_index(&app, t.px, t.py)
-                            : location->scroll +
-                                  (t.py - layout_list_top(app.category)) / layout_row_height(&app);
+                            : navigation_motion_index(&app, location->scroll,
+                                                      layout_list_top(app.category),
+                                                      layout_row_height(&app), t.py);
                 if (i >= 0 && i < app.entry_count) {
                     if (i == location->selected)
                         app_open(&app);

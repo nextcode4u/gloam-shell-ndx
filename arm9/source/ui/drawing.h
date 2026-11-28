@@ -16,6 +16,20 @@ static inline uint16_t draw_blend_coverage(uint16_t foreground, uint16_t backgro
         (((foreground >> 10) & 31) * alpha + ((background >> 10) & 31) * inverse + 1) * 171 >> 9;
     return (uint16_t)(0x8000 | red | (green << 5) | (blue << 10));
 }
+/* Scoped vertical viewport. Reset after a list before drawing other UI. */
+extern int draw_clip_top, draw_clip_bottom;
+void draw_clip_rows(int top, int bottom);
+void draw_clip_reset(void);
+typedef struct {
+    int first, rows, top, height, offset, focus;
+} DrawList;
+DrawList draw_list_begin(const App *app, int selected, int scroll, int top, int height, int rows,
+                         bool tracking);
+void draw_list_paint(const DrawList *list, const ThemePackage *theme, uint16_t *pixels,
+                     int selected, int count, int x, int width, bool opaque);
+int draw_list_y(const DrawList *list, int index);
+int draw_list_text_y(const DrawList *list, int index);
+int draw_list_focus_y(const DrawList *list, const ThemePackage *theme, int selected);
 uint16_t draw_rgb555(int r, int g, int b);
 unsigned draw_text_width(const char *value);
 void draw_heading(const ThemePackage *package, uint16_t *pixels, int x, int y, const char *value,

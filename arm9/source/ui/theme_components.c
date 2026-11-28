@@ -29,9 +29,9 @@ bool draw_theme_component(const ThemePackage *package, uint16_t *pixels, ThemeCo
         return false;
     const uint16_t *material_colors;
     const uint8_t *material = themes_component_material(package, component, &material_colors);
-    int left = x < 0 ? -x : 0, top = y < 0 ? -y : 0;
+    int left = x < 0 ? -x : 0, top = y < draw_clip_top ? draw_clip_top - y : 0;
     int right = x + width > 256 ? 256 - x : width;
-    int bottom = y + height > 192 ? 192 - y : height;
+    int bottom = y + height > draw_clip_bottom ? draw_clip_bottom - y : height;
     unsigned columns[256];
     /* Small control glyphs and narrow scroll tracks retain their usual scaling. */
     bool tiled = package->component_tiled && component <= THEME_ARTWORK_FRAME;
@@ -84,7 +84,7 @@ bool draw_theme_sprite(const ThemePackage *package, uint16_t *pixels, ThemeCompo
         y < -192 || y > 192)
         return false;
     for (int yy = 0; yy < height; yy++) {
-        if (y + yy < 0 || y + yy >= 192)
+        if (y + yy < draw_clip_top || y + yy >= draw_clip_bottom)
             continue;
         for (int xx = 0; xx < width; xx++) {
             if (x + xx < 0 || x + xx >= 256)
@@ -127,7 +127,7 @@ void draw_theme_focus(const App *app, uint16_t *pixels, int x, int y, int width,
     unsigned alpha = elapsed < 4 ? 2 : 1;
     /* One short gleam on the margin, without moving a border across adjacent text. */
     for (int yy = y + 3; yy < y + height - 3; yy++)
-        if (yy >= 0 && yy < 192 && x + 2 >= 0 && x + 2 < 256)
+        if (yy >= draw_clip_top && yy < draw_clip_bottom && x + 2 >= 0 && x + 2 < 256)
             pixels[yy * 256 + x + 2] = draw_blend_coverage(app->themes.active.palette.accent,
                                                            pixels[yy * 256 + x + 2], alpha);
 }

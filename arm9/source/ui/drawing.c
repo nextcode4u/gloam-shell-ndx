@@ -1,9 +1,64 @@
 /* Small, clipped RGB555 drawing primitives; no filesystem or hardware access. */
 #include "drawing.h"
 #include "font_pack.h"
+#include "navigation_motion.h"
 #include "text.h"
 #include <stdio.h>
 #include <string.h>
+
+int draw_clip_top = 0, draw_clip_bottom = 192;
+void draw_clip_rows(int top, int bottom)
+{
+    draw_clip_top = top < 0 ? 0 : top > 192 ? 192 : top;
+    draw_clip_bottom = bottom < draw_clip_top ? draw_clip_top : bottom > 192 ? 192 : bottom;
+}
+void draw_clip_reset(void)
+{
+    draw_clip_rows(0, 192);
+}
+DrawList draw_list_begin(const App *app, int selected, int scroll, int top, int height, int rows,
+                         bool tracking)
+{
+    int position = tracking ? navigation_motion_scroll(app, scroll) : scroll * 256;
+    DrawList list = {.first = position / 256,
+                     .rows = rows + (position % 256 != 0),
+                     .top = top,
+                     .height = height,
+                     .offset = position * height / 256,
+                     .focus = tracking ? navigation_motion_focus(app, selected) : selected * 256};
+    draw_clip_rows(top, top + height * rows);
+    return list;
+}
+void draw_list_paint(const DrawList *list, const ThemePackage *theme, uint16_t *pixels,
+                     int selected, int count, int x, int width, bool opaque)
+{
+    for (int row = 0; row < list->rows && list->first + row < count; row++) {
+        int index = list->first + row, y = draw_list_y(list, index);
+        if (opaque)
+            draw_rectangle(pixels, x, y, width, list->height, theme->palette.bg);
+        if (index != selected)
+            draw_theme_component(theme, pixels, THEME_ROW, x, y, width, list->height);
+    }
+    if (count > 0) {
+        int y = draw_list_focus_y(list, theme, selected);
+        draw_theme_selection(theme, pixels, x, y, width, list->height);
+    }
+}
+int draw_list_y(const DrawList *list, int index)
+{
+    return list->top + index * list->height - list->offset;
+}
+int draw_list_text_y(const DrawList *list, int index)
+{
+    int inset = (list->height - (int)font_height(font_current()) + 1) / 2;
+    return draw_list_y(list, index) + (inset > 0 ? inset : 0);
+}
+int draw_list_focus_y(const DrawList *list, const ThemePackage *theme, int selected)
+{
+    /* Ornamental frames stay with their label instead of crossing adjacent text. */
+    int focus = themes_component(theme, THEME_ROW_SELECTED) ? selected * 256 : list->focus;
+    return list->top + focus * list->height / 256 - list->offset;
+}
 
 uint16_t draw_rgb555(int r, int g, int b)
 {
@@ -16,14 +71,14 @@ void draw_rectangle(uint16_t *pixels, int x, int y, int width, int height, uint1
         width += x;
         x = 0;
     }
-    if (y < 0) {
-        height += y;
-        y = 0;
+    if (y < draw_clip_top) {
+        height += y - draw_clip_top;
+        y = draw_clip_top;
     }
     if (x + width > 256)
         width = 256 - x;
-    if (y + height > 192)
-        height = 192 - y;
+    if (y + height > draw_clip_bottom)
+        height = draw_clip_bottom - y;
     if (width <= 0 || height <= 0)
         return;
     uint16_t *first = pixels + y * 256 + x;
@@ -46,7 +101,7 @@ static void glyph(uint16_t *pixels, const FontPack *font, int x, int y, unsigned
     unsigned advance = font_advance(font, character);
     for (unsigned row = 0; row < font_height(font); row++) {
         int screen_y = y + row;
-        if (screen_y < 0 || screen_y >= 192)
+        if (screen_y < draw_clip_top || screen_y >= draw_clip_bottom)
             continue;
         uint32_t bits = font_glyph_row(font, character, row);
         for (unsigned column = 0; column < advance; column++) {

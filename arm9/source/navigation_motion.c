@@ -1,0 +1,130 @@
+/* Shared, bounded visual tracking; never delays navigation or performs I/O. */
+#include "navigation_motion.h"
+#include "cheats.h"
+#include "layout.h"
+#include "library_search.h"
+#include <stdlib.h>
+
+static unsigned scope_path(unsigned scope, const char *path)
+{
+    while (*path)
+        scope = (scope ^ (unsigned char)*path++) * 16777619u;
+    return scope;
+}
+static unsigned target(const App *app, int *selected, int *scroll)
+{
+    *selected = *scroll = 0;
+    if (app->storage_lost)
+        return 0;
+    if (app->search && !app->picker.open) {
+        if (app->panel == PANEL_ACTIONS || app->panel == PANEL_QUICK) {
+            *selected = app->panel_selection;
+            *scroll = app->panel_scroll;
+            return 100 + app->panel;
+        }
+        *selected = app->search->selected;
+        *scroll = app->search->scroll;
+        return app->search->editing ? 0 : 200 + app->search->page;
+    }
+    if (app->cheats) {
+        *selected = app->cheats->selected;
+        *scroll = app->cheats->scroll;
+        return 300;
+    }
+    if (app->game_editor.open) {
+        *selected = app->game_editor.selected;
+        *scroll = app->game_editor.scroll;
+        return 301;
+    }
+    if (app->themes.open) {
+        *selected = app->themes.selected;
+        *scroll = app->themes.scroll;
+        return 302;
+    }
+    if (app->picker.open) {
+        *selected = app->picker.selected;
+        *scroll = app->picker.scroll;
+        return scope_path(400 + app->picker.kind, app->picker.path);
+    }
+    if (app->dashboard.open) {
+        *selected = app->dashboard.selected;
+        return 303;
+    }
+    if (app->association_editor.open) {
+        *selected = app->association_editor.option >= 0 ? app->association_editor.option
+                                                        : app->association_editor.selected;
+        *scroll = app->association_editor.option >= 0 ? 0 : app->association_editor.scroll;
+        return 500 + (app->association_editor.option >= 0);
+    }
+    if (app->settings.open) {
+        *selected = app->settings.selected;
+        *scroll = app->settings.scroll;
+        return 600 + app->settings.section + 32 * app->advanced_settings;
+    }
+    if (app->panel != PANEL_NONE) {
+        *selected = app->panel_selection;
+        *scroll = app->panel_scroll;
+        return 100 + app->panel;
+    }
+    if (app->browser_style == BROWSER_SHELF || app->rail_focus)
+        return 0; /* Shelf and the horizontal dock have their own tracking. */
+    const Location *location = &app->locations[app->category];
+    int columns = layout_is_grid(app) ? layout_grid_columns(app) : 1;
+    *selected = location->selected / columns;
+    *scroll = location->scroll / columns;
+    unsigned scope = 1000 + app->category + 64 * app->browser_style + 512 * app->icon_size;
+    scope = scope_path(scope, location->path);
+    scope = scope_path(scope, app->theme_id);
+    scope ^= location->batch * 65537u;
+    scope ^= (unsigned)layout_row_height(app) << 20;
+    scope ^= (unsigned)app->sort_mode << 28;
+    return scope ^ ((unsigned)(app->collection_open + 1) << 16) ^
+           ((unsigned)app->installed_open << 24);
+}
+static int approach(int current, int desired)
+{
+    int distance = desired - current;
+    return abs(distance) <= 4 ? desired : current + distance * 3 / 4;
+}
+void navigation_motion_tick(App *app)
+{
+    int selected, scroll;
+    unsigned scope = target(app, &selected, &scroll);
+    bool snap = !scope || !app->navigation_motion.ready || app->reduced_motion ||
+                app->navigation_motion.scope != scope ||
+                abs(selected - app->navigation_motion.selected) > 1 ||
+                abs(scroll - app->navigation_motion.scroll) > 1;
+    app->navigation_motion.focus_fixed =
+        snap ? selected * 256 : approach(app->navigation_motion.focus_fixed, selected * 256);
+    app->navigation_motion.scroll_fixed =
+        snap ? scroll * 256 : approach(app->navigation_motion.scroll_fixed, scroll * 256);
+    app->navigation_motion.scope = scope;
+    app->navigation_motion.selected = selected;
+    app->navigation_motion.scroll = scroll;
+    app->navigation_motion.ready = scope != 0;
+}
+static bool current(const App *app)
+{
+    int selected, scroll;
+    unsigned scope = target(app, &selected, &scroll);
+    return !app->reduced_motion && app->navigation_motion.ready &&
+           scope == app->navigation_motion.scope && selected == app->navigation_motion.selected &&
+           scroll == app->navigation_motion.scroll;
+}
+int navigation_motion_scroll(const App *app, int scroll)
+{
+    return current(app) && scroll == app->navigation_motion.scroll
+               ? app->navigation_motion.scroll_fixed
+               : scroll * 256;
+}
+int navigation_motion_focus(const App *app, int selected)
+{
+    return current(app) && selected == app->navigation_motion.selected
+               ? app->navigation_motion.focus_fixed
+               : selected * 256;
+}
+
+int navigation_motion_index(const App *app, int scroll, int top, int height, int y)
+{
+    return (navigation_motion_scroll(app, scroll) * height / 256 + y - top) / height;
+}

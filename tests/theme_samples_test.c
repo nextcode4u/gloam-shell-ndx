@@ -4,6 +4,7 @@
 #include "audio.h"
 #include "browser.h"
 #include "layout.h"
+#include "navigation_motion.h"
 #include "picker.h"
 #include "preferences.h"
 #include "renderer.h"
@@ -440,13 +441,14 @@ int main(int argc, char **argv)
                                        (themes_component(&app.themes.active, THEME_ICON_FRAME)
                                             ? 4
                                             : 2));
+                        navigation_motion_tick(&app);
                         draw();
                         memcpy(stationary_rows, bottom.pixels, sizeof stationary_rows);
-                        int previous_position = app.selection_y_fixed;
-                        app.selection_y_fixed += layout_row_height(&app) * 128;
+                        int previous_position = app.navigation_motion.focus_fixed;
+                        app.navigation_motion.focus_fixed += 128;
                         draw();
                         assert(!memcmp(stationary_rows, bottom.pixels, sizeof stationary_rows));
-                        app.selection_y_fixed = previous_position;
+                        app.navigation_motion.focus_fixed = previous_position;
                     }
                     for (int frame = 0; frame < 16; frame++)
                         app_tick(&app);

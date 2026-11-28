@@ -58,20 +58,20 @@ void settings_render(const App *app, uint16_t *top, uint16_t *bottom)
               palette.muted, 10);
     draw_rectangle(bottom, 10, 36, 236, 1, palette.line);
     int count = settings_option_count(app, state->section);
-    for (int row = 0; row < SETTINGS_VISIBLE_ROWS; row++) {
-        int index = state->scroll + row;
+    DrawList list = draw_list_begin(app, state->selected, state->scroll, SETTINGS_LIST_TOP,
+                                    SETTINGS_ROW_HEIGHT, SETTINGS_VISIBLE_ROWS, true);
+    draw_list_paint(&list, &app->themes.active, bottom, state->selected, count, 8, 240, false);
+    draw_theme_focus(app, bottom, 8, draw_list_focus_y(&list, &app->themes.active, state->selected),
+                     240, SETTINGS_ROW_HEIGHT, elapsed);
+    for (int row = 0; row < list.rows; row++) {
+        int index = list.first + row;
         if (index >= count)
             break;
-        int y = SETTINGS_LIST_TOP + row * SETTINGS_ROW_HEIGHT;
+        int y = draw_list_y(&list, index);
         bool selected = index == state->selected;
-        if (selected) {
-            draw_theme_selection(&app->themes.active, bottom, 8, y, 240, SETTINGS_ROW_HEIGHT);
-            draw_theme_focus(app, bottom, 8, y, 240, SETTINGS_ROW_HEIGHT, elapsed);
-        } else
-            draw_theme_component(&app->themes.active, bottom, THEME_ROW, 8, y, 240,
-                                 SETTINGS_ROW_HEIGHT);
         const SettingsOption *item = settings_option(app, state->section, index);
-        draw_text_scrolling(bottom, 14, y + 3, settings_option_text(app, item, false),
+        draw_text_scrolling(bottom, 14, draw_list_text_y(&list, index),
+                            settings_option_text(app, item, false),
                             selected ? themes_selection_text(&app->themes.active) : palette.muted,
                             126, elapsed, selected && !app->reduced_motion);
         settings_value(app, item, value, sizeof value);
@@ -82,12 +82,13 @@ void settings_render(const App *app, uint16_t *top, uint16_t *bottom)
             draw_theme_sprite(&app->themes.active, bottom,
                               !strcmp(value, on) ? THEME_TOGGLE_ON : THEME_TOGGLE_OFF, 220, y + 3,
                               18, 12);
-        draw_text_scrolling(bottom, 148, y + 3, value,
+        draw_text_scrolling(bottom, 148, draw_list_text_y(&list, index), value,
                             selected           ? themes_selection_text(&app->themes.active)
                             : item->adjustable ? palette.accent
                                                : palette.muted,
                             toggle ? 68 : 91, elapsed, selected && !app->reduced_motion);
     }
+    draw_clip_reset();
     draw_rectangle(bottom, 10, 176, 236, 1, palette.line);
     draw_text(bottom, 10, 179,
               option->adjustable ? ui_translate(&app->language, "dialog.settings_adjust",

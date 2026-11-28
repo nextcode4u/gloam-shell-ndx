@@ -33,22 +33,23 @@ void dashboard_render(const App *app, uint16_t *top, uint16_t *bottom)
         ui_translate(&app->language, "dialog.folder_tabs", "Folder tabs"),
         ui_translate(&app->language, "dialog.pinned_items", "Pinned items"),
         ui_translate(&app->language, "dialog.recent_requests", "Recent requests")};
+    DrawList list = draw_list_begin(app, app->dashboard.selected, 0, 41, 18, 4, true);
+    draw_list_paint(&list, &app->themes.active, bottom, app->dashboard.selected, 4, 6, 244, false);
     for (int row = 0; row < 4; row++) {
-        int y = 41 + row * 18;
         DashboardSection section = app->dashboard.config.order[row];
-        if (row == app->dashboard.selected) {
-            draw_theme_selection(&app->themes.active, bottom, 6, y, 244, 18);
-        }
         uint16_t ink = themes_selection_text(&app->themes.active);
         bool selected = row == app->dashboard.selected;
-        draw_text(bottom, 14, y + 3, names[section], selected ? ink : p.text, 21);
+        draw_text(bottom, 14, draw_list_text_y(&list, row), names[section], selected ? ink : p.text,
+                  21);
         char count[8] = "All";
         if (app->dashboard.config.limit[section])
             snprintf(count, sizeof count, "%u", app->dashboard.config.limit[section]);
-        draw_text(bottom, 180, y + 3, count, selected ? ink : p.muted, 3);
-        draw_text(bottom, 222, y + 3, app->dashboard.config.enabled[section] ? "On" : "Off",
-                  selected ? ink : p.accent, 3);
+        draw_text(bottom, 180, draw_list_text_y(&list, row), count, selected ? ink : p.muted, 3);
+        draw_text(bottom, 222, draw_list_text_y(&list, row),
+                  app->dashboard.config.enabled[section] ? "On" : "Off", selected ? ink : p.accent,
+                  3);
     }
+    draw_clip_reset();
     draw_text(bottom, 10, 116,
               ui_translate(&app->language, "dialog.visible_count", "L/R: visible item count"),
               p.muted, 33);

@@ -4,6 +4,7 @@
 #include "browser.h"
 #include "directory_scan.h"
 #include "inspection.h"
+#include "navigation_motion.h"
 #include "paths.h"
 #include "script_fonts.h"
 #include "startup.h"
@@ -607,7 +608,7 @@ void library_search_touch(App *app, int x, int y)
             library_search_activate(app);
         }
     } else if (y >= 48 && y < 156) {
-        unsigned index = s->scroll + (y - 48) / 18;
+        unsigned index = navigation_motion_index(app, s->scroll, 48, 18, y);
         if (index < s->count) {
             if (index == s->selected)
                 library_search_activate(app);

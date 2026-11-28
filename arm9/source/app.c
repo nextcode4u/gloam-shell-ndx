@@ -24,6 +24,7 @@
 #include "layout.h"
 #include "library_search.h"
 #include "localization.h"
+#include "navigation_motion.h"
 #include "paths.h"
 #include "picker.h"
 #include "preferences.h"
@@ -282,7 +283,6 @@ void app_move(App *app, int delta)
     if (!app->entry_count)
         return;
     Location *location = &app->locations[app->category];
-    int old = location->scroll;
     int previous = location->selected;
     location->selected =
         ((location->selected + delta) % app->entry_count + app->entry_count) % app->entry_count;
@@ -310,9 +310,6 @@ void app_move(App *app, int delta)
         location->scroll = location->selected;
     if (location->selected >= location->scroll + layout_visible_rows(app))
         location->scroll = location->selected - layout_visible_rows(app) + 1;
-    if (location->scroll != old)
-        app->selection_y_fixed =
-            (location->selected - location->scroll) * layout_row_height(app) * 256;
     app->icons_idle_frames = 0;
     reset_selection_preview(app);
     app_mark_preferences_dirty(app);
@@ -900,6 +897,7 @@ void app_tick(App *app)
         app->selection_idle_frames = 0;
     app->frame_count++;
     tabs_motion_tick(app);
+    navigation_motion_tick(app);
     bool browsing = !app->search && !app->storage_lost && !app->scan_directory && !app->cheats &&
                     !app->game_editor.open && !app->themes.open && !app->dashboard.open &&
                     !app->association_editor.open && !app->picker.open && !app->settings.open;
@@ -961,18 +959,6 @@ void app_tick(App *app)
         app->selection_idle_frames++;
     if (app->panel_age < 24)
         app->panel_age++;
-    Location *location = &app->locations[app->category];
-    int row = (location->selected - location->scroll) /
-              (layout_is_grid(app) ? layout_grid_columns(app) : 1);
-    int target = row * layout_row_height(app) * 256;
-    if (app->reduced_motion)
-        app->selection_y_fixed = target;
-    else {
-        int d = target - app->selection_y_fixed;
-        app->selection_y_fixed += d / 2;
-        if (abs(d) < 32)
-            app->selection_y_fixed = target;
-    }
     bool preparing_artwork =
         (app->browser_style != BROWSER_INDEX || top_content_mode(app) != TOP_CONTENT_THEME) &&
         !app->settings.open && app->show_covers && !app->artwork.ready && !app->artwork_resolved &&

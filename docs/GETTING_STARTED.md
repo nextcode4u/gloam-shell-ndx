@@ -59,7 +59,9 @@ The legacy `dsi-frontend` asset namespace is intentional for compatibility.
 | X | Focus the tab rail |
 
 Touch selects an entry; tap again to open. Overflow text loops while selected,
-unless Reduced motion is enabled. Frontend settings are separate from Nintendo
+unless Reduced motion is enabled. Lists, settings and tabs use short scrolling
+transitions; turn on **Reduced motion** for immediate visual changes.
+Frontend settings are separate from Nintendo
 DSi System Settings in the System tab.
 
 Choose **Shelf** under START → Appearance → Browser view for a horizontal shelf

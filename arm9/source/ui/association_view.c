@@ -57,19 +57,20 @@ void association_editor_render(const App *app, uint16_t *top, uint16_t *bottom)
         ui_translate(&app->language, "dialog.disable_association",
                      "Disable automatic association")};
     int count = editor->option >= 0 ? 3 : editor->count;
-    for (int row = 0; row < 7; row++) {
-        int index = editor->option >= 0 ? row : editor->scroll + row;
+    DrawList list = draw_list_begin(app, editor->option >= 0 ? editor->option : editor->selected,
+                                    editor->option >= 0 ? 0 : editor->scroll, 41, 18, 7, true);
+    draw_list_paint(&list, &app->themes.active, bottom,
+                    editor->option >= 0 ? editor->option : editor->selected, count, 6, 244, false);
+    for (int row = 0; row < list.rows; row++) {
+        int index = list.first + row;
         if (index >= count)
             break;
-        int y = 41 + row * 18;
         bool selected = index == (editor->option >= 0 ? editor->option : editor->selected);
-        if (selected) {
-            draw_theme_selection(&app->themes.active, bottom, 6, y, 244, 18);
-        }
-        draw_text_clipped(bottom, 14, y + 3,
+        draw_text_clipped(bottom, 14, draw_list_text_y(&list, index),
                           editor->option >= 0 ? options[index] : editor->extensions[index],
                           selected ? themes_selection_text(&app->themes.active) : p.text, 32);
     }
+    draw_clip_reset();
     if (!editor->count)
         draw_text(
             bottom, 14, 60,

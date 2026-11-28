@@ -5,12 +5,13 @@
 #include "audio.h"
 #include "browser.h"
 #include "image_job.h"
+#include "navigation_motion.h"
 #include "paths.h"
 #include "theme_assets.h"
 #include "theme_composition.h"
 #include "theme_motion.h"
-#include "update_checker.h"
 #include "top_content.h"
+#include "update_checker.h"
 #include <ctype.h>
 #include <dirent.h>
 #include <stdio.h>
@@ -733,7 +734,8 @@ void themes_touch(App *app, int x, int y)
     if (x < 6 || x >= 250 || y < THEME_LIST_TOP ||
         y >= THEME_LIST_TOP + THEME_VISIBLE_ROWS * THEME_ROW_HEIGHT)
         return;
-    int index = app->themes.scroll + (y - THEME_LIST_TOP) / THEME_ROW_HEIGHT;
+    int index =
+        navigation_motion_index(app, app->themes.scroll, THEME_LIST_TOP, THEME_ROW_HEIGHT, y);
     if (index >= app->themes.count)
         return;
     if (index == app->themes.selected) {

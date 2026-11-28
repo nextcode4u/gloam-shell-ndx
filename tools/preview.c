@@ -228,7 +228,8 @@ int main(int argc, char **argv)
                  location->path + root_length + (location->path[root_length] == '/'));
         path_copy(location->path, display, sizeof location->path);
     }
-    /* Single authoring screenshots show the settled dock, not a paused transition. */
+    /* Single authoring screenshots show settled lists/docks, not paused transitions. */
+    app.navigation_motion.ready = false;
     app.tab_focus_fixed = (app.rail_focus ? app.rail_selected : app.category) * TAB_POSITION_SCALE;
     render_app(&app, top, bottom, "22:30");
     char path[1024];

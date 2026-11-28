@@ -52,22 +52,19 @@ void themes_render(const App *app, uint16_t *top, uint16_t *bottom)
         bottom, 10, 26,
         ui_translate(&app->language, "dialog.theme_select_hint", "Up/down select; X previews"),
         palette.muted, 33);
-    for (int row = 0; row < THEME_VISIBLE_ROWS; row++) {
-        int index = state->scroll + row;
+    DrawList list = draw_list_begin(app, state->selected, state->scroll, THEME_LIST_TOP,
+                                    THEME_ROW_HEIGHT, THEME_VISIBLE_ROWS, true);
+    draw_list_paint(&list, package, bottom, state->selected, state->count, 6, 244, true);
+    for (int row = 0; row < list.rows; row++) {
+        int index = list.first + row;
         if (index >= state->count)
             break;
-        int y = THEME_LIST_TOP + row * THEME_ROW_HEIGHT;
-        if (index == state->selected) {
-            draw_theme_selection(package, bottom, 6, y, 244, THEME_ROW_HEIGHT);
-        } else {
-            draw_rectangle(bottom, 6, y, 244, THEME_ROW_HEIGHT, palette.bg);
-            draw_theme_component(package, bottom, THEME_ROW, 6, y, 244, THEME_ROW_HEIGHT);
-        }
         draw_text_clipped(
-            bottom, 14, y + 3,
+            bottom, 14, draw_list_text_y(&list, index),
             index ? state->ids[index] : ui_translate(&app->language, "dialog.builtin", "Built-in"),
             index == state->selected ? themes_selection_text(package) : palette.text, 31);
     }
+    draw_clip_reset();
     draw_rectangle(bottom, 6, 160, 244, 16, palette.bg);
     draw_text_clipped(bottom, 10, 162, state->status, palette.text, 33);
     bool plain_footer = package->minimal_chrome || !themes_component(package, THEME_FOOTER);

@@ -376,6 +376,11 @@ typedef struct {
     int rail_selected, rail_saved_scroll;
     unsigned tab_text_started_frame;
     int tab_focus_fixed; /* Visual tab position, with eight fractional bits. */
+    struct {
+        unsigned scope;
+        int selected, scroll, focus_fixed, scroll_fixed;
+        bool ready;
+    } navigation_motion;
     unsigned char tab_details[TAB_CAP];
     struct {
         unsigned char view, icons, labels;
@@ -461,7 +466,6 @@ typedef struct {
     unsigned icon_reads, icons_idle_frames, icon_snapshot_hits, icon_animation_reads;
     int panel_age, selection_idle_frames, preferences_idle_frames;
     bool navigation_held;
-    int selection_y_fixed; /* Selection offset in 24.8 fixed-point pixels. */
     unsigned frame_count, panel_text_started_frame;
     char message[160], title[128], code[8];
     char info_title[128], info_code[5];

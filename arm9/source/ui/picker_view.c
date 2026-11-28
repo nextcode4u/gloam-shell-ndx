@@ -57,24 +57,26 @@ static void render_handlers(const App *app, uint16_t *top, uint16_t *bottom)
               ui_translate(&app->language, "dialog.ambiguous_folder",
                            "Folder rules could not select one"),
               p.muted, 33);
-    for (int row = 0; row < PICKER_VISIBLE_ROWS; row++) {
-        int index = picker->scroll + row;
+    DrawList list = draw_list_begin(app, picker->selected, picker->scroll, PICKER_TOP,
+                                    PICKER_ROW_HEIGHT, PICKER_VISIBLE_ROWS, true);
+    draw_list_paint(&list, &app->themes.active, bottom, picker->selected, picker->count, 8, 240,
+                    false);
+    draw_theme_focus(app, bottom, 8,
+                     draw_list_focus_y(&list, &app->themes.active, picker->selected), 240,
+                     PICKER_ROW_HEIGHT, picker->idle_frames);
+    for (int row = 0; row < list.rows; row++) {
+        int index = list.first + row;
         if (index >= picker->count)
             break;
-        int y = PICKER_TOP + row * PICKER_ROW_HEIGHT;
+        int y = draw_list_y(&list, index);
         bool selected = index == picker->selected;
-        if (selected) {
-            draw_theme_selection(&app->themes.active, bottom, 8, y, 240, PICKER_ROW_HEIGHT);
-            draw_theme_focus(app, bottom, 8, y, 240, PICKER_ROW_HEIGHT, picker->idle_frames);
-        } else
-            draw_theme_component(&app->themes.active, bottom, THEME_ROW, 8, y, 240,
-                                 PICKER_ROW_HEIGHT);
         draw_theme_icon(&app->themes.active, bottom, 14, y + 3, 12, PLACEHOLDER_APPLICATION,
                         selected ? p.accent : p.muted);
-        draw_text_scrolling(bottom, 36, y + 3, picker->entries[index].name,
+        draw_text_scrolling(bottom, 36, draw_list_text_y(&list, index), picker->entries[index].name,
                             selected ? themes_selection_text(&app->themes.active) : p.muted, 203,
                             picker->idle_frames, selected && !app->reduced_motion);
     }
+    draw_clip_reset();
     draw_text(bottom, 10, 176,
               ui_translate(&app->language, "dialog.launch_cancel", "A launch  B / START cancel"),
               themes_footer_color(&app->themes.active, p.muted), 33);
@@ -175,25 +177,27 @@ void picker_render(const App *app, uint16_t *top, uint16_t *bottom)
         draw_text(bottom, 210, 7, "< >", themes_header_color(&app->themes.active, muted), 5);
     draw_text_scrolling(bottom, 10, 24, picker->path, muted, 231, picker->idle_frames,
                         !app->reduced_motion);
-    for (int row = 0; row < PICKER_VISIBLE_ROWS; row++) {
-        int index = picker->scroll + row;
+    DrawList list = draw_list_begin(app, picker->selected, picker->scroll, PICKER_TOP,
+                                    PICKER_ROW_HEIGHT, PICKER_VISIBLE_ROWS, true);
+    draw_list_paint(&list, &app->themes.active, bottom, picker->selected, picker->count, 8, 240,
+                    false);
+    draw_theme_focus(app, bottom, 8,
+                     draw_list_focus_y(&list, &app->themes.active, picker->selected), 240,
+                     PICKER_ROW_HEIGHT, picker->idle_frames);
+    for (int row = 0; row < list.rows; row++) {
+        int index = list.first + row;
         if (index >= picker->count)
             break;
-        int y = PICKER_TOP + row * PICKER_ROW_HEIGHT;
+        int y = draw_list_y(&list, index);
         bool selected = index == picker->selected;
-        if (selected) {
-            draw_theme_selection(&app->themes.active, bottom, 8, y, 240, PICKER_ROW_HEIGHT);
-            draw_theme_focus(app, bottom, 8, y, 240, PICKER_ROW_HEIGHT, picker->idle_frames);
-        } else
-            draw_theme_component(&app->themes.active, bottom, THEME_ROW, 8, y, 240,
-                                 PICKER_ROW_HEIGHT);
         const Entry *entry = &picker->entries[index];
         draw_theme_icon(&app->themes.active, bottom, 14, y + 3, 12, entry_file_type(entry).icon,
                         selected ? accent : muted);
-        draw_text_scrolling(bottom, 36, y + 3, entry->name,
+        draw_text_scrolling(bottom, 36, draw_list_text_y(&list, index), entry->name,
                             selected ? themes_selection_text(&app->themes.active) : muted, 203,
                             picker->idle_frames, selected && !app->reduced_motion);
     }
+    draw_clip_reset();
     if (!picker->count)
         draw_text(bottom, 14, 62,
                   picker->directory ? "Reading folder..."

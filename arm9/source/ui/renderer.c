@@ -334,8 +334,13 @@ static void draw_side_tabs(const App *app, uint16_t *pixels, Palette colors, int
         draw_text(pixels, rail + 188, 40, "< L/R >", colors.muted, 7);
         return;
     }
-    int start = tab_window_start(app, focus, TAB_VISIBLE_COUNT);
-    for (int row = 0; row < TAB_VISIBLE_COUNT; row++) {
+    int position = theme->tab_style == 1
+                       ? tab_window_start(app, focus, TAB_VISIBLE_COUNT) * TAB_POSITION_SCALE
+                       : tabs_visual_start(app, TAB_VISIBLE_COUNT);
+    int start = position / TAB_POSITION_SCALE;
+    int shift = (position % TAB_POSITION_SCALE) * 20 / TAB_POSITION_SCALE;
+    draw_clip_rows(36, 156);
+    for (int row = 0; row < TAB_VISIBLE_COUNT + (shift != 0); row++) {
         int index = start + row;
         if (index >= app->tab_count)
             break;
@@ -346,7 +351,7 @@ static void draw_side_tabs(const App *app, uint16_t *pixels, Palette colors, int
                 focused ? draw_tab_highlight(theme, pixels, colors, x, y, 32, 32) : colors.muted;
             draw_tab_icon(theme, pixels, x + 6, y + 6, 20, index, color);
         } else {
-            int y = 38 + row * 20;
+            int y = 38 + row * 20 - shift;
             uint16_t color =
                 focused ? draw_tab_highlight(theme, pixels, colors, rail + 182, y - 2, 65, 16)
                         : colors.muted;
@@ -359,6 +364,7 @@ static void draw_side_tabs(const App *app, uint16_t *pixels, Palette colors, int
                                 elapsed, focused && !app->reduced_motion);
         }
     }
+    draw_clip_reset();
     if (theme->tab_style == 1)
         draw_text_scrolling(pixels, rail + 188, 144, tabs_label(app, focus), colors.text, 56,
                             elapsed, !app->reduced_motion);
@@ -773,13 +779,15 @@ static void draw_overlay(const App *app, uint16_t *pixels, Palette colors)
         ui_translate(&app->language, "dialog.clear_icon", "Clear browser icon"),
         ui_translate(&app->language, "dialog.search_library", "Search library")};
     int count = app->panel == PANEL_QUICK ? QUICK_CONTROL_COUNT : ACTION_COUNT;
-    for (int visible = 0; visible < UI_PANEL_VISIBLE_ROWS; visible++) {
-        int i = app->panel_scroll + visible;
+    DrawList list = draw_list_begin(app, app->panel_selection, app->panel_scroll, y + 27, 15,
+                                    UI_PANEL_VISIBLE_ROWS, true);
+    draw_list_paint(&list, &app->themes.active, pixels, app->panel_selection, count, 10, 236,
+                    false);
+    for (int visible = 0; visible < list.rows; visible++) {
+        int i = list.first + visible;
         if (i >= count)
             break;
-        int row = y + 29 + visible * 15;
-        if (i == app->panel_selection)
-            draw_theme_selection(&app->themes.active, pixels, 10, row - 2, 236, 14);
+        int row = draw_list_text_y(&list, i);
         bool enabled = app->panel == PANEL_QUICK || app->action_enabled[i];
         bool selected = i == app->panel_selection;
         bool has_value = app->panel == PANEL_QUICK && i <= QUICK_BROWSER_STYLE;
@@ -836,6 +844,7 @@ static void draw_overlay(const App *app, uint16_t *pixels, Palette colors)
                                 57, app->selection_idle_frames, selected && !app->reduced_motion);
         }
     }
+    draw_clip_reset();
     if (app->panel == PANEL_QUICK || app->panel == PANEL_ACTIONS) {
         if (app->panel_scroll > 0)
             draw_theme_arrow(&app->themes.active, pixels, 232, y + 9, THEME_ARROW_UP, colors.muted);
@@ -965,12 +974,16 @@ static void draw_grid(const App *app, uint16_t *pixels, Palette colors)
 {
     const Location *location = &app->locations[app->category];
     int height = layout_row_height(app), size = layout_icon_size(app);
-    for (int cell = 0; cell < layout_visible_rows(app); cell++) {
-        int index = location->scroll + cell;
+    int columns = layout_grid_columns(app);
+    DrawList list = draw_list_begin(app, location->selected / columns, location->scroll / columns,
+                                    layout_list_top(app->category), height,
+                                    layout_visible_rows(app) / columns, app->panel == PANEL_NONE);
+    for (int cell = 0; cell < list.rows * columns; cell++) {
+        int index = list.first * columns + cell;
         if (index >= app->entry_count)
             break;
         int x = 6 + (cell % layout_grid_columns(app)) * layout_grid_cell_width(app);
-        int y = layout_list_top(app->category) + (cell / layout_grid_columns(app)) * height;
+        int y = draw_list_y(&list, index / columns);
         bool selected = index == location->selected;
         bool skinned = draw_theme_component(&app->themes.active, pixels,
                                             selected ? THEME_CARD_SELECTED : THEME_CARD, x, y,
@@ -997,12 +1010,14 @@ static void draw_grid(const App *app, uint16_t *pixels, Palette colors)
         } else {
             draw_browser_icon(app, pixels, index, x + (layout_grid_cell_width(app) - size) / 2,
                               y + 4, size, selected ? colors.accent : colors.muted);
-            draw_text_scrolling(pixels, x + 5, y + height - 14, name,
+            draw_text_scrolling(pixels, x + 5, y + height - (int)font_height(font_current()) - 2,
+                                name,
                                 selected ? themes_selection_text(&app->themes.active) : colors.text,
                                 layout_grid_cell_width(app) - 10, app->selection_idle_frames,
                                 selected && !app->reduced_motion);
         }
     }
+    draw_clip_reset();
 }
 
 static void render_content(const App *app, uint16_t *top, uint16_t *bottom, const char *clock)
@@ -1111,23 +1126,20 @@ static void render_content(const App *app, uint16_t *top, uint16_t *bottom, cons
         else if (layout_is_grid(app))
             draw_grid(app, bottom, colors);
         else {
-            /* A moving ornamental border can cross the stationary label in
-             * another row. Keep framed selections anchored to their content. */
-            int sy = themes_component(&app->themes.active, THEME_ROW_SELECTED)
-                         ? list_top + (location->selected - location->scroll) * row_height
-                         : list_top + app->selection_y_fixed / 256;
-            for (int row = 0; row < visible_rows && location->scroll + row < app->entry_count;
-                 row++)
+            DrawList list = draw_list_begin(app, location->selected, location->scroll, list_top,
+                                            row_height, visible_rows, app->panel == PANEL_NONE);
+            int sy = draw_list_focus_y(&list, &app->themes.active, location->selected);
+            for (int row = 0; row < list.rows && list.first + row < app->entry_count; row++)
                 draw_theme_component(&app->themes.active, bottom, THEME_ROW, 6,
-                                     list_top + row * row_height, 244, row_height);
+                                     draw_list_y(&list, list.first + row), 244, row_height);
             draw_theme_selection(&app->themes.active, bottom, 6, sy, 244, row_height);
             draw_theme_focus(app, bottom, 6, sy, 244, row_height, app->selection_idle_frames);
-            for (int row = 0; row < visible_rows; row++) {
-                int i = location->scroll + row;
+            for (int row = 0; row < list.rows; row++) {
+                int i = list.first + row;
                 if (i >= app->entry_count)
                     break;
                 const Entry *entry = &app->entries[i];
-                int y = list_top + row * row_height;
+                int y = draw_list_y(&list, i);
                 bool extended = app->browser_style == BROWSER_EXTENDED;
                 if (extended && i != location->selected)
                     draw_rectangle(bottom, 10, y + row_height - 1, 236, 1, colors.line);
@@ -1173,6 +1185,7 @@ static void render_content(const App *app, uint16_t *top, uint16_t *bottom, cons
                 else if (app_is_favorite(app, entry->path))
                     draw_text(bottom, 239, y + (row_height - 12) / 2, "*", colors.accent, 1);
             }
+            draw_clip_reset();
         }
         if (app->entry_count > visible_rows && app->browser_style != BROWSER_SHELF) {
             int h = list_height * visible_rows / app->entry_count;

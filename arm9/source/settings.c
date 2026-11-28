@@ -18,6 +18,7 @@
 #include "inspection.h"
 #include "launch.h"
 #include "localization.h"
+#include "navigation_motion.h"
 #include "paths.h"
 #include "picker.h"
 #include "preferences.h"
@@ -1051,7 +1052,8 @@ void settings_touch(App *app, int x, int y)
     if (y < SETTINGS_LIST_TOP)
         return;
     int row = (y - SETTINGS_LIST_TOP) / SETTINGS_ROW_HEIGHT;
-    int selected = app->settings.scroll + row;
+    int selected = navigation_motion_index(app, app->settings.scroll, SETTINGS_LIST_TOP,
+                                           SETTINGS_ROW_HEIGHT, y);
     if (row >= SETTINGS_VISIBLE_ROWS ||
         selected >= settings_option_count(app, app->settings.section))
         return;

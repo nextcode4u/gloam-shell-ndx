@@ -1,0 +1,221 @@
+#include "../arm9/source/ui/drawing.h"
+#include "app.h"
+#include "cheats.h"
+#include "font_pack.h"
+#include "grid.h"
+#include "layout.h"
+#include "library_search.h"
+#include "navigation_motion.h"
+#include "picker.h"
+#include "renderer.h"
+#include "settings.h"
+#include "themes.h"
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+
+static App app, baseline, snapshot;
+static CheatState cheats;
+static LibrarySearch search;
+static Entry choices[24];
+static struct {
+    unsigned before;
+    uint16_t pixels[256 * 192];
+    unsigned after;
+} top, bottom;
+static uint16_t stationary[256 * 192], image[32 * 32];
+
+static void rendered(void)
+{
+    snapshot = app;
+    top.before = top.after = bottom.before = bottom.after = 0x12345678;
+    render_app(&app, top.pixels, bottom.pixels, "12:00");
+    assert(!memcmp(&snapshot, &app, sizeof app));
+    assert(top.before == 0x12345678 && top.after == 0x12345678);
+    assert(bottom.before == 0x12345678 && bottom.after == 0x12345678);
+    assert(draw_clip_top == 0 && draw_clip_bottom == 192);
+}
+static void primitive_clipping(void)
+{
+    memset(bottom.pixels, 0, sizeof bottom.pixels);
+    for (unsigned i = 0; i < 32 * 32; i++)
+        image[i] = 0xffff;
+    draw_clip_rows(50, 60);
+    draw_rectangle(bottom.pixels, 0, 45, 256, 30, 0xffff);
+    draw_icon_bitmap(bottom.pixels, image, 20, 40, 32);
+    draw_text(bottom.pixels, 60, 46, "Clipped glyphs", 0xffff, 20);
+    for (int y = 0; y < 192; y++)
+        for (int x = 0; x < 256; x++)
+            assert(bottom.pixels[y * 256 + x] == (y >= 50 && y < 60 ? 0xffff : 0));
+    draw_clip_rows(70, 60); /* Empty/inverted viewport must remain empty. */
+    draw_rectangle(bottom.pixels, 0, 0, 256, 192, 0x8888);
+    assert(bottom.pixels[70 * 256] == 0);
+    draw_clip_reset();
+    draw_rectangle(bottom.pixels, 0, 0, 1, 1, 0x8888);
+    assert(bottom.pixels[0] == 0x8888);
+}
+/* Verify every list uses a bounded viewport and does not repaint its chrome
+ * when its first/last rows are only partly visible. */
+static void scrolling(int *selected, int *scroll, int list_top, int height, int rows)
+{
+    *selected = 6;
+    *scroll = 0;
+    navigation_motion_tick(&app);
+    *selected = 7;
+    *scroll = 1;
+    navigation_motion_tick(&app);
+    int position = navigation_motion_scroll(&app, 1);
+    assert(position > 0 && position < 256);
+    assert(navigation_motion_index(&app, 1, list_top, height, list_top) == 0);
+    assert(navigation_motion_index(&app, 1, list_top, height, list_top + height) == 1);
+    rendered();
+    memcpy(stationary, bottom.pixels, sizeof stationary);
+    app.reduced_motion = true;
+    rendered();
+    for (int y = 0; y < 192; y++)
+        if (y < list_top || y >= list_top + height * rows)
+            assert(!memcmp(stationary + y * 256, bottom.pixels + y * 256, 256 * 2));
+    app.reduced_motion = false;
+    *selected = 6;
+    *scroll = 0;
+    navigation_motion_tick(&app);
+    assert(navigation_motion_scroll(&app, 0) < position);
+    for (int frame = 0; frame < 12; frame++) {
+        navigation_motion_tick(&app);
+        rendered();
+    }
+    assert(navigation_motion_scroll(&app, 0) == 0);
+    *selected = 20;
+    *scroll = 13;
+    navigation_motion_tick(&app);
+    assert(navigation_motion_scroll(&app, 13) == 13 * 256); /* Page jumps snap. */
+    app.reduced_motion = true;
+    *selected = 21;
+    *scroll = 14;
+    navigation_motion_tick(&app);
+    assert(navigation_motion_scroll(&app, 14) == 14 * 256);
+}
+static void tall_font_alignment(void)
+{
+    FontPack font = {0};
+    font.height = 16;
+    font_use(&font);
+    app = baseline;
+    DrawList list = draw_list_begin(&app, 6, 0, 41, 18, 7, false);
+    assert(draw_list_text_y(&list, 6) >= draw_list_y(&list, 6));
+    assert(draw_list_text_y(&list, 6) + 16 <= 167);
+    draw_clip_reset();
+    font_use(NULL);
+}
+static void views(void)
+{
+    app = baseline;
+    app.settings.open = app.advanced_settings = true;
+    app.settings.section = 0;
+    assert(settings_option_count(&app, 0) > 7);
+    scrolling(&app.settings.selected, &app.settings.scroll, SETTINGS_LIST_TOP, SETTINGS_ROW_HEIGHT,
+              SETTINGS_VISIBLE_ROWS);
+    app = baseline;
+    app.game_editor.open = true;
+    scrolling(&app.game_editor.selected, &app.game_editor.scroll, 41, 18, 7);
+    app = baseline;
+    app.themes.open = true;
+    app.themes.count = 24;
+    for (int i = 0; i < 24; i++)
+        snprintf(app.themes.ids[i], THEME_ID_CAP, "Theme %d", i);
+    scrolling(&app.themes.selected, &app.themes.scroll, THEME_LIST_TOP, THEME_ROW_HEIGHT,
+              THEME_VISIBLE_ROWS);
+    for (int kind = 0; kind <= PICKER_SPLASH; kind++) {
+        app = baseline;
+        app.picker.open = true;
+        app.picker.kind = kind;
+        app.picker.entries = choices;
+        app.picker.count = 24;
+        scrolling(&app.picker.selected, &app.picker.scroll, PICKER_TOP, PICKER_ROW_HEIGHT,
+                  PICKER_VISIBLE_ROWS);
+    }
+    app = baseline;
+    app.cheats = &cheats;
+    cheats.count = 24;
+    scrolling(&cheats.selected, &cheats.scroll, 41, 18, 7);
+    app = baseline;
+    app.association_editor.open = true;
+    app.association_editor.option = -1;
+    app.association_editor.count = 24;
+    scrolling(&app.association_editor.selected, &app.association_editor.scroll, 41, 18, 7);
+    for (int style = BROWSER_CLASSIC; style < BROWSER_STYLE_COUNT; style++) {
+        if (style == BROWSER_SHELF)
+            continue;
+        app = baseline;
+        app.category = CATEGORY_GAMES;
+        app.browser_style = style;
+        app.entry_count = 24;
+        memcpy(app.entries, choices, sizeof choices);
+        int columns = layout_is_grid(&app) ? layout_grid_columns(&app) : 1;
+        Location *location = &app.locations[app.category];
+        location->selected = (columns > 1 ? 2 : 6) * columns;
+        location->scroll = 0;
+        navigation_motion_tick(&app);
+        location->selected += columns;
+        location->scroll += columns;
+        navigation_motion_tick(&app);
+        assert(navigation_motion_scroll(&app, 1) > 0);
+        assert(navigation_motion_scroll(&app, 1) < 256);
+        rendered();
+        if (layout_is_grid(&app))
+            assert(grid_touch_index(&app, 12, layout_list_top(app.category)) == 0);
+        strcpy(location->path, "sd:/roms/New folder");
+        navigation_motion_tick(&app);
+        assert(navigation_motion_scroll(&app, 1) == 256);
+    }
+    app = baseline;
+    app.search = &search;
+    search.count = 16;
+    search.selected = 6;
+    navigation_motion_tick(&app);
+    search.selected = 7;
+    search.scroll = 1;
+    navigation_motion_tick(&app);
+    rendered();
+    app = baseline;
+    app.panel = PANEL_ACTIONS;
+    app.panel_age = 24;
+    scrolling(&app.panel_selection, &app.panel_scroll, layout_panel_top(&app) + 27, 15,
+              UI_PANEL_VISIBLE_ROWS);
+}
+static void immediate_input(void)
+{
+    app = baseline;
+    app.settings.open = app.advanced_settings = true;
+    app.settings.selected = 0;
+    navigation_motion_tick(&app);
+    settings_move(&app, 1);
+    assert(app.settings.selected == 1);
+    navigation_motion_tick(&app);
+    assert(navigation_motion_focus(&app, 1) < 256);
+    settings_move(&app, 1);
+    assert(app.settings.selected == 2); /* Does not wait for previous animation. */
+    app.settings.section++;
+    navigation_motion_tick(&app);
+    assert(navigation_motion_focus(&app, 2) == 512);
+    app.reduced_motion = true;
+    settings_move(&app, 1);
+    navigation_motion_tick(&app);
+    assert(navigation_motion_focus(&app, 3) == 768);
+}
+int main(int argc, char **argv)
+{
+    assert(argc == 2);
+    app_init(&baseline, argv[1], false, true);
+    for (int i = 0; i < 24; i++) {
+        snprintf(choices[i].name, sizeof choices[i].name, "Item %d with a longer label", i);
+        snprintf(choices[i].path, sizeof choices[i].path, "sd:/roms/Item%d.txt", i);
+        choices[i].kind = ITEM_FILE;
+    }
+    primitive_clipping();
+    tall_font_alignment();
+    views();
+    immediate_input();
+    puts("PASS: shared list motion, clipping, reversal, scope resets, immediate input and touch");
+    return 0;
+}

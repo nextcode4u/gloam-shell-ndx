@@ -84,19 +84,18 @@ void library_search_render(const App *app, uint16_t *top, uint16_t *bottom)
         button(app, bottom, 88, 145, 78, NULL, KEY_BACKSPACE, s->cursor == 41);
         button(app, bottom, 168, 145, 80, NULL, KEY_SEARCH, s->cursor == 42);
     } else {
-        for (unsigned row = 0; row < 6 && row + s->scroll < s->count; row++) {
-            unsigned index = row + s->scroll;
-            int y = 48 + row * 18;
+        DrawList list =
+            draw_list_begin(app, s->selected, s->scroll, 48, 18, 6, app->panel == PANEL_NONE);
+        draw_list_paint(&list, theme, bottom, s->selected, s->count, 8, 240, false);
+        for (int row = 0; row < list.rows && row + list.first < (int)s->count; row++) {
+            unsigned index = row + list.first;
             bool selected = index == s->selected;
-            if (selected)
-                draw_theme_selection(theme, bottom, 8, y, 240, 18);
-            else
-                draw_theme_component(theme, bottom, THEME_ROW, 8, y, 240, 18);
             const char *path = s->results[index], *name = strrchr(path, '/');
-            draw_text_scrolling(bottom, 12, y + 3, name ? name + 1 : path,
+            draw_text_scrolling(bottom, 12, draw_list_text_y(&list, index), name ? name + 1 : path,
                                 selected ? themes_selection_text(theme) : p.text, 232, s->idle,
                                 selected && !app->reduced_motion);
         }
+        draw_clip_reset();
         draw_text(bottom, 12, 157, "< L previous          R next >", p.muted, 33);
     }
     draw_text(bottom, 10, 176,

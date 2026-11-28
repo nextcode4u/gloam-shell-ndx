@@ -3,6 +3,7 @@
 #include "associations.h"
 #include "browser.h"
 #include "icons.h"
+#include "navigation_motion.h"
 #include "paths.h"
 #include "picker.h"
 #include <ctype.h>
@@ -118,7 +119,7 @@ void association_editor_touch(App *app, int x, int y)
         else
             editor->option = index;
     } else {
-        index += editor->scroll;
+        index = navigation_motion_index(app, editor->scroll, 41, 18, y);
         if (index >= editor->count)
             return;
         if (index == editor->selected)

@@ -2,6 +2,7 @@
 #include "browser.h"
 #include "cheats.h"
 #include "icons.h"
+#include "navigation_motion.h"
 #include "paths.h"
 #include <stdlib.h>
 
@@ -78,7 +79,7 @@ void cheats_touch(App *app, int x, int y)
         return;
     int indices[CHEAT_ENTRY_CAP];
     int count = cheats_visible(app->cheats, indices);
-    int row = app->cheats->scroll + (y - 41) / 18;
+    int row = navigation_motion_index(app, app->cheats->scroll, 41, 18, y);
     if (row >= count)
         return;
     if (row == app->cheats->selected)

@@ -414,7 +414,6 @@ void browser_reflow(App *app)
         if (first_row > maximum)
             first_row = maximum;
         location->scroll = first_row * layout_grid_columns(app);
-        app->selection_y_fixed = (selected_row - first_row) * layout_row_height(app) * 256;
         app_reset_preview(app);
         return;
     }
@@ -427,7 +426,6 @@ void browser_reflow(App *app)
         last_scroll = 0;
     if (location->scroll > last_scroll)
         location->scroll = last_scroll;
-    app->selection_y_fixed = (location->selected - location->scroll) * layout_row_height(app) * 256;
     app_reset_preview(app);
     if (app->browser_style == BROWSER_INDEX)
         browser_index_rebuild(app);

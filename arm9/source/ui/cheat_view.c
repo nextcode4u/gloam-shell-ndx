@@ -42,24 +42,24 @@ void cheats_render(const App *app, uint16_t *top, uint16_t *bottom)
     draw_text(bottom, 10, 24,
               ui_translate(&app->language, "dialog.cheats_hint", "A toggle  Y disable all"),
               p.muted, 33);
-    for (int row = 0; row < 7 && row + state->scroll < count; row++) {
-        int visible = row + state->scroll, y = 41 + row * 18;
+    DrawList list = draw_list_begin(app, state->selected, state->scroll, 41, 18, 7, true);
+    draw_list_paint(&list, &app->themes.active, bottom, state->selected, count, 6, 244, false);
+    for (int row = 0; row < list.rows && row + list.first < count; row++) {
+        int visible = row + list.first, y = draw_list_y(&list, visible);
         const CheatEntry *entry = &state->entries[indices[visible]];
-        if (visible == state->selected) {
-            draw_theme_selection(&app->themes.active, bottom, 6, y, 244, 18);
-        }
         if (entry->folder || !draw_theme_sprite(&app->themes.active, bottom,
                                                 entry->selected ? THEME_CHECK_ON : THEME_CHECK_OFF,
                                                 14, y + 3, 14, 12))
             draw_text(
-                bottom, 14, y + 3,
+                bottom, 14, draw_list_text_y(&list, visible),
                 entry->folder ? (entry->expanded ? "-" : "+") : (entry->selected ? "[x]" : "[ ]"),
                 visible == state->selected ? themes_selection_text(&app->themes.active) : p.accent,
                 3);
         draw_text_clipped(
-            bottom, 40, y + 3, entry->name,
+            bottom, 40, draw_list_text_y(&list, visible), entry->name,
             visible == state->selected ? themes_selection_text(&app->themes.active) : p.text, 29);
     }
+    draw_clip_reset();
     draw_text_clipped(bottom, 10, 170,
                       state->record ? state->status
                                     : ui_translate(&app->language, "dialog.no_cheats",

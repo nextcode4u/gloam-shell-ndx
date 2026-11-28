@@ -9,7 +9,7 @@ protocol definitions live in `common/include`.
 | Frame loop and hardware | `arm9/source/main.c`, `arm7/source/main.c`, `common/include/hardware_protocol.h`. |
 | App state and actions | `types.h`, `app.c`, `startup.c`, `storage_state.c`. |
 | Library search | `library_search.c`, `ui/library_search_view.c`; optional PC index, bounded queries and keyboard/results UI. `browser.c` locates explicit results across folder batches. |
-| Browser and navigation | `browser.c`, `directory_scan.c`, `entry_sort.c`, `tabs.c`, `grid.c`, `layout.h`, `paths.c`. |
+| Browser and navigation | `browser.c`, `directory_scan.c`, `entry_sort.c`, `tabs.c`, `navigation_motion.c`, `grid.c`, `layout.h`, `paths.c`. |
 | Settings and persistence | `settings.c`, `preferences.c`, `configuration.c`, `configuration_reset.c`, `appearance.c`. |
 | Home and associations | `dashboard.c`, `collections.c`, `associations.c`, `association_editor.c`, `item_preferences.c`, `picker.c`. `inspection.c` and `ui/inspection_view.c` prepare/display read-only resolver and launch-preflight explanations. `associations.c` resolves suffix/folder specificity and deduplicates registered handlers; `picker.c` owns the explicit handler chooser and `launch.c` revalidates its selected profile. |
 | Launch preparation | `launch.c`, `arguments.c`, `homebrew.c`, `bootstrap.c`, `dsiware.c`; `scummvm.c` adds configured native collection-discovery options for argument-free ScummVM launches. |
@@ -89,6 +89,11 @@ Back stops at each assigned root. Files retains SD-wide browsing.
 Cached icons/labels slide beneath the selection marker; long jumps, wrapping
 and Reduced motion snap to their target. Rendering clips partial cells inside
 the dock margins, and authoring screenshots use the settled position.
+
+`navigation_motion.c` tracks the active list's visual row/scroll separately
+from logical input. Browser/grid, settings, pickers and submenus share clipped
+viewports and matching touch coordinates. Folder/page changes and large jumps
+snap; Reduced motion disables tracking. No animation work reads or writes SD.
 
 `tabs.c` also retains per-tab view, icon size and icon-label visibility. The
 controller snapshots outgoing display state before changing tabs and restores

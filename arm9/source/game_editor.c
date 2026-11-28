@@ -2,6 +2,7 @@
 #include "browser.h"
 #include "game_options.h"
 #include "icons.h"
+#include "navigation_motion.h"
 #include "paths.h"
 #include <string.h>
 
@@ -68,7 +69,7 @@ void game_editor_touch(App *app, int x, int y)
 {
     if (x < 6 || x >= 250 || y < 41 || y >= 167)
         return;
-    int row = (y - 41) / 18 + app->game_editor.scroll;
+    int row = navigation_motion_index(app, app->game_editor.scroll, 41, 18, y);
     if (row >= GAME_OPTION_COUNT)
         return;
     if (row == app->game_editor.selected)

@@ -3,6 +3,7 @@
 #include "app.h"
 #include "browser.h"
 #include "layout.h"
+#include "navigation_motion.h"
 #include "text.h"
 
 void browser_direction(App *app, int horizontal, int vertical)
@@ -55,8 +56,10 @@ int grid_touch_index(const App *app, int x, int y)
         return -1;
     if ((x - 6) / layout_grid_cell_width(app) >= layout_grid_columns(app))
         return -1;
-    int index = app->locations[app->category].scroll +
-                ((y - top) / layout_row_height(app)) * layout_grid_columns(app) +
+    int index = navigation_motion_index(
+                    app, app->locations[app->category].scroll / layout_grid_columns(app), top,
+                    layout_row_height(app), y) *
+                    layout_grid_columns(app) +
                 (x - 6) / layout_grid_cell_width(app);
     return index < app->entry_count ? index : -1;
 }
