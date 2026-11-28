@@ -141,7 +141,7 @@ static void check_dock_motion(const char *root)
     assert(frame_pacing_draw_due(100, 100, true, tabs_motion_active(&motion)));
     assert(tabs_visual_start(&motion, 5) == 0);
     unsigned previous = 0;
-    for (int step = 0; step < 6; step++) {
+    for (int step = 0; step < 9; step++) {
         motion.frame_count++;
         tabs_motion_tick(&motion);
         unsigned start = tabs_visual_start(&motion, 5);
@@ -149,7 +149,7 @@ static void check_dock_motion(const char *root)
         if (step == 0)
             assert(start == 0);
         if (step == 1)
-            assert(start > 0 && start < TAB_POSITION_SCALE);
+            assert(start == TAB_POSITION_SCALE / 2);
         previous = start;
     }
     assert(motion.tab_focus_fixed == 3 * TAB_POSITION_SCALE);

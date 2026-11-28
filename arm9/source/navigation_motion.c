@@ -84,7 +84,9 @@ static unsigned target(const App *app, int *selected, int *scroll)
 static int approach(int current, int desired)
 {
     int distance = desired - current;
-    return abs(distance) <= 4 ? desired : current + distance * 3 / 4;
+    /* Leave enough intermediate positions to see the movement at 60 Hz.
+     * Fixed-point rounding still settles, and input never waits for motion. */
+    return abs(distance) <= 4 ? desired : current + distance / 2;
 }
 void navigation_motion_tick(App *app)
 {

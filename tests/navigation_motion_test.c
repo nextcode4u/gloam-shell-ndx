@@ -69,7 +69,7 @@ static void scrolling(int *selected, int *scroll, int list_top, int height, int 
     assert(navigation_motion_active(&app));
     /* Releasing the D-pad while artwork decodes must still present motion. */
     assert(frame_pacing_draw_due(100, 100, true, navigation_motion_active(&app)));
-    assert(position > 0 && position < 256);
+    assert(position == 128);
     assert(navigation_motion_index(&app, 1, list_top, height, list_top) == 0);
     assert(navigation_motion_index(&app, 1, list_top, height, list_top + height) == 1);
     rendered();

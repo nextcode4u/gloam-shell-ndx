@@ -267,7 +267,7 @@ void tabs_motion_tick(App *app)
     if (abs(distance) <= 4)
         app->tab_focus_fixed += distance;
     else
-        app->tab_focus_fixed += distance * 3 / 4;
+        app->tab_focus_fixed += distance / 2;
 }
 
 int tabs_visual_start(const App *app, int visible)
