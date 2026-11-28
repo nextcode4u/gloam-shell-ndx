@@ -52,8 +52,8 @@ retain their existing timings. `navigation.h` keeps value editors, tabs and
 letter jumps at Normal repeat. Held navigation starts no optional reads.
 Display-only item assignments share a four-entry cache; launch/edit checks stay uncached.
 Pending artwork polls perform no source metadata reads; completion validates the
-source before publishing the decoded cover. Icon scaling reuses a bounded
-horizontal coordinate map instead of dividing in every pixel.
+source before publishing the decoded cover. Icon and cover scaling reuse bounded
+horizontal coordinate maps; opaque covers already at display size copy by row.
 Per-entry artwork hints retain source precedence within the current folder
 snapshot. Refreshes and assignment edits discard them; source pixels still get
 metadata validation, and missing hinted images restart the full lookup chain.

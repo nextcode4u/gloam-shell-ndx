@@ -55,6 +55,59 @@ static void primitive_clipping(void)
     draw_rectangle(bottom.pixels, 0, 0, 1, 1, 0x8888);
     assert(bottom.pixels[0] == 0x8888);
 }
+static void artwork_scaling(void)
+{
+    static Artwork art;
+    const int sources[][2] = {{1, 1}, {32, 32}, {96, 104}, {96, 1}, {1, 104}, {73, 89}};
+    for (unsigned i = 0; i < sizeof art.pixels / sizeof *art.pixels; i++)
+        art.pixels[i] = (i % 7 ? 0x8000 : 0) | ((i * 97) & 0x7fff);
+    art.ready = true;
+    bottom.before = bottom.after = 0x12345678;
+    for (unsigned source = 0; source < sizeof sources / sizeof *sources; source++) {
+        art.width = sources[source][0];
+        art.height = sources[source][1];
+        const int bounds[][4] = {{-7, 5, art.width, art.height},
+                                 {21, 13, 56, 76},
+                                 {-43, -52, 108, 104},
+                                 {249, 184, 19, 31},
+                                 {0, 0, 256, 192},
+                                 {-256, 0, 256, 192},
+                                 {0, 0, 1, 1}};
+        for (unsigned b = 0; b < sizeof bounds / sizeof *bounds; b++)
+            for (int transparent = 0; transparent < 2; transparent++)
+                for (int clip = 0; clip < 2; clip++) {
+                    int x = bounds[b][0], y = bounds[b][1];
+                    int width = bounds[b][2], height = bounds[b][3];
+                    int top = clip ? 23 : 0, end = clip ? 157 : 192;
+                    for (unsigned i = 0; i < 256 * 192; i++)
+                        bottom.pixels[i] = stationary[i] = 0x8000 | ((i * 31) & 0x7fff);
+                    draw_clip_rows(top, end);
+                    draw_artwork_scaled(bottom.pixels, &art, x, y, width, height, transparent);
+                    /* Reference preserves nearest-neighbor sampling and the
+                     * caller's existing opaque/transparent copy semantics. */
+                    for (int row = top; row < end; row++)
+                        for (int column = 0; column < 256; column++) {
+                            if (row < y || row >= y + height || column < x || column >= x + width)
+                                continue;
+                            uint16_t color =
+                                art.pixels[((row - y) * art.height / height) * art.width +
+                                           (column - x) * art.width / width];
+                            if (!transparent || (color & 0x8000))
+                                stationary[row * 256 + column] = color;
+                        }
+                    assert(!memcmp(bottom.pixels, stationary, sizeof stationary));
+                    assert(bottom.before == 0x12345678 && bottom.after == 0x12345678);
+                    draw_clip_reset();
+                }
+    }
+    art.width = 97;
+    draw_artwork_scaled(bottom.pixels, &art, 0, 0, 256, 192, false);
+    assert(!memcmp(bottom.pixels, stationary, sizeof stationary));
+    art.width = 73;
+    art.ready = false;
+    draw_artwork_scaled(bottom.pixels, &art, 0, 0, 256, 192, false);
+    assert(!memcmp(bottom.pixels, stationary, sizeof stationary));
+}
 /* Verify every list uses a bounded viewport and does not repaint its chrome
  * when its first/last rows are only partly visible. */
 static void scrolling(int *selected, int *scroll, int list_top, int height, int rows)
@@ -220,6 +273,7 @@ int main(int argc, char **argv)
         choices[i].kind = ITEM_FILE;
     }
     primitive_clipping();
+    artwork_scaling();
     tall_font_alignment();
     views();
     immediate_input();

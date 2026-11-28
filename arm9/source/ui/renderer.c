@@ -404,11 +404,7 @@ static void draw_poster(const App *app, uint16_t *pixels, Palette colors)
         int x = 10 + (108 - width) / 2, y = 48 + (artwork_height - height) / 2;
         draw_theme_component(theme, pixels, THEME_ARTWORK_FRAME, x - 2, y - 2, width + 4,
                              height + 4);
-        for (int yy = 0; yy < height; yy++)
-            for (int xx = 0; xx < width; xx++)
-                pixels[(y + yy) * 256 + x + xx] =
-                    app->artwork.pixels[(yy * app->artwork.height / height) * app->artwork.width +
-                                        xx * app->artwork.width / width];
+        draw_artwork_scaled(pixels, &app->artwork, x, y, width, height, false);
     } else {
         draw_theme_component(theme, pixels, THEME_CARD, 10, 48, 108, artwork_height);
         draw_preview_icon(app, pixels, selected, 24, 48 + (artwork_height - 80) / 2, 80,
@@ -447,12 +443,7 @@ static void draw_scene(const App *app, uint16_t *pixels, Palette colors, const c
             int x = box_x + (box_width - width) / 2, y = box_y + (box_height - height) / 2;
             draw_theme_component(theme, pixels, THEME_ARTWORK_FRAME, x - 2, y - 2, width + 4,
                                  height + 4);
-            for (int yy = 0; yy < height; yy++)
-                for (int xx = 0; xx < width; xx++)
-                    pixels[(y + yy) * 256 + x + xx] =
-                        app->artwork
-                            .pixels[(yy * app->artwork.height / height) * app->artwork.width +
-                                    xx * app->artwork.width / width];
+            draw_artwork_scaled(pixels, &app->artwork, x, y, width, height, false);
         } else {
             int size = box_width < box_height ? box_width : box_height;
             int x = box_x + (box_width - size) / 2, y = box_y + (box_height - size) / 2;
@@ -501,11 +492,7 @@ static void draw_composition(const App *app, uint16_t *pixels, Palette colors, c
         int x = box.x + (box.width - width) / 2, y = box.y + (box.height - height) / 2;
         draw_theme_component(theme, pixels, THEME_ARTWORK_FRAME, x - 2, y - 2, width + 4,
                              height + 4);
-        for (int yy = 0; yy < height; yy++)
-            for (int xx = 0; xx < width; xx++)
-                pixels[(y + yy) * 256 + x + xx] =
-                    app->artwork.pixels[(yy * app->artwork.height / height) * app->artwork.width +
-                                        xx * app->artwork.width / width];
+        draw_artwork_scaled(pixels, &app->artwork, x, y, width, height, false);
     } else {
         if (!draw_theme_component(theme, pixels, THEME_CARD, box.x, box.y, box.width, box.height))
             draw_rectangle(pixels, box.x, box.y, box.width, box.height, colors.surface);
@@ -606,11 +593,7 @@ static void draw_top_screen(const App *app, uint16_t *pixels, Palette colors, co
             if (!draw_theme_component(theme, pixels, THEME_ARTWORK_FRAME, x - 2, y - 2, w + 4,
                                       h + 4))
                 draw_rectangle(pixels, x + 3, y + 3, w, h, colors.line);
-            for (int yy = 0; yy < h; yy++)
-                for (int xx = 0; xx < w; xx++)
-                    pixels[(y + yy) * 256 + x + xx] =
-                        app->artwork.pixels[(yy * app->artwork.height / h) * app->artwork.width +
-                                            xx * app->artwork.width / w];
+            draw_artwork_scaled(pixels, &app->artwork, x, y, w, h, false);
         } else {
             if (!draw_theme_component(theme, pixels, THEME_CARD, x, y, w, h)) {
                 draw_rectangle(pixels, x + 3, y + 3, w, h, colors.line);
@@ -942,13 +925,7 @@ static void draw_shelf(const App *app, uint16_t *pixels, Palette colors)
             if (height < 1)
                 height = 1;
             int left = x + 4 + (56 - width) / 2, y = top + (UI_SHELF_CARD_HEIGHT - height) / 2;
-            for (int row = 0; row < height; row++)
-                for (int column = 0; column < width; column++) {
-                    uint16_t color = art->pixels[(row * art->height / height) * art->width +
-                                                 column * art->width / width];
-                    if ((color & 0x8000) && left + column >= 0 && left + column < 256)
-                        pixels[(y + row) * 256 + left + column] = color;
-                }
+            draw_artwork_scaled(pixels, art, left, y, width, height, true);
         } else {
             int size = layout_shelf_icon_size(app);
             draw_browser_icon(app, pixels, index, x + (62 - size) / 2,

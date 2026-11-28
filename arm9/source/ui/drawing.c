@@ -65,6 +65,39 @@ uint16_t draw_rgb555(int r, int g, int b)
     return (uint16_t)(0x8000 | (r >> 3) | ((g >> 3) << 5) | ((b >> 3) << 10));
 }
 
+void draw_artwork_scaled(uint16_t *pixels, const Artwork *art, int x, int y, int width, int height,
+                         bool transparent)
+{
+    if (!art || !art->ready || art->width < 1 || art->width > 96 || art->height < 1 ||
+        art->height > 104 || width < 1 || width > 256 || height < 1 || height > 192 || x < -256 ||
+        x > 256 || y < -192 || y > 192)
+        return;
+    int left = x < 0 ? -x : 0, top = y < draw_clip_top ? draw_clip_top - y : 0;
+    int right = width < 256 - x ? width : 256 - x;
+    int bottom = height < draw_clip_bottom - y ? height : draw_clip_bottom - y;
+    if (left >= right || top >= bottom)
+        return;
+    /* Most selected covers already match the prepared 96x104 footprint. */
+    if (!transparent && width == art->width && height == art->height) {
+        for (int row = top; row < bottom; row++)
+            memcpy(pixels + (y + row) * 256 + x + left, art->pixels + row * art->width + left,
+                   (size_t)(right - left) * sizeof *pixels);
+        return;
+    }
+    uint8_t columns[256];
+    for (int column = left; column < right; column++)
+        columns[column] = column * art->width / width;
+    for (int row = top; row < bottom; row++) {
+        const uint16_t *source = art->pixels + (row * art->height / height) * art->width;
+        uint16_t *destination = pixels + (y + row) * 256 + x + left;
+        for (int column = left; column < right; column++) {
+            uint16_t color = source[columns[column]];
+            if (!transparent || (color & 0x8000))
+                destination[column - left] = color;
+        }
+    }
+}
+
 void draw_rectangle(uint16_t *pixels, int x, int y, int width, int height, uint16_t color)
 {
     if (x < 0) {

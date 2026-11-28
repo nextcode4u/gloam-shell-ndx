@@ -52,6 +52,9 @@ void draw_placeholder_icon(uint16_t *pixels, int x, int y, int size, Placeholder
                            uint16_t color);
 /* Clip and scale a transparent 32x32 RGB555 icon with one coordinate map per draw. */
 void draw_icon_bitmap(uint16_t *pixels, const uint16_t *image, int x, int y, int size);
+/* Prepared cover pixels; optional transparent holes preserve the destination. */
+void draw_artwork_scaled(uint16_t *pixels, const Artwork *art, int x, int y, int width, int height,
+                         bool transparent);
 bool draw_theme_icon_asset(const ThemePackage *package, uint16_t *pixels, int x, int y, int size,
                            int icon);
 void draw_theme_icon(const ThemePackage *package, uint16_t *pixels, int x, int y, int size,

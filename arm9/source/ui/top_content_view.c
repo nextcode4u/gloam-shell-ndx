@@ -41,10 +41,7 @@ static void card(const App *app, uint16_t *pixels, int index, int x, int y, int 
         } else
             h = scaled_h;
         int left = x + (width - w) / 2, top = y + (height - h) / 2;
-        for (int yy = 0; yy < h; yy++)
-            for (int xx = 0; xx < w; xx++)
-                pixels[(top + yy) * 256 + left + xx] =
-                    art->pixels[(yy * art->height / h) * art->width + xx * art->width / w];
+        draw_artwork_scaled(pixels, art, left, top, w, h, false);
     } else {
         int size = w < h ? w : h;
         icon(app, pixels, index, x + (width - size) / 2, y + (height - size) / 2, size, p.accent);
