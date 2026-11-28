@@ -18,7 +18,7 @@ static FILE *record_stream;
 static bool short_record, deny_record_stat;
 static bool deny_record_remove, deny_record_install;
 static bool short_read;
-static unsigned state_writers, state_renames, state_removes;
+static unsigned state_writers, state_renames, state_removes, record_writers;
 static FILE *state_writer;
 static bool deny_writer_close, deny_state_stat, deny_state_open;
 static FILE *state_reader;
@@ -51,6 +51,8 @@ FILE *__wrap_fopen(const char *path, const char *mode)
         return NULL;
     }
     FILE *file = __real_fopen(path, mode);
+    if (record_temporary && !strcmp(path, record_temporary) && *mode == 'w')
+        record_writers++;
     if (named(path, "state.ini") && *mode == 'r')
         state_reader = file;
     if (named(path, "state.tmp") && *mode == 'w') {
@@ -171,6 +173,17 @@ static void expect(const char *path, const char *text)
     assert(!strcmp(line, text));
     assert(__real_fclose(f) == 0);
 }
+static void copy_record(const char *from, const char *to)
+{
+    FILE *source = __real_fopen(from, "rb"), *destination = __real_fopen(to, "wb");
+    assert(source && destination);
+    char bytes[512];
+    size_t count;
+    while ((count = fread(bytes, 1, sizeof bytes, source)))
+        assert(fwrite(bytes, 1, count, destination) == count);
+    assert(!ferror(source));
+    assert(!__real_fclose(source) && !__real_fclose(destination));
+}
 static bool save_record(const char *root, const char *target, bool game, int value)
 {
     if (game) {
@@ -215,12 +228,28 @@ static void check_record_recovery(const char *root)
         assert(path_preferences_file(temporary, root, name));
         snprintf(broken, sizeof broken, "version=1\ncontent=%s\n%s\n", key,
                  game ? "cpu=invalid" : "cover=../outside.png");
+        record_current = current;
+        record_temporary = temporary;
         assert(save_record(root, target, game, 0));
-        assert(save_record(root, target, game, 0));
+        unsigned writers = record_writers;
+        for (int i = 0; i < 100; i++)
+            assert(save_record(root, target, game, 0));
+        assert(record_writers == writers);
+        /* Seed an equal recovery fixture explicitly: no-op saves must not
+         * manufacture backup versions or rotate a previous valid record. */
+        copy_record(current, backup);
         put(current, broken);
-        check_record(root, target, game, 0);        /* Backup recovery already works. */
+        check_record(root, target, game, 0);
+        writers = record_writers;
+        assert(save_record(root, target, game, 0) && record_writers == writers + 1);
+        check_record(root, target, game, 0); /* Matching backup values still repair the primary. */
+        put(current, broken);
         assert(save_record(root, target, game, 1)); /* Editing must work after recovery too. */
         check_record(root, target, game, 1);
+        writers = record_writers;
+        for (int i = 0; i < 100; i++)
+            assert(save_record(root, target, game, 1));
+        assert(record_writers == writers);
         /* Save recovery must retain the last readable backup, not rotate the damaged primary. */
         assert(!remove(current));
         check_record(root, target, game, 0);
@@ -241,6 +270,7 @@ static void check_record_recovery(const char *root)
         short_record = true;
         check_record(root, target, game, 0);
         assert(!save_record(root, target, game, 0));
+        assert(!save_record(root, target, game, 1)); /* Even a no-op requires a complete read. */
         short_record = false;
         check_record(root, target, game, 1);
         deny_record_stat = true;

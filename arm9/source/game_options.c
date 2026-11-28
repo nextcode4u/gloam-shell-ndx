@@ -188,6 +188,8 @@ bool game_options_write(const char *root, const char *path, const GameOptions *o
                 return false;
             recovered = true;
         }
+        if (!recovered && !memcmp(existing.values, options->values, sizeof existing.values))
+            return true;
     }
     FILE *file = fopen(temporary, "w");
     if (!file)

@@ -77,6 +77,9 @@ fallback. Temporary bundle data is released after populating the existing banks.
 before opening an SD writer. An unchanged save preserves both `state.ini` and its
 backup; changed or missing state uses the existing recoverable replacement.
 Inspection/read/close failures retain the unsaved flag instead of claiming success.
+Title-option and item-assignment writers also skip matching, fully validated
+primary records. Missing or damaged primaries still use creation/recovery, even
+when their recovered values match the requested save.
 
 `tabs.c` resolves library/custom-tab browsing roots before preferences load.
 Saved locations, directory entry handoff and scan startup enforce those roots;

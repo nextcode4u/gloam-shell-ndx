@@ -151,6 +151,16 @@ static void check_menu_cursor(void)
     app.themes.active.palette = original;
     app.themes.active.selection_text = selection_text;
 }
+static void copy_record(const char *from, const char *to)
+{
+    FILE *source = fopen(from, "rb"), *destination = fopen(to, "wb");
+    assert(source && destination);
+    char bytes[512];
+    size_t count;
+    while ((count = fread(bytes, 1, sizeof bytes, source)))
+        assert(fwrite(bytes, 1, count, destination) == count);
+    assert(!ferror(source) && !fclose(source) && !fclose(destination));
+}
 static void assignment_edit_failures(const char *root)
 {
     const Entry *entry = app_selected(&app);
@@ -182,6 +192,8 @@ static void assignment_edit_failures(const char *root)
                 ItemPreferences older = {0};
                 assert(item_preferences_save(root, entry->path, variant ? &older : &original));
                 assert(item_preferences_save(root, entry->path, &original));
+                if (!variant)
+                    copy_record(current, backup);
                 if (action >= 3) {
                     PickerKind kind = action == 3   ? PICKER_COVER
                                       : action == 4 ? PICKER_ICON
@@ -235,7 +247,7 @@ static void assignment_edit_failures(const char *root)
     }
     /* Completely inspected damage can still recover without clearing other fields. */
     assert(item_preferences_save(root, entry->path, &original));
-    assert(item_preferences_save(root, entry->path, &original));
+    copy_record(current, backup);
     FILE *damaged = fopen(current, "w");
     assert(damaged && fputs("version=1\ncover=invalid\n", damaged) >= 0 && !fclose(damaged));
     assert(item_preferences_read_for_edit(root, entry->path, &actual));

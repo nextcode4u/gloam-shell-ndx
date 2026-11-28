@@ -293,6 +293,9 @@ bool item_preferences_save(const char *root, const char *content, const ItemPref
                 return false;
             recovered = true;
         }
+        if (!recovered && !strcmp(existing.cover, item->cover) &&
+            !strcmp(existing.application, item->application) && !strcmp(existing.icon, item->icon))
+            return true;
     }
     FILE *file = fopen(temporary, "w");
     if (!file)

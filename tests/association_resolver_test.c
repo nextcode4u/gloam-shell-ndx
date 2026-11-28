@@ -183,6 +183,7 @@ static void assignment_read_failures(const char *root)
         assert(path_preferences_file(backup, root, name));
         char original[4096], recovery[4096], actual[4096], error[160];
         read_record_text(current, original);
+        record_text(backup, original);
         read_record_text(backup, recovery);
         LaunchPlan plan;
         for (unsigned failure = 0; failure < 4; failure++) {

@@ -189,6 +189,7 @@ static void options_read_failures(const char *root, const char *game, const Game
         assert(path_preferences_file(backup, root, name));
         char original[4096], recovered[4096], actual[4096];
         read_text(current, original);
+        write_file(backup, original, strlen(original));
         read_text(backup, recovered);
         for (unsigned failure = 0; failure < 3; failure++) {
             watched_ini = current;
@@ -270,6 +271,7 @@ static void editor_read_failures(const char *root, const char *game)
         assert(path_preferences_file(backup, root, name));
         char original[4096], recovery[4096], actual[4096];
         read_text(current, original);
+        write_file(backup, original, strlen(original));
         read_text(backup, recovery);
         for (unsigned failure = 0; failure < 4; failure++) {
             watched_ini = current;
