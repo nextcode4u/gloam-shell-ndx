@@ -83,13 +83,20 @@ bool draw_theme_sprite(const ThemePackage *package, uint16_t *pixels, ThemeCompo
     if (!image || width < 1 || height < 1 || width > 256 || height > 192 || x < -256 || x > 256 ||
         y < -192 || y > 192)
         return false;
-    for (int yy = 0; yy < height; yy++) {
-        if (y + yy < draw_clip_top || y + yy >= draw_clip_bottom)
-            continue;
-        for (int xx = 0; xx < width; xx++) {
-            if (x + xx < 0 || x + xx >= 256)
-                continue;
-            unsigned index = (yy * 32 / height) * 32 + xx * 32 / width;
+    int left = x < 0 ? -x : 0, top = y < draw_clip_top ? draw_clip_top - y : 0;
+    int right = width < 256 - x ? width : 256 - x;
+    int bottom = height < draw_clip_bottom - y ? height : draw_clip_bottom - y;
+    if (left >= right || top >= bottom)
+        return true;
+    /* Status, tab and toggle sprites redraw throughout motion. Reuse their
+     * horizontal samples instead of dividing once for every output pixel. */
+    uint8_t columns[256];
+    for (int xx = left; xx < right; xx++)
+        columns[xx] = xx * 32 / width;
+    for (int yy = top; yy < bottom; yy++) {
+        unsigned row = (yy * 32 / height) * 32;
+        for (int xx = left; xx < right; xx++) {
+            unsigned index = row + columns[xx];
             uint16_t color = image[index];
             if (color & 0x8000) {
                 uint16_t *destination = &pixels[(y + yy) * 256 + x + xx];

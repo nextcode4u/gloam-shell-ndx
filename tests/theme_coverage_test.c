@@ -16,6 +16,42 @@ static struct {
     unsigned after;
 } surface;
 
+static void sprite_scaling(const ThemePackage *theme)
+{
+    static uint16_t expected[256 * 192];
+    const int bounds[][4] = {{-11, -7, 37, 23}, {240, 180, 31, 19}, {5, 6, 1, 1},
+                             {0, 0, 256, 192},  {-256, 0, 256, 32}, {3, 75, 77, 113}};
+    const ThemeComponent components[] = {THEME_ROW_SELECTED, THEME_HEADER};
+    for (unsigned c = 0; c < sizeof components / sizeof *components; c++) {
+        const uint16_t *image = themes_component(theme, components[c]);
+        const uint8_t *alpha = themes_component_alpha(theme, components[c]);
+        assert(image);
+        for (unsigned b = 0; b < sizeof bounds / sizeof *bounds; b++) {
+            int x = bounds[b][0], y = bounds[b][1], width = bounds[b][2], height = bounds[b][3];
+            for (unsigned i = 0; i < 256 * 192; i++)
+                surface.pixels[i] = expected[i] = 0x8000 | (i & 0x7fff);
+            draw_clip_rows(13, 179);
+            assert(draw_theme_sprite(theme, surface.pixels, components[c], x, y, width, height));
+            /* Independent destination-to-source reference, including partial
+             * alpha, transparent holes, off-screen bounds and odd sizes. */
+            for (int row = 13; row < 179; row++)
+                for (int column = 0; column < 256; column++) {
+                    if (column < x || column >= x + width || row < y || row >= y + height)
+                        continue;
+                    unsigned index = ((row - y) * 32 / height) * 32 + (column - x) * 32 / width;
+                    if (!(image[index] & 0x8000))
+                        continue;
+                    unsigned coverage = alpha ? (alpha[index / 4] >> (index % 4 * 2)) & 3 : 3;
+                    uint16_t *pixel = &expected[row * 256 + column];
+                    *pixel = draw_blend_coverage(image[index], *pixel, coverage);
+                }
+            assert(!memcmp(surface.pixels, expected, sizeof expected));
+            assert(surface.before == 0xc0ffee && surface.after == 0xc0ffee);
+            draw_clip_reset();
+        }
+    }
+}
+
 static uint16_t expected_material(unsigned shade)
 {
     int delta = (int)shade - 8;
@@ -105,6 +141,7 @@ int main(int argc, char **argv)
     for (unsigned i = 0; i < 1024; i++)
         assert(((coverage[i / 4] >> ((i % 4) * 2)) & 3) == (i % 32) / 8);
     surface.before = surface.after = 0xc0ffee;
+    sprite_scaling(&app.themes.active);
     for (unsigned i = 0; i < 256 * 192; i++)
         surface.pixels[i] = 0xfc00; /* Opaque blue under the red panel. */
     assert(draw_theme_component(&app.themes.active, surface.pixels, THEME_ROW_SELECTED, 10, 10, 32,
