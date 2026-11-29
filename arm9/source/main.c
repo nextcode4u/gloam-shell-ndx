@@ -499,6 +499,7 @@ int main(int argc, char **argv)
     bool library_jump_used = false, details_pending = false;
     bool boot_finished = false;
     unsigned last_presented = splash_clock;
+    unsigned menu_button_held = 0;
     while (1) {
         /* L/R and Y-modified letter jumps use Normal repeat, as do value editors. */
         int speed = navigation_scroll_speed(&app, (keysHeld() & (KEY_L | KEY_R | KEY_Y)) != 0);
@@ -509,6 +510,10 @@ int main(int argc, char **argv)
         }
         scanKeys();
         unsigned down = keysDown(), repeat = keysDownRepeat();
+        /* A held menu/back press must not operate the newly exposed screen. */
+        menu_button_held &= keysHeld();
+        if (menu_button_held)
+            down = repeat = 0;
         app.navigation_held =
             (keysHeld() & (KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT | KEY_L | KEY_R | KEY_TOUCH)) !=
             0;
@@ -539,12 +544,6 @@ int main(int argc, char **argv)
                 app.system_menu_requested = true;
             down = repeat = 0;
         }
-        if (repeat & (KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT | KEY_L | KEY_R))
-            audio_event(&app, AUDIO_CURSOR);
-        if (down & KEY_A)
-            audio_event(&app, AUDIO_CONFIRM);
-        if (down & KEY_B)
-            audio_event(&app, AUDIO_BACK);
         if (down & KEY_START) {
             if (app.search)
                 app_back(&app);
@@ -564,11 +563,24 @@ int main(int argc, char **argv)
                 settings_close(&app);
             else
                 settings_open(&app);
+            /* A simultaneous press belongs to the outgoing screen. */
+            menu_button_held = KEY_START;
+            down = repeat = 0;
+            details_pending = false;
         }
+        if (repeat & (KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT | KEY_L | KEY_R))
+            audio_event(&app, AUDIO_CURSOR);
+        if (down & KEY_A)
+            audio_event(&app, AUDIO_CONFIRM);
+        if (down & KEY_B)
+            audio_event(&app, AUDIO_BACK);
         if (down & KEY_B) {
             app.system_title_requested = -1;
             app.system_menu_requested = app.slot1_requested = false;
             app_back(&app);
+            menu_button_held = KEY_B;
+            down = repeat = 0;
+            details_pending = false;
         } else if (app.search && !app.picker.open && app.panel == PANEL_NONE) {
             if (repeat & KEY_UP)
                 library_search_move(&app, 0, -1);
