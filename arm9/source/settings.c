@@ -1059,12 +1059,8 @@ void settings_touch(App *app, int x, int y)
         return;
     if (selected == app->settings.selected)
         settings_activate(app);
-    else {
-        app->settings.reset_confirm = false;
-        app->settings.selected = selected;
-        app->settings.text_started_frame = app->frame_count;
-        app->settings.status[0] = 0;
-    }
+    else
+        settings_move(app, selected - app->settings.selected);
 }
 /* Translate only built-in values; personal paths, tab labels and theme names stay literal. */
 static const char *translated_value(const App *app, const char *value)

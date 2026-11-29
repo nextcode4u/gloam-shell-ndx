@@ -85,5 +85,5 @@ void cheats_touch(App *app, int x, int y)
     if (row == app->cheats->selected)
         cheats_activate(app);
     else
-        app->cheats->selected = row;
+        cheats_move(app, row - app->cheats->selected);
 }

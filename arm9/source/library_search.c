@@ -612,10 +612,8 @@ void library_search_touch(App *app, int x, int y)
         if (index < s->count) {
             if (index == s->selected)
                 library_search_activate(app);
-            else {
-                s->selected = index;
-                s->idle = 0;
-            }
+            else
+                library_search_move(app, 0, (int)index - (int)s->selected);
         }
     } else if (y >= 156 && y < 170)
         library_search_page(app, x < 128 ? -1 : 1);

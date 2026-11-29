@@ -74,8 +74,6 @@ void game_editor_touch(App *app, int x, int y)
         return;
     if (row == app->game_editor.selected)
         game_editor_adjust(app, x < 128 ? -1 : 1);
-    else {
-        app->game_editor.selected = row;
-        app->game_editor.text_started_frame = app->frame_count;
-    }
+    else
+        game_editor_move(app, row - app->game_editor.selected);
 }

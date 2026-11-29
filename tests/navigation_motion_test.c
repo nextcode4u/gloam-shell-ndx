@@ -3,6 +3,7 @@
 #include "cheats.h"
 #include "font_pack.h"
 #include "frame_pacing.h"
+#include "game_options.h"
 #include "grid.h"
 #include "layout.h"
 #include "library_search.h"
@@ -263,6 +264,50 @@ static void immediate_input(void)
     navigation_motion_tick(&app);
     assert(navigation_motion_focus(&app, 3) == 768);
 }
+static void touched_rows_stay_visible(void)
+{
+    app = baseline;
+    app.settings.open = app.advanced_settings = true;
+    app.settings.selected = 6;
+    navigation_motion_tick(&app);
+    settings_move(&app, 1);
+    navigation_motion_tick(&app);
+    settings_touch(&app, 20, SETTINGS_LIST_TOP);
+    assert(app.settings.selected == 0 && app.settings.scroll == 0);
+
+    app = baseline;
+    app.game_editor.open = true;
+    app.game_editor.selected = 6;
+    navigation_motion_tick(&app);
+    game_editor_move(&app, 1);
+    navigation_motion_tick(&app);
+    game_editor_touch(&app, 20, 41);
+    assert(app.game_editor.selected == 0 && app.game_editor.scroll == 0);
+
+    app = baseline;
+    memset(&cheats, 0, sizeof cheats);
+    app.cheats = &cheats;
+    cheats.count = 24;
+    for (int i = 0; i < cheats.count; i++)
+        cheats.entries[i].group = -1;
+    cheats.selected = 6;
+    navigation_motion_tick(&app);
+    cheats_move(&app, 1);
+    navigation_motion_tick(&app);
+    cheats_touch(&app, 20, 41);
+    assert(cheats.selected == 0 && cheats.scroll == 0 && !cheats.entries[0].selected);
+
+    app = baseline;
+    memset(&search, 0, sizeof search);
+    app.search = &search;
+    search.count = 16;
+    search.selected = 5;
+    navigation_motion_tick(&app);
+    library_search_move(&app, 0, 1);
+    navigation_motion_tick(&app);
+    library_search_touch(&app, 20, 48);
+    assert(search.selected == 0 && search.scroll == 0 && !app.launch_requested);
+}
 int main(int argc, char **argv)
 {
     assert(argc == 2);
@@ -277,6 +322,7 @@ int main(int argc, char **argv)
     tall_font_alignment();
     views();
     immediate_input();
+    touched_rows_stay_visible();
     puts("PASS: shared list motion, clipping, reversal, scope resets, immediate input and touch");
     return 0;
 }
