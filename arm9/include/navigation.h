@@ -18,8 +18,8 @@ static inline ScrollTiming navigation_scroll_timing(ScrollSpeed speed)
 static inline ScrollSpeed navigation_scroll_speed(const App *app, bool fine_control)
 {
     return fine_control || app->panel != PANEL_NONE || app->settings.open ||
-                   app->game_editor.open || app->dashboard.open || app->association_editor.open ||
-                   app->rail_focus || app->search
+                   app->game_editor.open || app->cheats || app->dashboard.open ||
+                   app->association_editor.open || app->rail_focus || app->search
                ? SCROLL_NORMAL
                : app->scroll_speed;
 }

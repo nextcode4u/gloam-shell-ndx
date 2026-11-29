@@ -1,6 +1,7 @@
 #include "app.h"
 #include "artwork.h"
 #include "browser.h"
+#include "cheats.h"
 #include "navigation.h"
 #include "paths.h"
 #include "preferences.h"
@@ -12,6 +13,7 @@
 #include <string.h>
 #include <sys/stat.h>
 static App app, restored, dashboard;
+static CheatState cheat_menu;
 static void put(const char *root, const char *name, const char *text)
 {
     char p[PATH_CAP];
@@ -85,6 +87,10 @@ int main(int argc, char **argv)
     restored.game_editor.open = true;
     assert(navigation_scroll_speed(&restored, false) == SCROLL_NORMAL);
     restored.game_editor.open = false;
+    restored.cheats = &cheat_menu;
+    assert(navigation_scroll_speed(&restored, false) == SCROLL_NORMAL);
+    restored.cheats = NULL;
+    assert(navigation_scroll_speed(&restored, false) == SCROLL_FAST);
     restored.panel = PANEL_ACTIONS;
     assert(navigation_scroll_speed(&restored, false) == SCROLL_NORMAL);
     restored.panel = PANEL_NONE;
