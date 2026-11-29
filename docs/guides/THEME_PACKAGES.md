@@ -378,6 +378,11 @@ two pixels for its frame. Invalid boxes reject the package. Show covers still
 controls the live thumbnail; backgrounds remain independent. Coordinates do
 not relocate touch targets or the item inspector.
 
+The Scene inspector fits the active heading/body font heights. Icon docks omit
+the facts line and use a shorter, centered title panel fitted to the text above
+the tabs. Long titles retain the full available width and scrolling.
+Keep this area out of baked reading surfaces; `panel.png` supplies its live skin.
+
 `chrome=full` retains header/footer images and browser separators.
 `chrome=minimal` omits those component images and the browser heading/divider
 lines, leaving required headings, settings access and button hints visible.

@@ -259,6 +259,28 @@ static void composition_bounds(void)
     app.browser_style = BROWSER_CLASSIC;
     app.detail_tab = 0;
     app.show_covers = true;
+    for (unsigned style = 0; style < 4; style++) {
+        app.themes.active.tab_style = style;
+        ThemeBox panel = theme_scene_panel(&app.themes.active, "Adventure");
+        const FontPack *heading = app.themes.active.custom_heading ? &app.themes.active.heading_font
+                                                                   : &app.themes.active.font;
+        int text_height = (int)font_height(heading);
+        assert(panel.width >= 24 && panel.width <= 244);
+        assert(panel.x == (256 - panel.width) / 2);
+        assert(panel.height == (style == 1 ? text_height + 8 : 34));
+        if (style != 1) {
+            assert(panel.x == 6 && panel.width == 244);
+            assert(panel.y >= 119);
+            assert(text_height + (int)font_height(&app.themes.active.font) + 2 <= panel.height);
+        } else {
+            ThemeBox long_title = theme_scene_panel(
+                &app.themes.active,
+                "This is a deliberately long title that needs the full available screen width");
+            assert(long_title.x == 6 && long_title.width == 244);
+            assert(panel.width < long_title.width);
+        }
+        assert(panel.y + panel.height <= (style == 1 ? 144 : 155) - 2);
+    }
     for (unsigned layout = TOP_SPOTLIGHT; layout < TOP_LAYOUT_COUNT; layout++)
         for (unsigned position = 0; position < 3; position++)
             for (unsigned style = 0; style < 4; style++) {

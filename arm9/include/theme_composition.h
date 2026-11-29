@@ -1,5 +1,6 @@
 #ifndef FRONTEND_THEME_COMPOSITION_H
 #define FRONTEND_THEME_COMPOSITION_H
+#include "font_pack.h"
 #include "types.h"
 
 enum {
@@ -22,6 +23,24 @@ typedef struct {
     ThemeBox title, artwork, information;
     int tabs_y, tabs_height;
 } ThemeComposition;
+
+/* Icon tabs omit the facts line. Size its inspector to the actual text rather
+ * than retaining an empty second line behind the navigation dock. */
+static inline ThemeBox theme_scene_panel(const ThemePackage *theme, const char *title)
+{
+    const FontPack *heading = theme->custom_heading ? &theme->heading_font : &theme->font;
+    int height = theme->tab_style == 1 ? (int)font_height(heading) + 8 : 34;
+    int width = 244;
+    if (theme->tab_style == 1) {
+        width = (int)font_measure(heading, title) + 12;
+        if (width > 244)
+            width = 244;
+        if (width < 24)
+            width = 24;
+    }
+    return (ThemeBox){(256 - width) / 2, (theme->tab_style == 1 ? 140 : 153) - height, width,
+                      height};
+}
 
 /* Named, bounded compositions. Both title metrics and frame outsets fit here;
  * the bottom browser retains its independently shared drawing/touch geometry. */

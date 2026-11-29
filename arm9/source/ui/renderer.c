@@ -452,9 +452,17 @@ static void draw_scene(const App *app, uint16_t *pixels, Palette colors, const c
                               colors.accent);
         }
     }
-    if (!draw_theme_component(theme, pixels, THEME_PANEL, 6, 119, 244, 34))
-        draw_rectangle(pixels, 6, 119, 244, 34, colors.bg);
-    draw_heading_scrolling(theme, pixels, 12, 121, name, colors.text, 232,
+    ThemeBox panel = theme_scene_panel(theme, name);
+    const FontPack *heading = theme->custom_heading ? &theme->heading_font : &theme->font;
+    int heading_height = (int)font_height(heading);
+    if (!draw_theme_component(theme, pixels, THEME_PANEL, panel.x, panel.y, panel.width,
+                              panel.height))
+        draw_rectangle(pixels, panel.x, panel.y, panel.width, panel.height, colors.bg);
+    int padding = theme->tab_style == 1
+                      ? 4
+                      : (panel.height - heading_height - (int)font_height(&theme->font) - 2) / 2;
+    int title_y = panel.y + padding + (heading_height - FONT_HEIGHT) / 2;
+    draw_heading_scrolling(theme, pixels, panel.x + 6, title_y, name, colors.text, panel.width - 12,
                            app->selection_idle_frames, !app->reduced_motion);
     char facts[80];
     if (entry && entry->size)
@@ -463,8 +471,8 @@ static void draw_scene(const App *app, uint16_t *pixels, Palette colors, const c
     else
         snprintf(facts, sizeof facts, "%s / Y: details", entry ? entry_type(entry) : "Browse");
     if (theme->tab_style != 1)
-        draw_text_scrolling(pixels, 12, 138, facts, colors.muted, 232, app->selection_idle_frames,
-                            !app->reduced_motion);
+        draw_text_scrolling(pixels, 12, panel.y + padding + 2 + heading_height, facts, colors.muted,
+                            232, app->selection_idle_frames, !app->reduced_motion);
     draw_context_tabs(app, pixels, colors);
 }
 
