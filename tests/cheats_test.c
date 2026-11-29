@@ -386,9 +386,35 @@ static void selection_write_guards(const char *root)
     assert(cheats_save(&state, root));
     watched_paths[0] = NULL;
 }
+static void count_visible_rows(void)
+{
+    static CheatState fixture;
+    int indices[CHEAT_ENTRY_CAP];
+    for (int i = 0; i < CHEAT_ENTRY_CAP; i++)
+        fixture.entries[i].group = i == 0 || i == 128 ? -1 : i < 128 ? 0 : 128;
+    fixture.entries[0].folder = fixture.entries[128].folder = true;
+    const int counts[] = {0, 1, 128, CHEAT_ENTRY_CAP};
+    const int expected[][4] = {{0, 0, 0, 0}, {1, 1, 1, 1}, {1, 128, 1, 128}, {2, 129, 129, 256}};
+    for (unsigned c = 0; c < sizeof counts / sizeof *counts; c++) {
+        fixture.count = counts[c];
+        for (unsigned expanded = 0; expanded < 4; expanded++) {
+            fixture.entries[0].expanded = expanded & 1;
+            fixture.entries[128].expanded = expanded & 2;
+            int count = cheats_visible(&fixture, indices);
+            assert(count == expected[c][expanded]);
+            assert(count == cheats_visible(&fixture, NULL));
+            for (int i = 0; i < count; i++) {
+                assert(indices[i] >= 0 && indices[i] < fixture.count);
+                int group = fixture.entries[indices[i]].group;
+                assert(group < 0 || fixture.entries[group].expanded);
+            }
+        }
+    }
+}
 int main(int argc, char **argv)
 {
     assert(argc == 2);
+    count_visible_rows();
     const char *root = argv[1];
     char game[PATH_CAP], db[PATH_CAP], shared[PATH_CAP], error[160];
     assert(path_join(game, root, "roms/Cheat parser fixture.nds"));

@@ -33,5 +33,6 @@ void cheats_touch(App *app, int x, int y);
 void cheats_render(const App *app, uint16_t *top, uint16_t *bottom);
 bool cheats_backend_available(const char *root, char error[160]);
 bool cheats_backend_commit(const char *root, const char *content, char error[160]);
+/* Pass NULL when only the visible count is needed. */
 int cheats_visible(const CheatState *state, int indices[CHEAT_ENTRY_CAP]);
 #endif

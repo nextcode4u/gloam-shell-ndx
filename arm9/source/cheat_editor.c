@@ -13,7 +13,9 @@ int cheats_visible(const CheatState *state, int indices[CHEAT_ENTRY_CAP])
         int group = state->entries[i].group;
         if (group >= 0 && !state->entries[group].expanded)
             continue;
-        indices[count++] = i;
+        if (indices)
+            indices[count] = i;
+        count++;
     }
     return count;
 }
@@ -42,8 +44,7 @@ void cheats_open(App *app)
 void cheats_move(App *app, int direction)
 {
     CheatState *state = app->cheats;
-    int indices[CHEAT_ENTRY_CAP];
-    int count = cheats_visible(state, indices);
+    int count = cheats_visible(state, NULL);
     if (!count)
         return;
     state->selected = (state->selected + direction + count) % count;
@@ -77,8 +78,7 @@ void cheats_touch(App *app, int x, int y)
 {
     if (x < 6 || x >= 250 || y < 41 || y >= 167)
         return;
-    int indices[CHEAT_ENTRY_CAP];
-    int count = cheats_visible(app->cheats, indices);
+    int count = cheats_visible(app->cheats, NULL);
     int row = navigation_motion_index(app, app->cheats->scroll, 41, 18, y);
     if (row >= count)
         return;
