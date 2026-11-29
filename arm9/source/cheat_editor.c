@@ -57,8 +57,19 @@ void cheats_activate(App *app)
 {
     int indices[CHEAT_ENTRY_CAP];
     int count = cheats_visible(app->cheats, indices);
-    if (app->cheats->selected < count)
-        cheats_toggle(app->cheats, indices[app->cheats->selected]);
+    CheatState *state = app->cheats;
+    if (state->selected < count) {
+        int index = indices[state->selected];
+        cheats_toggle(state, index);
+        if (state->entries[index].folder) {
+            /* Collapsing children can leave the viewport beyond the last
+             * full page. Keep the folder selected and fill the empty rows. */
+            int visible = cheats_visible(state, NULL);
+            int maximum = visible > 7 ? visible - 7 : 0;
+            if (state->scroll > maximum)
+                state->scroll = maximum;
+        }
+    }
 }
 bool cheats_close(App *app)
 {

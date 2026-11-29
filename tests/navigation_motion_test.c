@@ -308,6 +308,36 @@ static void touched_rows_stay_visible(void)
     library_search_touch(&app, 20, 48);
     assert(search.selected == 0 && search.scroll == 0 && !app.launch_requested);
 }
+static void collapsed_cheat_group_fills_window(void)
+{
+    app = baseline;
+    memset(&cheats, 0, sizeof cheats);
+    app.cheats = &cheats;
+    cheats.count = 31;
+    for (int i = 0; i < cheats.count; i++) {
+        cheats.entries[i].group = i > 10 ? 10 : -1;
+        snprintf(cheats.entries[i].name, sizeof cheats.entries[i].name, "Entry %d", i);
+    }
+    cheats.entries[10].folder = cheats.entries[10].expanded = true;
+    cheats.selected = cheats.scroll = 10;
+    navigation_motion_tick(&app);
+    cheats_activate(&app);
+    assert(cheats_visible(&cheats, NULL) == 11);
+    assert(cheats.selected == 10 && cheats.scroll == 4);
+    navigation_motion_tick(&app);
+    rendered();
+    cheats_activate(&app);
+    assert(cheats_visible(&cheats, NULL) == 31);
+    assert(cheats.selected == 10 && cheats.scroll == 4);
+    /* A short group legitimately leaves unused rows; never scroll below zero. */
+    cheats.count = 6;
+    cheats.selected = cheats.scroll = 0;
+    cheats.entries[0].folder = cheats.entries[0].expanded = true;
+    for (int i = 1; i < cheats.count; i++)
+        cheats.entries[i].group = 0;
+    cheats_activate(&app);
+    assert(cheats_visible(&cheats, NULL) == 1 && cheats.scroll == 0);
+}
 int main(int argc, char **argv)
 {
     assert(argc == 2);
@@ -323,6 +353,7 @@ int main(int argc, char **argv)
     views();
     immediate_input();
     touched_rows_stay_visible();
+    collapsed_cheat_group_fills_window();
     puts("PASS: shared list motion, clipping, reversal, scope resets, immediate input and touch");
     return 0;
 }
