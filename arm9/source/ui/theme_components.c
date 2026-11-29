@@ -32,7 +32,11 @@ bool draw_theme_component(const ThemePackage *package, uint16_t *pixels, ThemeCo
     int left = x < 0 ? -x : 0, top = y < draw_clip_top ? draw_clip_top - y : 0;
     int right = x + width > 256 ? 256 - x : width;
     int bottom = y + height > draw_clip_bottom ? draw_clip_bottom - y : height;
-    unsigned columns[256];
+    if (left >= right || top >= bottom)
+        return true;
+    /* Source columns are 0..31, including when the destination is wider than
+     * the screen. Store only visible columns and keep this hot stack small. */
+    uint8_t columns[256];
     /* Small control glyphs and narrow scroll tracks retain their usual scaling. */
     bool tiled = package->component_tiled && component <= THEME_ARTWORK_FRAME;
     for (int column = left; column < right; column++)

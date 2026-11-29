@@ -52,6 +52,39 @@ static void sprite_scaling(const ThemePackage *theme)
     }
 }
 
+/* A clipped draw must equal the same screen rows from an unclipped draw,
+ * including maximum-size panels and fully off-screen animated controls. */
+static void component_clipping(ThemePackage *theme)
+{
+    static uint16_t complete[256 * 192];
+    bool original_tiled = theme->component_tiled;
+    unsigned original_border = theme->component_border;
+    const int bounds[][4] = {{-128, -96, 512, 384}, {250, 180, 512, 384}, {-512, -384, 512, 384},
+                             {256, 192, 1, 1},      {-1, 40, 3, 7},       {0, 0, 256, 192}};
+    for (int tiled = 0; tiled < 2; tiled++)
+        for (unsigned border = 0; border <= 12; border++) {
+            theme->component_tiled = tiled;
+            theme->component_border = border;
+            for (unsigned b = 0; b < sizeof bounds / sizeof *bounds; b++) {
+                int x = bounds[b][0], y = bounds[b][1], w = bounds[b][2], h = bounds[b][3];
+                memset(complete, 0, sizeof complete);
+                memset(surface.pixels, 0, sizeof surface.pixels);
+                draw_clip_reset();
+                assert(draw_theme_component(theme, complete, THEME_HEADER, x, y, w, h));
+                draw_clip_rows(17, 175);
+                assert(draw_theme_component(theme, surface.pixels, THEME_HEADER, x, y, w, h));
+                for (int row = 0; row < 192; row++)
+                    for (int column = 0; column < 256; column++)
+                        assert(surface.pixels[row * 256 + column] ==
+                               (row >= 17 && row < 175 ? complete[row * 256 + column] : 0));
+                assert(surface.before == 0xc0ffee && surface.after == 0xc0ffee);
+            }
+        }
+    draw_clip_reset();
+    theme->component_tiled = original_tiled;
+    theme->component_border = original_border;
+}
+
 static uint16_t expected_material(unsigned shade)
 {
     int delta = (int)shade - 8;
@@ -142,6 +175,7 @@ int main(int argc, char **argv)
         assert(((coverage[i / 4] >> ((i % 4) * 2)) & 3) == (i % 32) / 8);
     surface.before = surface.after = 0xc0ffee;
     sprite_scaling(&app.themes.active);
+    component_clipping(&app.themes.active);
     for (unsigned i = 0; i < 256 * 192; i++)
         surface.pixels[i] = 0xfc00; /* Opaque blue under the red panel. */
     assert(draw_theme_component(&app.themes.active, surface.pixels, THEME_ROW_SELECTED, 10, 10, 32,
