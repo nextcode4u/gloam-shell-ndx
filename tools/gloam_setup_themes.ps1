@@ -175,7 +175,7 @@ function Install-GloamCatalogTheme([string]$Root, [string]$Cache, [string]$Id, [
     if ([IO.Directory]::Exists($destination) -and -not $Replace) { throw 'That theme already exists. Choose another folder ID, or explicitly enable replacement with backup.' }
     if ([IO.File]::Exists($destination)) { throw 'A file occupies the theme destination.' }
     $parent = Get-GloamPath $Root '_nds/dsi-frontend/themes'
-    if (-not [IO.Directory]::Exists($destination) -and [IO.Directory]::Exists($parent) -and @(Get-ChildItem -LiteralPath $parent -Directory | Where-Object { $_.Name -notlike '.*' -and [IO.File]::Exists((Join-Path $_.FullName 'theme.ini')) }).Count -ge 64) { throw 'Gloam supports up to 64 installed themes. Remove one before installing another.' }
+    if (-not [IO.Directory]::Exists($destination) -and [IO.Directory]::Exists($parent) -and @(Get-ChildItem -LiteralPath $parent -Directory | Where-Object { $_.Name -notlike '.*' -and [IO.File]::Exists((Join-Path $_.FullName 'theme.ini')) }).Count -ge 96) { throw 'Gloam supports up to 96 installed themes. Remove one before installing another.' }
     # Complete every network read and identity check before touching the SD.
     $cached = @()
     foreach ($file in $theme.Files) {
