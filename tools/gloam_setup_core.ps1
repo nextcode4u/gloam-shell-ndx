@@ -331,7 +331,7 @@ function Save-GloamProfile([string]$Root, [string]$Id, [string]$Name, [string]$E
     $relative = "_nds/dsi-frontend/plugins/$Id.ini"
     $target = Get-GloamPath $Root $relative
     $profiles = @(Get-ChildItem -LiteralPath (Get-GloamPath $Root '_nds/dsi-frontend/plugins') -Filter '*.ini' -File)
-    if (-not (Test-Path -LiteralPath $target) -and $profiles.Count -ge 32) { throw 'The launcher supports 32 profiles. Edit an existing profile instead.' }
+    if (-not (Test-Path -LiteralPath $target) -and $profiles.Count -ge 48) { throw 'The launcher supports 48 profiles. Edit an existing profile instead.' }
     $data = Read-GloamIni $target
     if (-not $data.Contains('plugin')) { $data['plugin'] = [ordered]@{} }
     $plugin = $data['plugin']; $plugin['version'] = '1'; $plugin['name'] = $Name

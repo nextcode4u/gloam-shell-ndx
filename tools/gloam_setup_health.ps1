@@ -111,9 +111,9 @@ function Get-GloamSetupHealth([string]$Root) {
     } catch { [pscustomobject]@{Area='Configuration';Item='Settings or selected catalog';Status='Invalid';Details=$_.Exception.Message;Action='Restore or correct configuration'} }
     $folder=Get-GloamPath $root '_nds/dsi-frontend/plugins'
     if ([IO.Directory]::Exists($folder)) {
-        $profiles=@(Get-ChildItem -LiteralPath $folder -File -Filter '*.ini' | Sort-Object Name | Select-Object -First 33)
+        $profiles=@(Get-ChildItem -LiteralPath $folder -File -Filter '*.ini' | Sort-Object Name | Select-Object -First 49)
         $missing=0; $invalid=0
-        foreach ($profile in $profiles | Select-Object -First 32) {
+        foreach ($profile in $profiles | Select-Object -First 48) {
             try {
                 $ini=Read-GloamIni $profile.FullName
                 if (-not $ini.Contains('plugin') -or $ini['plugin']['disabled'] -eq '1') { continue }
@@ -124,7 +124,7 @@ function Get-GloamSetupHealth([string]$Root) {
                 }
             } catch { $invalid++ }
         }
-        [pscustomobject]@{Area='File handlers';Item='Optional applications';Status=$(if ($invalid -or $profiles.Count -gt 32) {'Warning'} elseif ($missing) {'Optional'} else {'Ready'});Details=("$missing referenced targets absent; $invalid invalid profiles. Native limit: 32 profiles.");Action='Use Add-ons for installation and BIOS checks'}
+        [pscustomobject]@{Area='File handlers';Item='Optional applications';Status=$(if ($invalid -or $profiles.Count -gt 48) {'Warning'} elseif ($missing) {'Optional'} else {'Ready'});Details=("$missing referenced targets absent; $invalid invalid profiles. Native limit: 48 profiles.");Action='Use Add-ons for installation and BIOS checks'}
     }
     try { Get-GloamStartupRows $root }
     catch { [pscustomobject]@{Area='Startup';Item='Timing report';Status='Invalid';Details=$_.Exception.Message;Action='Export a new diagnostics report'} }

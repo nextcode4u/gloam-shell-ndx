@@ -898,6 +898,21 @@ if ($result.Name -ne 'Unknown' -or $result.Identification -notlike 'Filename*') 
                 self.run_ps('Install-GloamArchive $root ' + literal(win(path)), success=False)
                 self.assertEqual(list(self.sd.iterdir()), [])
 
+    def test_profile_capacity_allows_48_and_health_reports_overflow(self):
+        app = self.app()
+        folder = self.sd / '_nds/dsi-frontend/plugins'
+        data = '[plugin]\nversion=1\nextensions=bin\napplication=' + app + '\n'
+        for index in range(47):
+            (folder / f'profile-{index:02}.ini').write_text(data)
+        self.run_ps('Save-GloamProfile $root last Last bin ' + literal(app) + " 'roms/Test'")
+        self.assertEqual(len(list(folder.glob('*.ini'))), 48)
+        self.run_ps('Save-GloamProfile $root overflow Overflow bin ' + literal(app) + " 'roms/Test'", success=False)
+        self.assertFalse((folder / 'overflow.ini').exists())
+        (folder / 'overflow.ini').write_text(data)
+        self.run_ps('. ' + literal(win(self.installer / 'gloam-setup-health.ps1')) +
+                    "; $row=@(Get-GloamSetupHealth $root | Where-Object Area -eq 'File handlers'); "
+                    "if ($row[0].Status -ne 'Warning' -or $row[0].Details -notmatch '48 profiles') { throw 'Overflow was not reported' }")
+
     def test_profiles_keep_metadata_and_separate_mode_paths_with_folder_scope(self):
         app = self.app()
         other = self.app('reader-ds.nds')

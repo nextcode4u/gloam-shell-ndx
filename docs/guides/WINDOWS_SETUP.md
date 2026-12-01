@@ -134,7 +134,7 @@ homebrew executable chosen through Browse / import is copied into
 `/_nds/dsi-frontend/plugins/apps/`; an existing same-named application is kept.
 Advanced options expose a separate DS-mode application, nds-bootstrap and the
 homebrew argv-file option. Existing icon, cover and other metadata are retained.
-The launcher currently supports 32 profile files and 42 custom folder tabs.
+The launcher currently supports 48 profile files and 42 custom folder tabs.
 
 The preferred folder is created when saving the handler. For shared extensions,
 its `content_root` rule lets Gloam choose that handler inside the folder and offer
