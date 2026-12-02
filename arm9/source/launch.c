@@ -220,10 +220,6 @@ static bool prepare(const App *app, const char *path, const Association *selecte
         goto too_many;
     for (int index = 1; index < shortcut.count; index++) {
         const char *argument = arguments_get(&shortcut, index);
-        if (!*argument) {
-            snprintf(error, 160, "Empty argv arguments are not supported by this launch route.");
-            return false;
-        }
         if (!arguments_add(&plan->arguments, argument))
             goto too_many;
     }

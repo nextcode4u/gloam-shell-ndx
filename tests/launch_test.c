@@ -15,7 +15,7 @@ static App app;
 static LaunchPlan plan;
 static char error[160], path[PATH_CAP];
 static int shortcut_read_limit = -1;
-static bool count_shortcut_seeks;
+static bool count_shortcut_seeks, fail_shortcut_close;
 static unsigned shortcut_seeks;
 int __real_fseek(FILE *, long, int);
 int __wrap_fseek(FILE *file, long offset, int whence)
@@ -23,6 +23,12 @@ int __wrap_fseek(FILE *file, long offset, int whence)
     if (count_shortcut_seeks)
         shortcut_seeks++;
     return __real_fseek(file, offset, whence);
+}
+int __real_fclose(FILE *);
+int __wrap_fclose(FILE *file)
+{
+    int result = __real_fclose(file);
+    return fail_shortcut_close ? EOF : result;
 }
 size_t __real_fread(void *, size_t, size_t, FILE *);
 size_t __wrap_fread(void *data, size_t size, size_t count, FILE *file)
@@ -134,7 +140,30 @@ int main(int argc, char **argv)
         assert(strstr(error, "reading") && !plan.arguments.count);
     }
     shortcut(root, "/probe.nds ''");
+    assert(!arguments_read(path, &plan.arguments, error));
+    assert(!plan.arguments.count);
+    char icon[PATH_CAP];
+    assert(!association_icon_application(&app, path, icon));
     assert(!launch_prepare(&app, path, &plan, error));
+    shortcut(root, "# Comment with an old Mac newline\r/probe.nds --flag");
+    assert(launch_prepare(&app, path, &plan, error));
+    assert(plan.arguments.count == 2);
+    fail_shortcut_close = true;
+    assert(!arguments_read(path, &plan.arguments, error));
+    fail_shortcut_close = false;
+    assert(strstr(error, "reading") && !plan.arguments.count);
+
+    /* The final terminator must fit even if the input fits the file-size limit. */
+    const char *prefix = "/probe.nds ";
+    memcpy(interrupted, prefix, strlen(prefix));
+    interrupted[LAUNCH_DATA_CAP - 1] = '\n';
+    shortcut(root, interrupted);
+    assert(arguments_read(path, &plan.arguments, error));
+    assert(plan.arguments.count == 2 && plan.arguments.used == LAUNCH_DATA_CAP);
+    interrupted[LAUNCH_DATA_CAP - 1] = 'x';
+    shortcut(root, interrupted);
+    assert(!arguments_read(path, &plan.arguments, error));
+    assert(!plan.arguments.count);
     shortcut(root, "/probe.nds \"unterminated");
     assert(!launch_prepare(&app, path, &plan, error));
     shortcut(root, "/probe.nds a a a a a a a a a a a a a a a a");

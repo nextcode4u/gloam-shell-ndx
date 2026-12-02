@@ -20,6 +20,15 @@ const char *arguments_get(const ArgumentList *args, int index)
 {
     return index >= 0 && index < args->count ? args->data + args->offsets[index] : "";
 }
+/* Finish a token already written into the argument buffer. */
+static bool finish_argument(ArgumentList *args, int start)
+{
+    if (start == args->used || args->count == LAUNCH_ARG_CAP || args->used == LAUNCH_DATA_CAP)
+        return false;
+    args->offsets[args->count++] = start;
+    args->data[args->used++] = 0;
+    return true;
+}
 bool arguments_read(const char *path, ArgumentList *args, char error[160])
 {
     memset(args, 0, sizeof *args);
@@ -48,7 +57,8 @@ bool arguments_read(const char *path, ArgumentList *args, char error[160])
         return false;
     }
     bool valid = fread(input, 1, size, file) == size && !ferror(file);
-    fclose(file);
+    if (fclose(file))
+        valid = false;
     if (!valid) {
         free(input);
         snprintf(error, 160, "Could not finish reading argv shortcut.");
@@ -57,8 +67,7 @@ bool arguments_read(const char *path, ArgumentList *args, char error[160])
     input[size] = 0;
     if (strlen(input) != size)
         valid = false;
-    char token[LAUNCH_DATA_CAP];
-    size_t used = 0;
+    int start = 0;
     bool started = false;
     char quote = 0;
     /* A UTF-8 BOM belongs to the file encoding, not argv[0] or a comment. */
@@ -66,7 +75,7 @@ bool arguments_read(const char *path, ArgumentList *args, char error[160])
     for (char *p = first; valid && *p; p++) {
         unsigned char c = (unsigned char)*p;
         if (!quote && !started && (c == '#' || c == ';')) {
-            while (*p && *p != '\n')
+            while (*p && *p != '\n' && *p != '\r')
                 p++;
             if (!*p)
                 break;
@@ -74,9 +83,8 @@ bool arguments_read(const char *path, ArgumentList *args, char error[160])
         }
         if (!quote && isspace(c)) {
             if (started) {
-                token[used] = 0;
-                valid = arguments_add(args, token);
-                used = 0;
+                valid = finish_argument(args, start);
+                start = args->used;
                 started = false;
             }
             continue;
@@ -95,22 +103,21 @@ bool arguments_read(const char *path, ArgumentList *args, char error[160])
         if (quote && c == '\\' && p[1] && (p[1] == quote || p[1] == '\\'))
             c = (unsigned char)*++p;
         started = true;
-        if (used + 1 >= sizeof token) {
+        if (args->used + 1 >= LAUNCH_DATA_CAP) {
             valid = false;
             break;
         }
-        token[used++] = (char)c;
+        args->data[args->used++] = (char)c;
     }
     if (quote)
         valid = false;
-    if (valid && started) {
-        token[used] = 0;
-        valid = arguments_add(args, token);
-    }
+    if (valid && started)
+        valid = finish_argument(args, start);
     free(input);
-    if (!valid || !args->count || !*arguments_get(args, 0)) {
+    if (!valid || !args->count) {
+        args->count = args->used = 0;
         snprintf(error, 160,
-                 "Invalid shortcut quoting, empty application or argument limit exceeded.");
+                 "Invalid shortcut quoting, empty argument or argument limit exceeded.");
         return false;
     }
     return true;
