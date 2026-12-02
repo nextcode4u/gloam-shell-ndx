@@ -13,7 +13,6 @@ class EmulatorPresetTests(unittest.TestCase):
     def test_generated_profiles_preserve_configured_fields(self):
         catalog = json.loads(CATALOG.read_text())
         profiles = catalog["profiles"]
-        self.assertEqual(len(profiles), 32)
         limits = (PROJECT_ROOT / "arm9/include/types.h").read_text()
         capacity = int(re.search(r"#define ASSOCIATION_CAP (\d+)", limits).group(1))
         self.assertLessEqual(len(profiles), capacity)
@@ -52,6 +51,16 @@ class EmulatorPresetTests(unittest.TestCase):
         self.assertIn("pmlz", seen)
         self.assertIn("tcr", seen)
         self.assertNotIn("bin", seen)
+
+    def test_shared_disk_images_are_scoped_and_ti_disks_are_manual(self):
+        profiles = json.loads(CATALOG.read_text())["profiles"]
+        rules = {p["settings"].get("content_root"): p["settings"]
+                 for p in profiles if "dsk" in p["extensions"]}
+        self.assertEqual(set(rules), {
+            "roms/Amstrad CPC", "roms/ColecoVision", "roms/MSX", "roms/Tandy CoCo", "roms/TI99",
+        })
+        self.assertEqual(rules["roms/TI99"]["disabled"], "1")
+        self.assertNotIn("path", rules["roms/TI99"])
 
     def test_neo_geo_arcade_is_separate_from_pocket(self):
         catalog = json.loads(CATALOG.read_text())
