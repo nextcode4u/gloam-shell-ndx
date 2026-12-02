@@ -103,9 +103,9 @@ the same selected menu with a Settings destination request; other system apps
 launch their discovered executables directly. Ambiguous or missing metadata never
 produces a guessed path.
 
-Patched-menu Settings/return routes show a confirmation: A continues after
-release, B cancels. If the patched launch subsequently waits on a blank screen,
-press A again. See [current support](../CURRENT_SUPPORT.md) for the known external
+Patched-menu Settings and return routes ask for confirmation. A continues after
+release and B cancels. If the screen goes white after launch, wait a moment, then
+press any button. See [current support](../CURRENT_SUPPORT.md) for the known external
 patching limitation. Gloam does not modify NAND or Unlaunch configuration. The optional
 forwarder's missing-SD retry screen still has its separately implemented Menu
 request and is not certified by this frontend control.

@@ -69,9 +69,8 @@ Gloam and has not been validated on the tested physical console. Gloam does not
 modify Unlaunch, rewrite the patched menu's title ID or simulate confirmation
 input; pressing a button remains the tested workaround. Before Settings or menu
 return through a validated `nand:/launcher.dsi`, Gloam shows a confirmation
-notice: A continues immediately after release; B cancels. The notice explains
-that a blank screen after launch may require pressing A again. It does not
-automatically launch after a timeout.
+notice. A continues after release and B cancels. If the screen goes white after
+launch, wait a moment, then press any button. The notice has no timeout.
 Stock-menu launches and direct system-title launches have no added delay.
 
 [Astronaut](https://github.com/Vickerinox/Astronaut) compatibility remains unverified.

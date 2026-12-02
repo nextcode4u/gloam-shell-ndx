@@ -24,7 +24,7 @@ BOOT.NDS alone won't restore missing fonts.
 
 ## System Settings or menu return shows a blank screen
 
-On some language-patched consoles, press **A** again after launching.
+If the screen goes white on a language-patched console, wait a moment, then press any button.
 [Known issues](CURRENT_SUPPORT.md) explains the affected setups.
 
 ## Something else?
