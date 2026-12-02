@@ -1565,58 +1565,58 @@
     {
       "id": "gimlids",
       "repository": "https://github.com/nextcode4u/GimliDS",
-      "version": "v1.7a-argv.2",
-      "commit": "46dc6270da424d6ae638ff9aee2ec3bc0d17873e",
-      "release": "https://github.com/nextcode4u/GimliDS/releases/tag/v1.7a-argv.2",
+      "version": "v1.8a-argv.1",
+      "commit": "2e974c7d7a1b421861c33a9d6c001cfaa16754cb",
+      "release": "https://github.com/nextcode4u/GimliDS/releases/tag/v1.8a-argv.1",
       "release_assets": [
         {
           "name": "BUILD-INFO.json",
-          "url": "https://github.com/nextcode4u/GimliDS/releases/download/v1.7a-argv.2/BUILD-INFO.json"
+          "url": "https://github.com/nextcode4u/GimliDS/releases/download/v1.8a-argv.1/BUILD-INFO.json"
         },
         {
-          "name": "GimliDS-v1.7a-argv.2-source.tar.gz",
-          "url": "https://github.com/nextcode4u/GimliDS/releases/download/v1.7a-argv.2/GimliDS-v1.7a-argv.2-source.tar.gz"
+          "name": "GimliDS-v1.8a-argv.1-source.tar.gz",
+          "url": "https://github.com/nextcode4u/GimliDS/releases/download/v1.8a-argv.1/GimliDS-v1.8a-argv.1-source.tar.gz"
         },
         {
-          "name": "GimliDS-v1.7a-argv.2.zip",
-          "url": "https://github.com/nextcode4u/GimliDS/releases/download/v1.7a-argv.2/GimliDS-v1.7a-argv.2.zip"
+          "name": "GimliDS-v1.8a-argv.1.zip",
+          "url": "https://github.com/nextcode4u/GimliDS/releases/download/v1.8a-argv.1/GimliDS-v1.8a-argv.1.zip"
         },
         {
           "name": "GimliDS.nds",
-          "url": "https://github.com/nextcode4u/GimliDS/releases/download/v1.7a-argv.2/GimliDS.nds"
+          "url": "https://github.com/nextcode4u/GimliDS/releases/download/v1.8a-argv.1/GimliDS.nds"
         },
         {
           "name": "SHA256SUMS",
-          "url": "https://github.com/nextcode4u/GimliDS/releases/download/v1.7a-argv.2/SHA256SUMS"
+          "url": "https://github.com/nextcode4u/GimliDS/releases/download/v1.8a-argv.1/SHA256SUMS"
         }
       ],
       "argv": "direct",
-      "argv_evidence": "https://github.com/nextcode4u/GimliDS/blob/46dc6270da424d6ae638ff9aee2ec3bc0d17873e/ARGUMENT_LAUNCH.md",
+      "argv_evidence": "https://github.com/nextcode4u/GimliDS/blob/2e974c7d7a1b421861c33a9d6c001cfaa16754cb/ARGUMENT_LAUNCH.md",
       "redistribution": "approved",
       "license": "GPL-2.0-or-later",
       "distribution_notes": "Based on GimliDS by Dave Bernazzani and Frodo by Christian Bauer. Versioned BlocksDS argv build includes runtime notices and matching application/SDK/libnds/Maxmod source. External Commodore firmware remains user-supplied.",
       "bios": "Requires KERNAL.ROM, BASIC.ROM, CHAR.ROM and 1541.ROM in /roms/bios or /roms/c64. MEGA65 Open ROMs are not a verified complete replacement set for GimliDS.",
-      "argv_notes": "Selected PRG, CRT and D64 startup paths are implemented in the fork. Stock upstream 1.7a only changes directory.",
-      "bios_evidence": "https://github.com/wavemotion-dave/GimliDS/blob/e99a7e8b2ad65b7dcb93dd5d9feb217eaccc5740/README.md",
-      "license_evidence": "https://github.com/wavemotion-dave/GimliDS/tree/e99a7e8b2ad65b7dcb93dd5d9feb217eaccc5740",
+      "argv_notes": "The fork accepts selected PRG, CRT and D64 files. A CRT test reached its title screen in DSi-mode melonDS. Hardware, audio and save compatibility are unverified for this build.",
+      "bios_evidence": "https://github.com/wavemotion-dave/GimliDS/blob/667388958406896e40b220f55541c26943eabb5c/README.md",
+      "license_evidence": "https://github.com/wavemotion-dave/GimliDS/tree/667388958406896e40b220f55541c26943eabb5c",
       "prerelease": true,
       "permission_confirmed": true,
       "package": {
         "source": {
-          "asset": "gimlids-GimliDS-v1.7a-argv.2-source.tar.gz",
-          "url": "https://github.com/nextcode4u/GimliDS/releases/download/v1.7a-argv.2/GimliDS-v1.7a-argv.2-source.tar.gz",
-          "sha256": "17132896dc842243eac03e5bdc0cc911c71c9af66b478a9682ec599382770c3e"
+          "asset": "gimlids-GimliDS-v1.8a-argv.1-source.tar.gz",
+          "url": "https://github.com/nextcode4u/GimliDS/releases/download/v1.8a-argv.1/GimliDS-v1.8a-argv.1-source.tar.gz",
+          "sha256": "a75b61cc29737f92073e72f97208b6a8616e537ce442835dc8919e16ab309bea"
         },
         "files": [
           {
             "download": {
-              "asset": "gimlids-GimliDS.nds",
-              "url": "https://github.com/nextcode4u/GimliDS/releases/download/v1.7a-argv.2/GimliDS.nds",
-              "sha256": "035f223848987a76245e65dd33a78b1f7d7cb3e426b98543b47abf2c3396c19b"
+              "asset": "gimlids-v1.8a-argv.1-GimliDS.nds",
+              "url": "https://github.com/nextcode4u/GimliDS/releases/download/v1.8a-argv.1/GimliDS.nds",
+              "sha256": "c839f5063f821fc84db5933c4af87de5906ecf092bd5b0c64deb1ea3fe0651ec"
             },
             "format": "raw",
             "destination": "_nds/dsi-frontend/plugins/apps/GimliDS.nds",
-            "sha256": "035f223848987a76245e65dd33a78b1f7d7cb3e426b98543b47abf2c3396c19b"
+            "sha256": "c839f5063f821fc84db5933c4af87de5906ecf092bd5b0c64deb1ea3fe0651ec"
           }
         ],
         "notices": [
@@ -1750,59 +1750,59 @@
     {
       "id": "hachibitto",
       "repository": "https://github.com/nextcode4u/Hachibitto",
-      "version": "v2.1-argv.1",
-      "commit": "1fcebdfc4a21345b256f68e07f0baccd974b970f",
-      "release": "https://github.com/nextcode4u/Hachibitto/releases/tag/v2.1-argv.1",
+      "version": "v2.2b-argv.1",
+      "commit": "46d670cd8d99d7efbd4877ca8433dc075106e46c",
+      "release": "https://github.com/nextcode4u/Hachibitto/releases/tag/v2.2b-argv.1",
       "release_assets": [
         {
           "name": "BUILD-INFO.json",
-          "url": "https://github.com/nextcode4u/Hachibitto/releases/download/v2.1-argv.1/BUILD-INFO.json"
+          "url": "https://github.com/nextcode4u/Hachibitto/releases/download/v2.2b-argv.1/BUILD-INFO.json"
         },
         {
-          "name": "Hachibitto-v2.1-argv.1-source.tar.gz",
-          "url": "https://github.com/nextcode4u/Hachibitto/releases/download/v2.1-argv.1/Hachibitto-v2.1-argv.1-source.tar.gz"
+          "name": "Hachibitto-v2.2b-argv.1-source.tar.gz",
+          "url": "https://github.com/nextcode4u/Hachibitto/releases/download/v2.2b-argv.1/Hachibitto-v2.2b-argv.1-source.tar.gz"
         },
         {
-          "name": "Hachibitto-v2.1-argv.1.zip",
-          "url": "https://github.com/nextcode4u/Hachibitto/releases/download/v2.1-argv.1/Hachibitto-v2.1-argv.1.zip"
+          "name": "Hachibitto-v2.2b-argv.1.zip",
+          "url": "https://github.com/nextcode4u/Hachibitto/releases/download/v2.2b-argv.1/Hachibitto-v2.2b-argv.1.zip"
         },
         {
           "name": "Hachibitto.nds",
-          "url": "https://github.com/nextcode4u/Hachibitto/releases/download/v2.1-argv.1/Hachibitto.nds"
+          "url": "https://github.com/nextcode4u/Hachibitto/releases/download/v2.2b-argv.1/Hachibitto.nds"
         },
         {
           "name": "SHA256SUMS",
-          "url": "https://github.com/nextcode4u/Hachibitto/releases/download/v2.1-argv.1/SHA256SUMS"
+          "url": "https://github.com/nextcode4u/Hachibitto/releases/download/v2.2b-argv.1/SHA256SUMS"
         }
       ],
       "argv": "direct",
-      "argv_evidence": "https://github.com/nextcode4u/Hachibitto/blob/1fcebdfc4a21345b256f68e07f0baccd974b970f/ARGUMENT_LAUNCH.md",
+      "argv_evidence": "https://github.com/nextcode4u/Hachibitto/blob/46d670cd8d99d7efbd4877ca8433dc075106e46c/ARGUMENT_LAUNCH.md",
       "redistribution": "download-only",
       "license": "Noncommercial core; firmware/asset rights unresolved",
       "distribution_notes": "Download-only argv fork release. The shared installer retrieves the executable directly from nextcode4u/Hachibitto with noncommercial opt-in. Its binary, source and notices remain excluded from Gloam addon and companion archives; inherited firmware/asset redistribution permissions remain unconfirmed.",
       "bios": "Stock binary embeds MSX/MSX2/MSX2+ and disk firmware. Optional Kanji font is user-supplied. C-BIOS is not a verified drop-in full replacement.",
-      "argv_notes": "Fork handles selected .mx2 cartridges and .mxd disks. The 2.1 argv build reaches a cartridge game intro in DSi-mode emulation; disk startup remains unverified. Stock upstream has no selected-file argv handler.",
-      "bios_evidence": "https://github.com/wavemotion-dave/Hachibitto/blob/a388a295945d3929ac41a6369e40ce1c0afefa7e/arm9/source/MSX_BIOS.c",
-      "license_evidence": "https://github.com/wavemotion-dave/Hachibitto/tree/a388a295945d3929ac41a6369e40ce1c0afefa7e",
+      "argv_notes": "The fork accepts selected .mx2 cartridges and .mxd disks. An MX2 test reached its game intro in DSi-mode melonDS on 2.2b. Disk startup remains unverified.",
+      "bios_evidence": "https://github.com/wavemotion-dave/Hachibitto/blob/db91f1d8227d9bf568751b5fe44fe5ca14aae72d/arm9/source/MSX_BIOS.c",
+      "license_evidence": "https://github.com/wavemotion-dave/Hachibitto/tree/db91f1d8227d9bf568751b5fe44fe5ca14aae72d",
       "prerelease": true,
       "permission_confirmed": false,
       "download_noncommercial": true,
       "package": {
         "source": {
-          "asset": "hachibitto-Hachibitto-v2.1-argv.1-source.tar.gz",
-          "url": "https://github.com/nextcode4u/Hachibitto/releases/download/v2.1-argv.1/Hachibitto-v2.1-argv.1-source.tar.gz",
-          "sha256": "391391350448bf27786a55410aec95c2545800b8a2a159ed77504a697a7ac837"
+          "asset": "hachibitto-Hachibitto-v2.2b-argv.1-source.tar.gz",
+          "url": "https://github.com/nextcode4u/Hachibitto/releases/download/v2.2b-argv.1/Hachibitto-v2.2b-argv.1-source.tar.gz",
+          "sha256": "57ccabdf9d2b8476d0726d333d04ce40f7c5de740298f0b87a1a4d804d68f5c4"
         },
         "files": [
           {
             "download": {
-              "asset": "hachibitto-Hachibitto.nds",
-              "url": "https://github.com/nextcode4u/Hachibitto/releases/download/v2.1-argv.1/Hachibitto.nds",
-              "sha256": "9d7e344b1c521893c619cb195fefc4303a5cc6d7dce6c7cb038fd37a164382e3"
+              "asset": "hachibitto-v2.2b-argv.1-Hachibitto.nds",
+              "url": "https://github.com/nextcode4u/Hachibitto/releases/download/v2.2b-argv.1/Hachibitto.nds",
+              "sha256": "b2c045aa4ed6c0bc4b61eb243c72bc709325a5623c330be63e42bcc2df4d6a6a"
             },
             "format": "raw",
             "destination": "_nds/dsi-frontend/plugins/apps/Hachibitto.nds",
-            "sha256": "9d7e344b1c521893c619cb195fefc4303a5cc6d7dce6c7cb038fd37a164382e3"
+            "sha256": "b2c045aa4ed6c0bc4b61eb243c72bc709325a5623c330be63e42bcc2df4d6a6a"
           }
         ],
         "notices": [
@@ -1822,7 +1822,7 @@
       },
       "content_guidance": "roms/MSX2/: .mx2 cartridges, .mxd disks",
       "bios_mode": "embedded",
-      "compatibility_notes": "Save-state format changed to 0x0019: states from Hachibitto 1.9 and 2.0 cannot load. Keep copies of older states; cartridge .srm saves are separate. Existing save files are preserved by the installer. Disk boot, audio, saves, performance and physical-console behavior remain unverified for this build."
+      "compatibility_notes": "Save-state format is 0x0019. States from Hachibitto 1.9 and 2.0 cannot load. Restoring 2.1 states has not been tested. Keep older snapshots and cartridge .srm saves. Existing save files are preserved by the installer. Disk boot, audio and physical-console behavior remain unverified."
     },
     {
       "id": "jenesisdsplus",
