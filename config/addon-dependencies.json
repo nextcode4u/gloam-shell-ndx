@@ -64,52 +64,52 @@
     {
       "id": "a7800ds",
       "repository": "https://github.com/wavemotion-dave/A7800DS",
-      "version": "5.2c",
-      "commit": "32b7b1ed78f5edbcd29a797a1376e25a9bd9d265",
-      "release": "https://github.com/wavemotion-dave/A7800DS/releases/tag/5.2c",
+      "version": "5.3",
+      "commit": "32b68d7f83ee1256c8cefc7e27cbf0a8ed3c9fde",
+      "release": "https://github.com/wavemotion-dave/A7800DS/releases/tag/5.3",
       "release_assets": [
         {
           "name": "A7800DS.nds",
-          "url": "https://github.com/wavemotion-dave/A7800DS/releases/download/5.2c/A7800DS.nds"
+          "url": "https://github.com/wavemotion-dave/A7800DS/releases/download/5.3/A7800DS.nds"
         },
         {
           "name": "README.md",
-          "url": "https://github.com/wavemotion-dave/A7800DS/releases/download/5.2c/README.md"
+          "url": "https://github.com/wavemotion-dave/A7800DS/releases/download/5.3/README.md"
         }
       ],
       "argv": "direct",
-      "argv_evidence": "https://github.com/wavemotion-dave/A7800DS/blob/32b7b1ed78f5edbcd29a797a1376e25a9bd9d265/arm9/source/main.c",
+      "argv_evidence": "https://github.com/wavemotion-dave/A7800DS/blob/32b68d7f83ee1256c8cefc7e27cbf0a8ed3c9fde/arm9/source/main.c",
       "redistribution": "approved",
       "license": "GPL-2.0-or-later",
       "distribution_notes": "README explicitly adopts ProSystem GPLv2-or-later; supply full GPL text and matching source.",
       "bios": "No BIOS required normally. Optional 7800.rom and highscore.rom go in /roms/bios, /data/bios or beside emulator.",
       "package": {
         "source": {
-          "asset": "a7800ds-source.tar.gz",
-          "url": "https://codeload.github.com/wavemotion-dave/A7800DS/tar.gz/32b7b1ed78f5edbcd29a797a1376e25a9bd9d265",
-          "sha256": "7f56774fd5cc905ad7703c04a97b6a23c6216a78dce6279f1bfa42a2c5e81e18"
+          "asset": "a7800ds-32b68d7f83ee1256c8cefc7e27cbf0a8ed3c9fde-source.tar.gz",
+          "url": "https://codeload.github.com/wavemotion-dave/A7800DS/tar.gz/32b68d7f83ee1256c8cefc7e27cbf0a8ed3c9fde",
+          "sha256": "a44aef3c600375356e35efe7162a39ec903693fd22d8d5519606f07c3cb3b5f8"
         },
         "files": [
           {
             "download": {
-              "asset": "a7800ds-A7800DS.nds",
-              "url": "https://github.com/wavemotion-dave/A7800DS/releases/download/5.2c/A7800DS.nds",
-              "sha256": "dbe7706bfafeffb283c1435cfd46a1c4e492dfc8e699684da8fcf32d33599bef"
+              "asset": "a7800ds-8a93662b257e1d82-A7800DS.nds",
+              "url": "https://github.com/wavemotion-dave/A7800DS/releases/download/5.3/A7800DS.nds",
+              "sha256": "8a93662b257e1d82f675337878c98d70350e856a104397112bcb948516cfcd38"
             },
             "format": "raw",
             "destination": "_nds/dsi-frontend/plugins/apps/A7800DS.nds",
-            "sha256": "dbe7706bfafeffb283c1435cfd46a1c4e492dfc8e699684da8fcf32d33599bef"
+            "sha256": "8a93662b257e1d82f675337878c98d70350e856a104397112bcb948516cfcd38"
           }
         ],
         "notices": [
           {
-            "member": "A7800DS-32b7b1ed78f5edbcd29a797a1376e25a9bd9d265/README.md",
+            "member": "A7800DS-32b68d7f83ee1256c8cefc7e27cbf0a8ed3c9fde/README.md",
             "destination": "README.md"
           }
         ]
       },
-      "bios_evidence": "https://github.com/wavemotion-dave/A7800DS/blob/32b7b1ed78f5edbcd29a797a1376e25a9bd9d265/README.md",
-      "license_evidence": "https://github.com/wavemotion-dave/A7800DS/tree/32b7b1ed78f5edbcd29a797a1376e25a9bd9d265",
+      "bios_evidence": "https://github.com/wavemotion-dave/A7800DS/blob/32b68d7f83ee1256c8cefc7e27cbf0a8ed3c9fde/README.md",
+      "license_evidence": "https://github.com/wavemotion-dave/A7800DS/tree/32b68d7f83ee1256c8cefc7e27cbf0a8ed3c9fde",
       "content_guidance": "roms/Atari/7800/: .a78",
       "bios_mode": "optional",
       "support_requirements": [

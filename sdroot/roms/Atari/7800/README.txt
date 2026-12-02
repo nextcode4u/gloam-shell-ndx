@@ -15,7 +15,7 @@ Firmware: No BIOS required normally. Optional 7800.rom and highscore.rom go in
 Add-on package: available; terms: GPL-2.0-or-later.
 
 Upstream: https://github.com/wavemotion-dave/A7800DS
-Release: https://github.com/wavemotion-dave/A7800DS/releases/tag/5.2c
+Release: https://github.com/wavemotion-dave/A7800DS/releases/tag/5.3
 
 Keep required companion files and saves together. Other emulator-supported
 formats may need its own browser or a per-file application choice. Changing an
