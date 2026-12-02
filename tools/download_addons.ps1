@@ -27,9 +27,17 @@ $ReaderFonts = @('LiberationSerif-Regular.ttf', 'LiberationSerif-Bold.ttf',
     'LiberationSerif-Italic.ttf', 'LiberationSerif-BoldItalic.ttf', 'LiberationSans-Regular.ttf') |
     ForEach-Object { 'data/dslibris/font/' + $_ }
 
-$AddonProfiles = @('_nds/dsi-frontend/plugins/dslibris-books.ini',
-    '_nds/dsi-frontend/plugins/dslibris-documents.ini',
-    '_nds/dsi-frontend/plugins/picodrivetwl.ini')
+$ProfileOwners = @{
+    '_nds/dsi-frontend/plugins/dslibris-books.ini' = 'dslibris'
+    '_nds/dsi-frontend/plugins/dslibris-documents.ini' = 'dslibris'
+    '_nds/dsi-frontend/plugins/picodrivetwl.ini' = 'dslibris'
+    '_nds/dsi-frontend/plugins/colecods-adam-disks.ini' = 'colecods'
+    '_nds/dsi-frontend/plugins/colecods-msx-disks.ini' = 'colecods'
+    '_nds/dsi-frontend/plugins/dracods-coco-disks.ini' = 'dracods'
+    '_nds/dsi-frontend/plugins/ds994a-manual-disks.ini' = 'ds994a'
+    '_nds/dsi-frontend/plugins/sugards-cpc-disks.ini' = 'sugards'
+}
+$AddonProfiles = $ProfileOwners.Keys
 
 function Get-Digest([byte[]]$Data) {
     $hash = [Security.Cryptography.SHA256]::Create()
@@ -47,10 +55,12 @@ function Convert-ReviewedCatalog($Data) {
         $nc = $app.redistribution -eq 'noncommercial'
         if ($app.PSObject.Properties.Name -contains 'download_noncommercial') { $nc = $nc -or $app.download_noncommercial }
         $defaults = @()
-        if ($app.package.PSObject.Properties.Name -contains 'defaults') {
-            $defaults = @($app.package.defaults | ForEach-Object {
-                [pscustomobject]@{ format = 'inline'; content = $_.content; sha256 = $_.sha256; destination = $_.destination }
-            })
+        foreach ($key in @('defaults', 'association_defaults')) {
+            if ($app.package.PSObject.Properties.Name -contains $key) {
+                $defaults += @($app.package.$key | ForEach-Object {
+                    [pscustomobject]@{ format = 'inline'; content = $_.content; sha256 = $_.sha256; destination = $_.destination }
+                })
+            }
         }
         $item = [ordered]@{ id = $app.id; version = $app.version; repository = $app.repository; terms = $app.license; noncommercial = $nc; files = @($files) + @($defaults) }
         $item.bios = if ($app.PSObject.Properties.Name -contains 'bios') { $app.bios } else { '' }
@@ -605,7 +615,7 @@ try {
             if ($DryRun) { Write-Output "Would install $($plan.Id): $($item.destination)"; continue }
             if ($item.format -eq 'inline') {
                 [byte[]]$data = [Text.Encoding]::UTF8.GetBytes([string]$item.content)
-                if ($item.destination -cnotin $AddonProfiles -or $data.Length -gt 4096) {
+                if ($ProfileOwners[$item.destination] -cne $plan.Id -or $data.Length -gt 4096) {
                     throw 'Unsupported inline add-on default'
                 }
             } else {

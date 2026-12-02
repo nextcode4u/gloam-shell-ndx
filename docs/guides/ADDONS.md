@@ -144,6 +144,17 @@ The manifest depends on the selected bundle: already bundled apps are excluded
 from its download list. SNEmulDS shim/payload recipes are always selected together. [Portable usage](ADDON_INSTALLER.txt) includes the
 Windows per-process execution-policy command when needed.
 
+### Shared disk images
+
+Keep `.dsk` files in their system folders. Gloam routes Amstrad CPC disks to
+SugarDS, ADAM and MSX1 disks to ColecoDS, and Tandy CoCo disks to DracoDS.
+Different machines use incompatible disk formats despite sharing the extension.
+For TI-99/4A, start DS994a or launch the matching cartridge first, then mount the
+disk from its disk menu. Elsewhere, choose the matching emulator when prompted.
+
+The new disk rules install alongside existing profiles without replacing them.
+If you previously set a personal `.dsk` association, clear it to use folder rules.
+
 ## Check and stage updates
 
 The same scripts update bundled applications as well as download-only ones.

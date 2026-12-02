@@ -240,6 +240,25 @@ class WindowsInstallerMenuTests(unittest.TestCase):
                     else:
                         self.assertFalse(paths[1].exists())
 
+    def test_reviewed_disk_profile_stages_and_preserves_an_existing_profile(self):
+        catalog = json.loads((ROOT / 'config/addon-dependencies.json').read_text())
+        app = next(app for app in catalog['applications'] if app['id'] == 'sugards')
+        app['package']['files'] = self.app['files']
+        path = self.root / 'catalog.json'
+        path.write_text(json.dumps({'format': 1, 'applications': [app]}))
+        item = app['package']['association_defaults'][0]
+        profile = self.target / item['destination']
+        command = self.ps + ['-Target', windows_path(self.target),
+                             '-Cache', windows_path(self.cache), '-Offline',
+                             '-Update', '-Only', 'sugards', '-Catalog', windows_path(path)]
+        result = subprocess.run(command, capture_output=True, text=True, timeout=45)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(profile.read_bytes(), item['content'].encode())
+        profile.write_bytes(b'Existing customized profile')
+        result = subprocess.run(command, capture_output=True, text=True, timeout=45)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(profile.read_bytes(), b'Existing customized profile')
+
     def test_support_checks_report_alternatives_without_changing_sd_files(self):
         self.app['bios'] = 'Fixture BIOS required.'
         self.app['support_requirements'] = [{'label': 'Fixture BIOS', 'scope': 'required',

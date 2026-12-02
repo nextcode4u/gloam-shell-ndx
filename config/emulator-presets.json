@@ -178,8 +178,9 @@
     {
       "folder": "roms/ColecoVision",
       "application": "ColecoDS",
-      "formats": ".col",
-      "addon": "colecods"
+      "formats": ".col; compatible ADAM .dsk",
+      "addon": "colecods",
+      "notes": "ADAM disk images need eos.rom and writer.rom. ColecoDS detects disk formats from the image, not the folder name."
     },
     {
       "folder": "roms/Intellivision",
@@ -190,9 +191,9 @@
     {
       "folder": "roms/MSX",
       "application": "ColecoDS, for MSX1",
-      "formats": ".msx",
+      "formats": ".msx, compatible .dsk",
       "addon": "colecods",
-      "notes": "ColecoDS MSX1 cartridge files use .msx in the configured profile. Its own browser supports other content; .dsk is globally assigned to SugarDS and .cas to DracoDS, so use a per-file override or the emulator browser for MSX media."
+      "notes": "ColecoDS accepts 360 KiB and 720 KiB raw MSX1 disk images. For .cas tapes, use the emulator browser or a per-file override."
     },
     {
       "folder": "roms/Sord M5",
@@ -210,23 +211,23 @@
     {
       "folder": "roms/TI99",
       "application": "DS994a",
-      "formats": ".rpk; some games also need matching disk files",
+      "formats": ".rpk; mount .dsk inside DS994a",
       "addon": "ds994a",
-      "notes": "The .rpk association selects DS994a. Some games also need matching disk files and disk-controller firmware; keep their data together."
+      "notes": "Launch the matching cartridge or start DS994a, then use its disk menu to mount the image. Some disks require the disk-controller firmware. Keep matching files together."
     },
     {
       "folder": "roms/Amstrad CPC",
       "application": "SugarDS",
       "formats": ".dsk, compatible .cpr, .dan",
       "addon": "sugards",
-      "notes": "The shared .dsk extension defaults to SugarDS. A TI, MSX or CoCo disk is not CPC content; select the correct application explicitly. Only compatible CPR/DAN cartridge layouts work."
+      "notes": "Gloam sends .dsk files in this folder to SugarDS. Only compatible CPR/DAN cartridge layouts work."
     },
     {
       "folder": "roms/Tandy CoCo",
       "application": "DracoDS",
-      "formats": ".ccc cartridges, .cas tapes",
+      "formats": ".ccc cartridges, .cas tapes, compatible .dsk disks",
       "addon": "dracods",
-      "notes": "Select CoCo in DracoDS machine settings. .dsk is assigned globally to SugarDS, so use DracoDS itself or a per-file application override for CoCo disks."
+      "notes": "Select CoCo in DracoDS machine settings. Disk images require its disk ROM and must be 160 or 180 KiB."
     },
     {
       "folder": "roms/Dragon 32",
@@ -362,6 +363,30 @@
       }
     },
     {
+      "id": "colecods-msx-disks",
+      "application_name": "ColecoDS",
+      "extensions": [
+        "dsk"
+      ],
+      "settings": {
+        "argv": "1",
+        "path": "_nds/dsi-frontend/plugins/apps/ColecoDS.nds",
+        "content_root": "roms/MSX"
+      }
+    },
+    {
+      "id": "colecods-adam-disks",
+      "application_name": "ColecoDS",
+      "extensions": [
+        "dsk"
+      ],
+      "settings": {
+        "argv": "1",
+        "path": "_nds/dsi-frontend/plugins/apps/ColecoDS.nds",
+        "content_root": "roms/ColecoVision"
+      }
+    },
+    {
       "id": "dracods",
       "application_name": "DracoDS",
       "extensions": [
@@ -375,6 +400,19 @@
       }
     },
     {
+      "id": "dracods-coco-disks",
+      "application_name": "DracoDS",
+      "extensions": [
+        "dsk"
+      ],
+      "settings": {
+        "argv": "1",
+        "bootstrap": "0",
+        "path": "_nds/dsi-frontend/plugins/apps/DracoDS.nds",
+        "content_root": "roms/Tandy CoCo"
+      }
+    },
+    {
       "id": "ds994a",
       "application_name": "DS994a",
       "extensions": [
@@ -384,6 +422,17 @@
         "argv": "1",
         "bootstrap": "0",
         "path": "_nds/dsi-frontend/plugins/apps/DS994a.nds"
+      }
+    },
+    {
+      "id": "ds994a-manual-disks",
+      "application_name": "DS994a",
+      "extensions": [
+        "dsk"
+      ],
+      "settings": {
+        "disabled": "1",
+        "content_root": "roms/TI99"
       }
     },
     {
@@ -647,13 +696,25 @@
       "application_name": "SugarDS",
       "extensions": [
         "cpr",
-        "dan",
-        "dsk"
+        "dan"
       ],
       "settings": {
         "argv": "1",
         "bootstrap": "0",
         "path": "_nds/dsi-frontend/plugins/apps/SugarDS.nds"
+      }
+    },
+    {
+      "id": "sugards-cpc-disks",
+      "application_name": "SugarDS",
+      "extensions": [
+        "dsk"
+      ],
+      "settings": {
+        "argv": "1",
+        "bootstrap": "0",
+        "path": "_nds/dsi-frontend/plugins/apps/SugarDS.nds",
+        "content_root": "roms/Amstrad CPC"
       }
     },
     {

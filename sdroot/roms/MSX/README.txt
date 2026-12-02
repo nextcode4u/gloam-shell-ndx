@@ -3,7 +3,7 @@ MSX
 
 SD folder: /roms/MSX/
 
-Content: .msx
+Content: .msx, compatible .dsk
 
 Application: ColecoDS, for MSX1
 
@@ -19,9 +19,8 @@ author/component notices.
 Upstream: https://github.com/wavemotion-dave/ColecoDS
 Release: https://github.com/wavemotion-dave/ColecoDS/releases/tag/11.1
 
-ColecoDS MSX1 cartridge files use .msx in the configured profile. Its own
-browser supports other content; .dsk is globally assigned to SugarDS and .cas
-to DracoDS, so use a per-file override or the emulator browser for MSX media.
+ColecoDS accepts 360 KiB and 720 KiB raw MSX1 disk images. For .cas tapes, use
+the emulator browser or a per-file override.
 
 Keep required companion files and saves together. Other emulator-supported
 formats may need its own browser or a per-file application choice. Changing an

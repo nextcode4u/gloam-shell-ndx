@@ -3,7 +3,7 @@ Tandy CoCo
 
 SD folder: /roms/Tandy CoCo/
 
-Content: .ccc cartridges, .cas tapes
+Content: .ccc cartridges, .cas tapes, compatible .dsk disks
 
 Application: DracoDS
 
@@ -17,8 +17,8 @@ Add-on package: available; terms: MIT base + README noncommercial condition.
 Upstream: https://github.com/wavemotion-dave/DracoDS
 Release: https://github.com/wavemotion-dave/DracoDS/releases/tag/1.9
 
-Select CoCo in DracoDS machine settings. .dsk is assigned globally to SugarDS,
-so use DracoDS itself or a per-file application override for CoCo disks.
+Select CoCo in DracoDS machine settings. Disk images require its disk ROM and
+must be 160 or 180 KiB.
 
 Keep required companion files and saves together. Other emulator-supported
 formats may need its own browser or a per-file application choice. Changing an

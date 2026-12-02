@@ -312,9 +312,14 @@ class AddonTests(unittest.TestCase):
         (self.root/"reader.ini").write_text(text)
         self.app["package"]["defaults"] = [{"path":"reader.ini", "destination":profile,
                                              "content":text, "sha256":sha256(text.encode())}]
+        # DSLibris also supplies the folder-scoped Genesis handler for shared .md.
+        genesis = "_nds/dsi-frontend/plugins/picodrivetwl.ini"
+        self.app["package"]["defaults"].append({**self.app["package"]["defaults"][0],
+                                                "destination": genesis})
         self.write_lock()
-        runtime, _, _, _ = addon_files(self.root,offline=True)
-        self.assertEqual(runtime[profile],text.encode())
+        runtime, _, _, _ = addon_files(self.root, offline=True)
+        self.assertEqual(runtime[profile], text.encode())
+        self.assertEqual(runtime[genesis], text.encode())
         self.app["package"]["defaults"][0]["content"] = "Unexpected template"
         self.write_lock()
         with self.assertRaisesRegex(ValueError,"reviewed template"):

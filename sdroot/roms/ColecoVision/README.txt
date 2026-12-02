@@ -3,7 +3,7 @@ ColecoVision
 
 SD folder: /roms/ColecoVision/
 
-Content: .col
+Content: .col; compatible ADAM .dsk
 
 Application: ColecoDS
 
@@ -18,6 +18,9 @@ author/component notices.
 
 Upstream: https://github.com/wavemotion-dave/ColecoDS
 Release: https://github.com/wavemotion-dave/ColecoDS/releases/tag/11.1
+
+ADAM disk images need eos.rom and writer.rom. ColecoDS detects disk formats
+from the image, not the folder name.
 
 Keep required companion files and saves together. Other emulator-supported
 formats may need its own browser or a per-file application choice. Changing an

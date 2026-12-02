@@ -97,7 +97,8 @@ with (root / "expected.tsv").open("w") as output:
     for mode in (0, 1):
         for profile in catalog["profiles"]:
             settings = profile["settings"]
-            application = settings.get("dsipath" if mode else "ntrpath", settings["path"])
+            application = "-" if settings.get("disabled") == "1" else settings.get(
+                "dsipath" if mode else "ntrpath", settings["path"])
             for extension in profile["extensions"]:
                 folder = settings.get("content_root", "").rstrip("/")
                 content = (folder + "/" if folder else "") + "Content with spaces." + extension.upper()

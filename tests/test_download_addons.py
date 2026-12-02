@@ -204,7 +204,32 @@ class DownloadAddonTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 destination(self.sd, invalid)
 
+    def test_disk_profiles_from_reviewed_catalog_match_templates(self):
+        root = Path(__file__).resolve().parents[1]
+        catalog = json.loads((root / "config/addon-dependencies.json").read_text())
+        apps = {app["id"]: app for app in reviewed_apps(catalog)}
+        routes = {"colecods": 2, "dracods": 1, "ds994a": 1, "sugards": 1}
+        for app, count in routes.items():
+            inline = [item for item in apps[app]["files"] if item["format"] == "inline"]
+            self.assertEqual(len(inline), count)
+            for item in inline:
+                expected = (root / "sdroot" / item["destination"]).read_bytes()
+                self.assertEqual(item["content"].encode(), expected)
+                self.assertEqual(item["sha256"], digest(expected))
+            apps[app]["files"] = inline
+        manifest = {"format": 1, "applications": [apps[app] for app in routes]}
+        self.assertEqual(stage(manifest, self.sd, self.cache, offline=True,
+                               noncommercial=True), (5, 0))
+
+        # A different app cannot install a reviewed handler's profile.
+        manifest["applications"][0]["id"] = "unrelated"
+        for item in manifest["applications"][0]["files"]:
+            (self.sd / item["destination"]).unlink()
+        with self.assertRaisesRegex(ValueError, "Unsupported inline add-on default"):
+            stage(manifest, self.sd, self.cache, offline=True, noncommercial=True)
+
     def test_inline_reader_defaults_install_without_fetch_and_updates_keep_customizations(self):
+        self.app["id"] = "dslibris"
         name = "_nds/dsi-frontend/plugins/dslibris-books.ini"
         content = "[plugin]\nversion=1\nextensions=epub,fb2.zip\n"
         self.app["files"].append({"format": "inline", "content": content,

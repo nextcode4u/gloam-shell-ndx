@@ -26,8 +26,18 @@ READER_FONTS = frozenset("data/dslibris/font/" + name for name in (
     "LiberationSerif-BoldItalic.ttf", "LiberationSans-Regular.ttf"))
 
 
-ADDON_PROFILES = frozenset("_nds/dsi-frontend/plugins/" + name for name in (
-    "dslibris-books.ini", "dslibris-documents.ini", "picodrivetwl.ini"))
+PROFILE_OWNERS = {
+    "_nds/dsi-frontend/plugins/" + name: app
+    for app, names in {
+        # The reader also installs the scoped Genesis profile for shared .md.
+        "dslibris": ("dslibris-books.ini", "dslibris-documents.ini", "picodrivetwl.ini"),
+        "colecods": ("colecods-adam-disks.ini", "colecods-msx-disks.ini"),
+        "dracods": ("dracods-coco-disks.ini",),
+        "ds994a": ("ds994a-manual-disks.ini",),
+        "sugards": ("sugards-cpc-disks.ini",),
+    }.items() for name in names
+}
+ADDON_PROFILES = frozenset(PROFILE_OWNERS)
 
 
 def runtime_path_allowed(name):
@@ -49,8 +59,11 @@ def reviewed_apps(catalog):
         files = package.get("files", [])
         if not files or any(f["format"] not in {"raw", "zip", "tar.gz"} for f in files):
             continue
+        # Older installers still update the binaries. They ignore the new
+        # association field because they do not recognize these profile paths.
+        profiles = (*package.get("defaults", ()), *package.get("association_defaults", ()))
         defaults = [{"format": "inline", "content": f["content"], "sha256": f["sha256"],
-                     "destination": f["destination"]} for f in package.get("defaults", [])]
+                     "destination": f["destination"]} for f in profiles]
         item = {"id": app["id"], "version": app["version"], "repository": app["repository"],
                 "terms": app["license"], "noncommercial": app["redistribution"] == "noncommercial"
                 or app.get("download_noncommercial", False), "files": [*files, *defaults]}
@@ -364,7 +377,8 @@ def stage(manifest, target, cache, only=None, noncommercial=False, overwrite=Fal
                 continue
             inline = item["format"] == "inline"
             if inline:
-                if item["destination"] not in ADDON_PROFILES or len(item["content"].encode("utf-8")) > 4096:
+                if (PROFILE_OWNERS.get(item["destination"]) != name
+                        or len(item["content"].encode("utf-8")) > 4096):
                     raise ValueError("Unsupported inline add-on default")
                 data = item["content"].encode("utf-8")
             else:

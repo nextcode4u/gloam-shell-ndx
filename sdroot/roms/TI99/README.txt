@@ -3,7 +3,7 @@ TI99
 
 SD folder: /roms/TI99/
 
-Content: .rpk; some games also need matching disk files
+Content: .rpk; mount .dsk inside DS994a
 
 Application: DS994a
 
@@ -23,8 +23,9 @@ are preserved by default.
 Upstream: https://github.com/wavemotion-dave/DS994a
 Release: https://github.com/wavemotion-dave/DS994a/releases/tag/2.9
 
-The .rpk association selects DS994a. Some games also need matching disk files
-and disk-controller firmware; keep their data together.
+Launch the matching cartridge or start DS994a, then use its disk menu to mount
+the image. Some disks require the disk-controller firmware. Keep matching
+files together.
 
 Keep required companion files and saves together. Other emulator-supported
 formats may need its own browser or a per-file application choice. Changing an

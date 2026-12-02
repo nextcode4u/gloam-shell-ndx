@@ -24,9 +24,8 @@ are preserved by default.
 Upstream: https://github.com/wavemotion-dave/SugarDS
 Release: https://github.com/wavemotion-dave/SugarDS/releases/tag/1.6
 
-The shared .dsk extension defaults to SugarDS. A TI, MSX or CoCo disk is not
-CPC content; select the correct application explicitly. Only compatible
-CPR/DAN cartridge layouts work.
+Gloam sends .dsk files in this folder to SugarDS. Only compatible CPR/DAN
+cartridge layouts work.
 
 Keep required companion files and saves together. Other emulator-supported
 formats may need its own browser or a per-file application choice. Changing an

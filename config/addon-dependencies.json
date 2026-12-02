@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "reviewed": "2026-11-28",
+  "reviewed": "2026-12-01",
   "default_policy": "bundle approved entries with confirmed coverage; --noncommercial adds permitted no-profit packages; unconfirmed entries are direct-download only",
   "application_directory": "_nds/dsi-frontend/plugins/apps",
   "applications": [
@@ -285,7 +285,21 @@
             "destination": "cbios.txt"
           }
         ],
-        "extra_sources": []
+        "extra_sources": [],
+        "association_defaults": [
+          {
+            "path": "sdroot/_nds/dsi-frontend/plugins/colecods-adam-disks.ini",
+            "destination": "_nds/dsi-frontend/plugins/colecods-adam-disks.ini",
+            "content": "; Editable defaults modeled on AKMenu-compatible associations.\n; Application paths may be changed to match your installation.\n[plugin]\nversion=1\nname=ColecoDS\nextensions=dsk\nargv=1\napplication=sd:/_nds/dsi-frontend/plugins/apps/ColecoDS.nds\ncontent_root=sd:/roms/ColecoVision\n",
+            "sha256": "9ec46000130cf033a7dec4e1426be8d7276380a6ad2387d0b74c5fb9a8d83dbd"
+          },
+          {
+            "path": "sdroot/_nds/dsi-frontend/plugins/colecods-msx-disks.ini",
+            "destination": "_nds/dsi-frontend/plugins/colecods-msx-disks.ini",
+            "content": "; Editable defaults modeled on AKMenu-compatible associations.\n; Application paths may be changed to match your installation.\n[plugin]\nversion=1\nname=ColecoDS\nextensions=dsk\nargv=1\napplication=sd:/_nds/dsi-frontend/plugins/apps/ColecoDS.nds\ncontent_root=sd:/roms/MSX\n",
+            "sha256": "f0b272e3970e54e5910223b9703e7398e6b08d895794d5e69c60b401c7203d2d"
+          }
+        ]
       },
       "support_requirements": [
         {
@@ -331,7 +345,7 @@
           ]
         }
       ],
-      "content_guidance": "roms/ColecoVision/: .col\nroms/MSX/: .msx\nroms/Sord M5/: .m5",
+      "content_guidance": "roms/ColecoVision/: .col, ADAM .dsk\nroms/MSX/: .msx, 360/720 KiB .dsk\nroms/Sord M5/: .m5",
       "bios_mode": "conditional"
     },
     {
@@ -387,6 +401,14 @@
             "member": "DracoDS-03cddfbddf93056291c69fd512a8d8db0bbb2caa/README.md",
             "destination": "README.md"
           }
+        ],
+        "association_defaults": [
+          {
+            "path": "sdroot/_nds/dsi-frontend/plugins/dracods-coco-disks.ini",
+            "destination": "_nds/dsi-frontend/plugins/dracods-coco-disks.ini",
+            "content": "; Editable defaults modeled on AKMenu-compatible associations.\n; Application paths may be changed to match your installation.\n[plugin]\nversion=1\nname=DracoDS\nextensions=dsk\nargv=1\nbootstrap=0\napplication=sd:/_nds/dsi-frontend/plugins/apps/DracoDS.nds\ncontent_root=sd:/roms/Tandy CoCo\n",
+            "sha256": "cba9f4c78b88b6f3b5804de5519b4edbab65ba879d9ad37a005153c564975d31"
+          }
         ]
       },
       "bios_evidence": "https://github.com/wavemotion-dave/DracoDS/blob/03cddfbddf93056291c69fd512a8d8db0bbb2caa/README.md",
@@ -435,7 +457,7 @@
           ]
         }
       ],
-      "content_guidance": "roms/Tandy CoCo/: .ccc cartridges, .cas tapes\nroms/Dragon 32/: .ccc cartridges, .cas tapes",
+      "content_guidance": "roms/Tandy CoCo/: .ccc cartridges, .cas tapes, 160/180 KiB .dsk\nroms/Dragon 32/: .ccc cartridges, .cas tapes",
       "bios_mode": "conditional"
     },
     {
@@ -494,7 +516,15 @@
             "destination": "arm9/source/rpk/LICENSE-yxml.txt"
           }
         ],
-        "extra_sources": []
+        "extra_sources": [],
+        "association_defaults": [
+          {
+            "path": "sdroot/_nds/dsi-frontend/plugins/ds994a-manual-disks.ini",
+            "destination": "_nds/dsi-frontend/plugins/ds994a-manual-disks.ini",
+            "content": "; Editable defaults modeled on AKMenu-compatible associations.\n; Application paths may be changed to match your installation.\n[plugin]\nversion=1\nname=DS994a\nextensions=dsk\ndisabled=1\ncontent_root=sd:/roms/TI99\n",
+            "sha256": "17cfea629aae9d831e06067c876bfca92a1acfd9d89129a1cf37be455ec5b18a"
+          }
+        ]
       },
       "permission_confirmed": false,
       "download_noncommercial": true,
@@ -545,7 +575,7 @@
           ]
         }
       ],
-      "content_guidance": "roms/TI99/: .rpk; some games also need matching disk files",
+      "content_guidance": "roms/TI99/: .rpk cartridges; mount .dsk inside DS994a",
       "bios_mode": "required"
     },
     {
@@ -3730,6 +3760,14 @@
             "format": "raw",
             "destination": "_nds/dsi-frontend/plugins/apps/SugarDS.nds",
             "sha256": "0864248310aa25d294c88e24e91eff0b73d036ba43e0699237def20bed537f92"
+          }
+        ],
+        "association_defaults": [
+          {
+            "path": "sdroot/_nds/dsi-frontend/plugins/sugards-cpc-disks.ini",
+            "destination": "_nds/dsi-frontend/plugins/sugards-cpc-disks.ini",
+            "content": "; Editable defaults modeled on AKMenu-compatible associations.\n; Application paths may be changed to match your installation.\n[plugin]\nversion=1\nname=SugarDS\nextensions=dsk\nargv=1\nbootstrap=0\napplication=sd:/_nds/dsi-frontend/plugins/apps/SugarDS.nds\ncontent_root=sd:/roms/Amstrad CPC\n",
+            "sha256": "d95703ec9749e4040e022bf61faa799d4f651245ee86ccd0403cf546b6892750"
           }
         ]
       },
