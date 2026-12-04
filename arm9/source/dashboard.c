@@ -254,7 +254,14 @@ void dashboard_load(App *app)
     if (paths(app, "recent", current, temporary, backup) && !read_recent(app, current))
         read_recent(app, backup);
 }
-static bool save_recent(App *app)
+static void write_recent_request(FILE *file, const RecentRequest *request, size_t root_length)
+{
+    const char *relative = request->path + root_length;
+    while (*relative == '/')
+        relative++;
+    fprintf(file, "request=%u,sd:/%s\n", (unsigned)request->timestamp, relative);
+}
+static bool save_recent_order(const App *app, const RecentRequest *newest, int replaced)
 {
     char current[PATH_CAP], temporary[PATH_CAP], backup[PATH_CAP];
     if (!app->storage_ready || !path_prepare_preferences_directory(app->root) ||
@@ -264,17 +271,20 @@ static bool save_recent(App *app)
     if (!file)
         return false;
     fputs("version=1\n", file);
-    for (int i = 0; i < app->dashboard.recent_count; i++) {
-        const RecentRequest *request = &app->dashboard.recent[i];
-        const char *relative = request->path + strlen(app->root);
-        while (*relative == '/')
-            relative++;
-        fprintf(file, "request=%u,sd:/%s\n", (unsigned)request->timestamp, relative);
-    }
+    size_t root_length = strlen(app->root);
+    if (newest)
+        write_recent_request(file, newest, root_length);
+    for (int i = 0; i < app->dashboard.recent_count; i++)
+        if (i != replaced)
+            write_recent_request(file, &app->dashboard.recent[i], root_length);
     bool written = !ferror(file);
     if (fclose(file))
         written = false;
     return written && replace_file(current, temporary, backup);
+}
+static bool save_recent(const App *app)
+{
+    return save_recent_order(app, NULL, -1);
 }
 bool dashboard_record_request(App *app, const char *path)
 {
@@ -282,27 +292,31 @@ bool dashboard_record_request(App *app, const char *path)
         return true;
     if (!path_is_within_root(path, app->root))
         return false;
-    char canonical[PATH_CAP];
+    RecentRequest request = {0};
     const char *relative = path + strlen(app->root);
     while (*relative == '/')
         relative++;
-    if (!path_resolve_sd(canonical, app->root, relative))
+    if (!path_resolve_sd(request.path, app->root, relative))
         return false;
     int position = app->dashboard.recent_count;
     for (int i = 0; i < app->dashboard.recent_count; i++)
-        if (!strcmp(app->dashboard.recent[i].path, canonical)) {
+        if (!strcmp(app->dashboard.recent[i].path, request.path)) {
             position = i;
             break;
         }
-    if (position >= RECENT_CAP)
+    bool insert = position == app->dashboard.recent_count && position < RECENT_CAP;
+    if (position == RECENT_CAP)
         position = RECENT_CAP - 1;
-    memmove(app->dashboard.recent + 1, app->dashboard.recent, position * sizeof(RecentRequest));
-    path_copy(app->dashboard.recent[0].path, canonical, PATH_CAP);
     time_t now = time(NULL);
-    app->dashboard.recent[0].timestamp = now > 0 ? (uint32_t)now : 0;
-    if (app->dashboard.recent_count < RECENT_CAP && position == app->dashboard.recent_count)
+    request.timestamp = now > 0 ? (uint32_t)now : 0;
+    /* A failed SD write must not change the history used by Home and autorun. */
+    if (!save_recent_order(app, &request, insert ? -1 : position))
+        return false;
+    memmove(app->dashboard.recent + 1, app->dashboard.recent, position * sizeof(RecentRequest));
+    app->dashboard.recent[0] = request;
+    if (insert)
         app->dashboard.recent_count++;
-    return save_recent(app);
+    return true;
 }
 bool dashboard_clear_recent(App *app)
 {

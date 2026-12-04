@@ -257,6 +257,56 @@ static void check_recent_recovery(const char *root)
     assert(!restored.dashboard.recent[0].timestamp);
     assert(restored.dashboard.recent[RECENT_CAP - 1].timestamp == RECENT_CAP - 1);
 }
+static void check_recent_failed_requests(const char *root)
+{
+    char current[PATH_CAP], blocked[PATH_CAP], next[PATH_CAP];
+    assert(path_preferences_file(current, root, "recent.ini"));
+    assert(path_preferences_file(blocked, root, "recent.tmp"));
+    assert(path_join(next, root, "roms/New.nds"));
+    text(root, "_nds/dsi-frontend/dashboard.ini", "version=1\norder=0,1,2,3\nvisible=1,1,1,1\n");
+    const int counts[] = {0, 2, RECENT_CAP};
+    for (unsigned scenario = 0; scenario < sizeof counts / sizeof *counts; scenario++) {
+        int count = counts[scenario];
+        FILE *file = fopen(current, "wb");
+        assert(file && fputs("version=1\n", file) >= 0);
+        for (int i = 0; i < count; i++)
+            assert(fprintf(file, "request=%d,sd:/roms/Entry%d.nds\n", i + 1, i) > 0);
+        assert(!fclose(file));
+        dashboard_load(&app);
+        dashboard_load(&restored);
+        assert(app.dashboard.recent_count == count);
+        assert(!mkdir(blocked, 0777));
+        assert(!dashboard_record_request(&app, next));
+        if (count) {
+            assert(!dashboard_record_request(&app, restored.dashboard.recent[count - 1].path));
+            assert(!dashboard_record_request(&app, restored.dashboard.recent[0].path));
+        }
+        assert(app.dashboard.recent_count == count);
+        for (int i = 0; i < count; i++) {
+            assert(!strcmp(app.dashboard.recent[i].path, restored.dashboard.recent[i].path));
+            assert(app.dashboard.recent[i].timestamp == restored.dashboard.recent[i].timestamp);
+        }
+        dashboard_load(&restored);
+        assert(restored.dashboard.recent_count == count);
+        for (int i = 0; i < count; i++) {
+            assert(!strcmp(app.dashboard.recent[i].path, restored.dashboard.recent[i].path));
+            assert(app.dashboard.recent[i].timestamp == restored.dashboard.recent[i].timestamp);
+        }
+        assert(!rmdir(blocked));
+        assert(dashboard_record_request(&app, next));
+        dashboard_load(&restored);
+        const int expected_count = count < RECENT_CAP ? count + 1 : RECENT_CAP;
+        assert(app.dashboard.recent_count == expected_count);
+        assert(restored.dashboard.recent_count == expected_count);
+        assert(!strcmp(app.dashboard.recent[0].path, next));
+        for (int i = 0; i < expected_count; i++) {
+            assert(!strcmp(app.dashboard.recent[i].path, restored.dashboard.recent[i].path));
+            assert(app.dashboard.recent[i].timestamp == restored.dashboard.recent[i].timestamp);
+            if (i)
+                assert(app.dashboard.recent[i].timestamp == (uint32_t)i);
+        }
+    }
+}
 static void read_dashboard(const char *path, char output[256])
 {
     FILE *file = fopen(path, "rb");
@@ -687,6 +737,7 @@ int main(int argc, char **argv)
     check_dashboard_recovery(root);
     check_recent_recovery(root);
     check_shortcut_merge(root);
+    check_recent_failed_requests(root);
     puts("PASS: extension editor/defaults/disable/restore, picker priority, dashboard layout and "
          "bounded request journal, stale shortcut repair/removal and isolated appearance presets");
 }
