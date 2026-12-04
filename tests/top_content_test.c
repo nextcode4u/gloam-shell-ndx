@@ -126,11 +126,13 @@ static void draw(void)
 int main(int argc, char **argv)
 {
     assert(argc == 2);
-    /* User choices stay small; persisted enum IDs never shift. */
+    /* Existing content choices keep their persisted IDs. Layouts follow them. */
     assert(top_content_step(TOP_CONTENT_THEME, 1) == TOP_CONTENT_NEIGHBORS);
     assert(top_content_step(TOP_CONTENT_NEIGHBORS, 1) == TOP_CONTENT_SMART);
-    assert(top_content_step(TOP_CONTENT_SMART, 1) == TOP_CONTENT_THEME);
-    assert(top_content_step(TOP_CONTENT_THEME, -1) == TOP_CONTENT_SMART);
+    assert(top_content_step(TOP_CONTENT_SMART, 1) == TOP_CONTENT_FIRST_LAYOUT);
+    assert(top_content_step(TOP_CONTENT_FIRST_LAYOUT, -1) == TOP_CONTENT_SMART);
+    assert(top_content_step(TOP_CONTENT_THEME, -1) == TOP_CONTENT_PREFERENCE_COUNT - 1);
+    assert(top_content_step(TOP_CONTENT_PREFERENCE_COUNT - 1, 1) == TOP_CONTENT_THEME);
     assert(top_content_step(TOP_CONTENT_SMART, -1) == TOP_CONTENT_NEIGHBORS);
     assert(top_content_step(TOP_CONTENT_NEIGHBORS, -1) == TOP_CONTENT_THEME);
     assert(top_content_preference(TOP_CONTENT_CONTEXT) == TOP_CONTENT_SMART);
@@ -140,12 +142,12 @@ int main(int argc, char **argv)
     assert(top_content_preference(999) == TOP_CONTENT_THEME);
     app_init(&app, argv[1], true, true);
     assert(app.top_content == TOP_CONTENT_THEME && top_content_mode(&app) == TOP_CONTENT_THEME);
-    for (unsigned legacy = 1; legacy < TOP_CONTENT_COUNT; legacy++) {
+    for (unsigned saved = 1; saved <= TOP_CONTENT_PREFERENCE_COUNT; saved++) {
         char record[64];
-        snprintf(record, sizeof record, "version=1\ntop_content=%u\n", legacy);
+        snprintf(record, sizeof record, "version=1\ntop_content=%u\n", saved);
         write_text("_nds/dsi-frontend/state.ini", record);
         app_init(&restored, argv[1], true, true);
-        assert(restored.top_content == top_content_preference(legacy));
+        assert(restored.top_content == top_content_preference(saved));
     }
 
     app_category(&app, CATEGORY_GAMES);
@@ -411,6 +413,47 @@ int main(int argc, char **argv)
     themes_init(&app);
     assert(app.themes.active.top_content == TOP_CONTENT_CONTEXT);
     assert(top_content_mode(&app) == TOP_CONTENT_CONTEXT);
+    static uint16_t expected[256 * 192];
+    app.browser_style = BROWSER_CLASSIC;
+    for (unsigned layout = 0; layout < TOP_LAYOUT_COUNT; layout++) {
+        app.top_content = TOP_CONTENT_FIRST_LAYOUT + layout;
+        app.themes.active.top_layout = TOP_SIDEBAR;
+        app.themes.active.top_content = TOP_CONTENT_CONTEXT;
+        assert(top_content_mode(&app) == TOP_CONTENT_THEME);
+        assert(top_content_layout(&app) == layout);
+        draw();
+        memcpy(expected, top.pixels, sizeof expected);
+        app.top_content = TOP_CONTENT_THEME;
+        app.themes.active.top_layout = layout;
+        app.themes.active.top_content = TOP_CONTENT_THEME;
+        draw();
+        assert(!memcmp(expected, top.pixels, sizeof expected));
+    }
+    app.top_content = TOP_CONTENT_THEME;
+    settings_open(&app);
+    const SettingsOption *top_option = NULL;
+    for (int row = 0; row < settings_option_count(&app, 0); row++) {
+        const SettingsOption *option = settings_option(&app, 0, row);
+        if (!strcmp(option->label, "Top screen")) {
+            settings_move(&app, row);
+            top_option = option;
+            break;
+        }
+    }
+    assert(top_option && top_option->adjustable);
+    settings_adjust(&app, -1);
+    char value[32];
+    settings_value(&app, top_option, value, sizeof value);
+    assert(!strcmp(value, "Portrait"));
+    settings_close(&app);
+    app_init(&restored, argv[1], true, true);
+    assert(top_content_layout(&restored) == TOP_PORTRAIT);
+    assert(appearance_save(&app, 2));
+    app.top_content = TOP_CONTENT_SMART;
+    assert(appearance_load(&app, 2) && top_content_layout(&app) == TOP_PORTRAIT);
+    app.recovery_mode = true;
+    assert(top_content_layout(&app) == app.themes.active.top_layout);
+    app.recovery_mode = false;
     app.top_content = TOP_CONTENT_ORIGINAL;
     assert(top_content_mode(&app) == TOP_CONTENT_THEME);
     write_text("_nds/dsi-frontend/themes/context/theme.ini",

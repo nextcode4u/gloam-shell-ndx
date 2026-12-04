@@ -478,10 +478,11 @@ static void draw_scene(const App *app, uint16_t *pixels, Palette colors, const c
 
 /* Every region comes from the shared composition bounds. Native banners keep
  * their card surface even after asynchronous artwork resolution. */
-static void draw_composition(const App *app, uint16_t *pixels, Palette colors, const char *name)
+static void draw_composition(const App *app, uint16_t *pixels, Palette colors, const char *name,
+                             unsigned layout)
 {
     const ThemePackage *theme = &app->themes.active;
-    ThemeComposition composition = theme_composition(theme);
+    ThemeComposition composition = theme_composition_for_layout(theme, layout);
     ThemeBox box = composition.artwork, title = composition.title;
     const Entry *entry = app_selected(app);
     int selected = app->locations[app->category].selected;
@@ -539,14 +540,14 @@ static void draw_top_screen(const App *app, uint16_t *pixels, Palette colors, co
 {
     const ThemePackage *theme = &app->themes.active;
     bool supplemental = top_content_mode(app) != TOP_CONTENT_THEME;
-    int offset = theme->top_layout == 1 ? 78 : 0;
-    int rail = theme->top_layout == 1 ? -178 : 0;
-    bool scene =
-        theme->top_layout == 3 && app->detail_tab == 0 && app->browser_style != BROWSER_INDEX;
-    bool poster = theme->top_layout == 2 && app->detail_tab == 0 && app->show_covers &&
+    unsigned layout = top_content_layout(app);
+    int offset = layout == TOP_SIDEBAR_LEFT ? 78 : 0;
+    int rail = layout == TOP_SIDEBAR_LEFT ? -178 : 0;
+    bool scene = layout == TOP_SCENE && app->detail_tab == 0 && app->browser_style != BROWSER_INDEX;
+    bool poster = layout == TOP_POSTER && app->detail_tab == 0 && app->show_covers &&
                   app->browser_style != BROWSER_INDEX;
-    bool composed = theme->top_layout >= TOP_SPOTLIGHT && app->detail_tab == 0 &&
-                    app->show_covers && app->browser_style != BROWSER_INDEX;
+    bool composed = layout >= TOP_SPOTLIGHT && app->detail_tab == 0 && app->show_covers &&
+                    app->browser_style != BROWSER_INDEX;
     themes_background_draw(&app->themes.active, 0, pixels);
     draw_theme_chrome(&app->themes.active, pixels, 22);
     draw_heading_scrolling(theme, pixels, 10, 7, app->recovery_mode ? "RECOVERY" : theme->header,
@@ -579,7 +580,7 @@ static void draw_top_screen(const App *app, uint16_t *pixels, Palette colors, co
         top_content_render(app, pixels, draw_preview_icon);
         draw_context_tabs(app, pixels, colors);
     } else if (composed) {
-        draw_composition(app, pixels, colors, name);
+        draw_composition(app, pixels, colors, name, layout);
     } else if (scene) {
         draw_scene(app, pixels, colors, name);
     } else if (poster) {

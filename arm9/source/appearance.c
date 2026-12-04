@@ -134,8 +134,13 @@ static bool read_preset(App *app, const char *path)
             icon_labels = line[12] == '1';
         } else if (!strncmp(line, "top_content=", 12)) {
             field = 128;
-            valid &= line[12] >= '0' && line[12] < '0' + TOP_CONTENT_COUNT && !line[13];
-            top_content = line[12] - '0';
+            char *end;
+            errno = 0;
+            long number = strtol(line + 12, &end, 10);
+            valid &= !errno && line[12] >= '0' && line[12] <= '9' && !*end && number >= 0 &&
+                     number < TOP_CONTENT_PREFERENCE_COUNT;
+            if (valid)
+                top_content = (int)number;
         } else
             valid = false;
         if (seen & field)

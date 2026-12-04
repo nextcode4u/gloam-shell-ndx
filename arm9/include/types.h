@@ -324,6 +324,19 @@ typedef struct {
     char path[PATH_CAP];
     uint32_t timestamp;
 } RecentRequest;
+enum {
+    TOP_SIDEBAR,
+    TOP_SIDEBAR_LEFT,
+    TOP_POSTER,
+    TOP_SCENE,
+    TOP_SPOTLIGHT,
+    TOP_GALLERY,
+    TOP_JOURNAL,
+    TOP_PANORAMA,
+    TOP_DOSSIER,
+    TOP_PORTRAIT,
+    TOP_LAYOUT_COUNT
+};
 typedef enum {
     TOP_CONTENT_THEME,
     TOP_CONTENT_CONTEXT,
@@ -332,7 +345,10 @@ typedef enum {
     TOP_CONTENT_ACTIVITY,
     TOP_CONTENT_SMART,
     TOP_CONTENT_ORIGINAL,
-    TOP_CONTENT_COUNT
+    TOP_CONTENT_COUNT,
+    /* Personal layouts follow the original persisted content IDs. */
+    TOP_CONTENT_FIRST_LAYOUT = TOP_CONTENT_COUNT,
+    TOP_CONTENT_PREFERENCE_COUNT = TOP_CONTENT_FIRST_LAYOUT + TOP_LAYOUT_COUNT
 } TopContentMode;
 /* Prepared after selection settles. No launch preflight or filesystem work in drawing. */
 typedef struct {

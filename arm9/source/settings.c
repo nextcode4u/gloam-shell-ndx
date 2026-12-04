@@ -287,8 +287,7 @@ static const SettingsOption appearance[] = {
      "bypasses it. Missing translations keep English. Recovery keeps English.",
      true, OPT_INTERFACE_LANGUAGE},
     {"Top screen",
-     "Theme follows its design. Neighbors shows nearby covers. Smart adapts to what you browse. "
-     "Press Y for item details.",
+     "Follow the theme, choose a layout, or use Neighbors or Smart. Press Y for item details.",
      true, OPT_TOP_CONTENT}};
 static const SettingsOption browser[] = {
     {"Sort order",
@@ -1085,6 +1084,16 @@ static const char *translated_value(const App *app, const char *value)
         {"value.shelf", "Shelf"},
         {"value.index", "Index"},
         {"value.theme", "Theme"},
+        {"value.sidebar", "Sidebar"},
+        {"value.sidebar_left", "Sidebar left"},
+        {"value.poster", "Poster"},
+        {"value.scene", "Scene"},
+        {"value.spotlight", "Spotlight"},
+        {"value.gallery", "Gallery"},
+        {"value.journal", "Journal"},
+        {"value.panorama", "Panorama"},
+        {"value.dossier", "Dossier"},
+        {"value.portrait", "Portrait"},
         {"value.custom", "Custom"},
         {"value.hour12", "12 hour"},
         {"value.hour24", "24 hour"},

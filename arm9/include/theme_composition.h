@@ -3,19 +3,6 @@
 #include "font_pack.h"
 #include "types.h"
 
-enum {
-    TOP_SIDEBAR,
-    TOP_SIDEBAR_LEFT,
-    TOP_POSTER,
-    TOP_SCENE,
-    TOP_SPOTLIGHT,
-    TOP_GALLERY,
-    TOP_JOURNAL,
-    TOP_PANORAMA,
-    TOP_DOSSIER,
-    TOP_PORTRAIT,
-    TOP_LAYOUT_COUNT
-};
 typedef struct {
     int x, y, width, height;
 } ThemeBox;
@@ -44,10 +31,10 @@ static inline ThemeBox theme_scene_panel(const ThemePackage *theme, const char *
 
 /* Named, bounded compositions. Both title metrics and frame outsets fit here;
  * the bottom browser retains its independently shared drawing/touch geometry. */
-static inline ThemeComposition theme_composition(const ThemePackage *theme)
+static inline ThemeComposition theme_composition_for_layout(const ThemePackage *theme,
+                                                            unsigned layout)
 {
-    bool above =
-        theme->tabs_position == 1 || (!theme->tabs_position && theme->top_layout == TOP_GALLERY);
+    bool above = theme->tabs_position == 1 || (!theme->tabs_position && layout == TOP_GALLERY);
     int tabs_height = theme->tab_style == 1 ? 32 : 20;
     int tabs_y = above ? 26 : 176 - tabs_height;
     int top = above ? tabs_y + tabs_height + 6 : 27;
@@ -55,20 +42,20 @@ static inline ThemeComposition theme_composition(const ThemePackage *theme)
     ThemeComposition result = {
         .title = {12, top, 232, 16}, .tabs_y = tabs_y, .tabs_height = tabs_height};
     int height = bottom - top - 24;
-    if (theme->top_layout == TOP_SPOTLIGHT) {
+    if (layout == TOP_SPOTLIGHT) {
         if (height > 104)
             height = 104;
         result.artwork = (ThemeBox){76, top + 24, 104, height};
-    } else if (theme->top_layout == TOP_GALLERY) {
+    } else if (layout == TOP_GALLERY) {
         result.artwork = (ThemeBox){14, top + 24, 92, height};
         result.information = (ThemeBox){120, top + 24, 124, height};
-    } else if (theme->top_layout == TOP_PANORAMA) {
+    } else if (layout == TOP_PANORAMA) {
         result.artwork = (ThemeBox){48, top + 4, 160, bottom - top - 30};
         result.title = (ThemeBox){12, bottom - 18, 232, 16};
-    } else if (theme->top_layout == TOP_DOSSIER) {
+    } else if (layout == TOP_DOSSIER) {
         result.artwork = (ThemeBox){154, top + 24, 88, height};
         result.information = (ThemeBox){12, top + 24, 128, height};
-    } else if (theme->top_layout == TOP_PORTRAIT) {
+    } else if (layout == TOP_PORTRAIT) {
         result.artwork = (ThemeBox){14, top + 4, 96, bottom - top - 8};
         result.title = (ThemeBox){124, top + 2, 120, 16};
         result.information = (ThemeBox){124, top + 26, 120, bottom - top - 26};
@@ -81,5 +68,9 @@ static inline ThemeComposition theme_composition(const ThemePackage *theme)
         result.information = (ThemeBox){86, top + 26, 158, bottom - top - 26};
     }
     return result;
+}
+static inline ThemeComposition theme_composition(const ThemePackage *theme)
+{
+    return theme_composition_for_layout(theme, theme->top_layout);
 }
 #endif

@@ -217,7 +217,7 @@ static bool read_state_file(App *app, const char *filename)
                    value < BROWSER_STYLE_COUNT) {
             app->browser_style = value;
         } else if (read_setting_integer(line, "top_content=", &value) && value >= 0 &&
-                   value < TOP_CONTENT_COUNT) {
+                   value < TOP_CONTENT_PREFERENCE_COUNT) {
             app->top_content = top_content_preference(value);
         } else if (read_setting_integer(line, "sort_mode=", &value) && value >= 0 &&
                    value < SORT_COUNT) {

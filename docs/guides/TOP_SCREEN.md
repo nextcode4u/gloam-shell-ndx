@@ -1,21 +1,25 @@
 # Top-screen content
 
-Development builds after 1.2.0 add **START → Appearance → Top screen**. The same
-choice is available in desktop SD Setup → Settings. Existing configurations keep
-**Theme**, preserving their original composition. This setting is global;
-bottom-screen view, icon size and labels remain independent per tab.
+Open **START → Appearance → Top screen**. The same choices are available in
+desktop SD Setup → Settings. This setting is global. Bottom-screen view, icon
+size and labels stay independent per tab.
 
 | Choice | Content |
 | --- | --- |
 | Theme | Follow the selected theme's composition. |
 | Neighbors | Show the previous, selected and next cover. |
 | Smart | Adapt automatically: Home shortcuts on Home, a folder summary while browsing folders, and title context for files. |
+| Named layouts | Use Sidebar, Sidebar left, Poster, Scene, Spotlight, Gallery, Journal, Panorama, Dossier or Portrait with the active theme's artwork and styling. |
 
-Y switches to detailed context and back. L/R and X keep their navigation roles.
-The presets reserve a bottom tab dock, including space for icon-tab captions;
-they do not move touch targets or change the bottom browser. Theme components,
-fonts, palette and backgrounds remain active. Cover preview Off avoids image
-loading, and Reduced motion keeps scrolling labels static.
+Choose **Theme** to put the theme back in charge of the layout and content, including
+any theme-defined presets. A named layout doesn't modify the theme, and switching
+themes keeps your choice. Scene uses the theme's dedicated backdrop when available.
+
+Y switches to item details and back. L/R and X still navigate tabs. Neighbors
+and Smart put tabs along the bottom of the top screen. Named layouts can put them
+at the side, above or below the artwork. The bottom browser and touch targets
+stay the same. Cover preview Off avoids image loading, and Reduced motion keeps
+scrolling labels static.
 
 Context describes configured options and file presence, not a successful game
 boot. The actual launch still validates headers, handlers and backend support.

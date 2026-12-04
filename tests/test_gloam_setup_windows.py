@@ -1628,7 +1628,10 @@ if ((Read-GloamState $root).Values.interface_language -cne 'custom') { throw 'La
         self.assertEqual(moved.read_bytes(), b'version=1\ntitle=Moon\n')
         self.run_ps("$state=Read-GloamState $root; Save-GloamSettings $root @{top_content='5'} $state.Hash; "
                     "if((Read-GloamState $root).Values.top_content -cne '5'){throw 'Top content lost'}; "
-                    "if(Test-GloamSetting 'top_content' '999'){throw 'Out of bounds content accepted'}")
+                    "foreach($id in 7..16){$value=[string]$id;$current=Read-GloamState $root; "
+                    "Save-GloamSettings $root @{top_content=$value} $current.Hash; "
+                    "if((Read-GloamState $root).Values.top_content -cne $value){throw 'Layout lost'}}; "
+                    "if(Test-GloamSetting 'top_content' '17'){throw 'Out of bounds content accepted'}")
 
     def test_retired_top_content_settings_migrate_without_changing_other_state(self):
         state = self.sd / '_nds/dsi-frontend/state.ini'

@@ -26,10 +26,20 @@ const char *top_content_name(unsigned mode)
 {
     static const char *names[] = {"Theme",         "Context", "Neighbors",  "Folder overview",
                                   "Home activity", "Smart",   "Layout only"};
+    static const char *layouts[TOP_LAYOUT_COUNT] = {
+        [TOP_SIDEBAR] = "Sidebar",   [TOP_SIDEBAR_LEFT] = "Sidebar left", [TOP_POSTER] = "Poster",
+        [TOP_SCENE] = "Scene",       [TOP_SPOTLIGHT] = "Spotlight",       [TOP_GALLERY] = "Gallery",
+        [TOP_JOURNAL] = "Journal",   [TOP_PANORAMA] = "Panorama",         [TOP_DOSSIER] = "Dossier",
+        [TOP_PORTRAIT] = "Portrait",
+    };
+    if (mode >= TOP_CONTENT_FIRST_LAYOUT && mode < TOP_CONTENT_PREFERENCE_COUNT)
+        return layouts[mode - TOP_CONTENT_FIRST_LAYOUT];
     return mode < TOP_CONTENT_COUNT ? names[mode] : names[0];
 }
 TopContentMode top_content_preference(unsigned mode)
 {
+    if (mode >= TOP_CONTENT_FIRST_LAYOUT && mode < TOP_CONTENT_PREFERENCE_COUNT)
+        return (TopContentMode)mode;
     switch (mode) {
     case TOP_CONTENT_NEIGHBORS:
     case TOP_CONTENT_SMART:
@@ -47,11 +57,22 @@ TopContentMode top_content_step(unsigned mode, int direction)
 {
     static const TopContentMode choices[] = {TOP_CONTENT_THEME, TOP_CONTENT_NEIGHBORS,
                                              TOP_CONTENT_SMART};
+    const unsigned base = sizeof choices / sizeof *choices;
+    const unsigned total = base + TOP_LAYOUT_COUNT;
     mode = top_content_preference(mode);
-    for (unsigned i = 0; i < 3; i++)
-        if (choices[i] == mode)
-            return choices[(i + (direction < 0 ? 2 : 1)) % 3];
-    return TOP_CONTENT_THEME;
+    unsigned index = mode >= TOP_CONTENT_FIRST_LAYOUT ? base + mode - TOP_CONTENT_FIRST_LAYOUT : 0;
+    while (index < base && choices[index] != mode)
+        index++;
+    index = (index + (direction < 0 ? total - 1 : 1)) % total;
+    return index < base ? choices[index]
+                        : (TopContentMode)(TOP_CONTENT_FIRST_LAYOUT + index - base);
+}
+unsigned top_content_layout(const App *app)
+{
+    if (!app->recovery_mode && app->top_content >= TOP_CONTENT_FIRST_LAYOUT &&
+        app->top_content < TOP_CONTENT_PREFERENCE_COUNT)
+        return (unsigned)app->top_content - TOP_CONTENT_FIRST_LAYOUT;
+    return app->themes.active.top_layout;
 }
 
 TopContentMode top_content_mode(const App *app)

@@ -5,6 +5,7 @@
 TopContentMode top_content_preference(unsigned mode);
 TopContentMode top_content_step(unsigned mode, int direction);
 TopContentMode top_content_mode(const App *app);
+unsigned top_content_layout(const App *app);
 const char *top_content_name(unsigned mode);
 const char *top_content_id(unsigned mode);
 void top_content_tick(App *app);

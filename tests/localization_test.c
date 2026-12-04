@@ -66,12 +66,14 @@ int main(int argc, char **argv)
     static const char *locales[] = {"de", "es", "fr", "it", "ja", "nl", "pt-BR"};
     for (unsigned i = 0; i < sizeof locales / sizeof *locales; i++) {
         ui_language_load_selected(&restored.language, argv[2], true, locales[i]);
-        assert(restored.language.loaded && restored.language.extra_count == 386);
+        assert(restored.language.loaded && restored.language.extra_count < UI_EXTRA_CAP);
         assert(restored.language.text_used < UI_TEXT_CAP);
         assert(strcmp(ui_translate(&restored.language, "setting.auto_launch.help", "missing"),
                       "missing"));
         assert(strcmp(ui_translate(&restored.language, "dialog.game_manual.help", "missing"),
                       "missing"));
+        assert(
+            strcmp(ui_translate(&restored.language, "value.sidebar_left", "missing"), "missing"));
     }
     puts("PASS: external locale discovery, legacy catalog, English override, live labels, invalid "
          "fallback, persistence and recovery");

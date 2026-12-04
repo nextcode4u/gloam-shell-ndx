@@ -99,7 +99,7 @@ Not set up yet? Start with the [DSi homebrew guide](https://dsi.cfw.guide/), the
 </section>
 <section class="gloam-showcase-panel" role="tabpanel" id="showcase-top" aria-labelledby="showcase-tab-top">
 <h3 class="gloam-showcase-subheading">Theme layouts</h3>
-<p class="gloam-showcase-intro">Set <strong>Top screen</strong> to <strong>Theme</strong> to use the layout that comes with your theme.</p>
+<p class="gloam-showcase-intro">Pick a layout in <strong>Top screen</strong>, or choose <strong>Theme</strong> to follow the theme’s design.</p>
 <div class="gloam-view-grid gloam-top-layouts">
 <figure>
 <a href="images/showcase-top-sidebar.png" data-gloam-preview aria-label="Enlarge Sidebar in Phosphor"><img src="images/showcase-top-sidebar.png" width="256" height="192" loading="lazy" alt="Phosphor places tabs in a right-hand sidebar beside the cover"></a>
