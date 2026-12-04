@@ -13,6 +13,44 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def top_layout_gallery(preview, output):
+    """Show theme compositions with the same example selection for comparison."""
+    layouts = {
+        "sidebar": "phosphor",
+        "scene": "nocturne",
+        "poster": "eclipse",
+        "spotlight": "prism",
+    }
+    with tempfile.TemporaryDirectory(prefix="top-layouts-", dir=ROOT / "build") as temporary:
+        work = Path(temporary)
+        card = work / "sd"
+        settings = card / "_nds/dsi-frontend"
+        content = card / "roms"
+        content.mkdir(parents=True)
+        # The renderer only inspects this example. It is not a runnable title.
+        (content / "Lunar Atlas.nds").write_bytes(bytes(16 * 1024))
+        cover = Image.new("RGB", (96, 112), "#242747")
+        draw = ImageDraw.Draw(cover)
+        draw.rectangle((3, 3, 92, 108), outline="#7e88b5")
+        draw.ellipse((22, 18, 73, 69), fill="#ebc08e")
+        draw.ellipse((36, 12, 79, 57), fill="#242747")
+        for x, y in [(13, 44), (19, 25), (63, 25), (81, 29), (76, 58)]:
+            draw.point((x, y), fill="#f3e0be")
+        draw.text((48, 87), "LUNAR ATLAS", anchor="mm", fill="#f3e0be")
+        cover.save(content / "Lunar Atlas.nds.png")
+        for layout, theme in layouts.items():
+            source = ROOT / "sdroot/_nds/dsi-frontend/themes" / theme
+            shutil.copytree(source, settings / "themes" / theme)
+            (settings / "state.ini").write_text(
+                f"version=1\ntheme_id={theme}\ntop_content=0\nshow_extensions=0\n",
+                encoding="utf-8",
+            )
+            prefix = work / layout
+            subprocess.run([str(preview), str(card), str(prefix), "1"], check=True)
+            with Image.open(f"{prefix}-top.ppm") as image:
+                image.save(output / f"showcase-top-{layout}.png", optimize=True)
+
+
 def selection_gallery(preview, output):
     """Compare focused and ordinary rows through the native renderer at 1:1 size."""
     names = sorted(
@@ -59,6 +97,9 @@ def main() -> None:
         action="store_true",
         help="Compare focused and ordinary rows",
     )
+    parser.add_argument(
+        "--top-layouts", action="store_true", help="Render homepage top-screen examples"
+    )
     args = parser.parse_args()
     if (
         sum(
@@ -67,6 +108,7 @@ def main() -> None:
                 args.theme_dialogs,
                 args.theme_variants,
                 args.theme_selections,
+                args.top_layouts,
             )
         )
         > 1
@@ -77,6 +119,9 @@ def main() -> None:
         raise SystemExit("Run tools/host-check.sh to build the host renderer first.")
     output = ROOT / "docs/images"
     output.mkdir(parents=True, exist_ok=True)
+    if args.top_layouts:
+        top_layout_gallery(preview, output)
+        return
     if args.theme_selections:
         selection_gallery(preview, output)
         return

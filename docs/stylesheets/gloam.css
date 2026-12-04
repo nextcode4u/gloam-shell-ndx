@@ -185,6 +185,15 @@
 .md-typeset .gloam-view-grid figcaption { display: block; margin: .8rem 0 0; font-style: normal; }
 .gloam-view-grid figcaption strong { display: block; font-size: .9rem; }
 .gloam-view-grid figcaption span { display: block; margin-top: .25rem; font-size: .75rem; color: var(--md-default-fg-color--light); }
+.md-typeset .gloam-showcase-subheading { margin: 0 0 .6rem; }
+.gloam-top-layouts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-width: 56rem;
+  margin: 0 auto 2rem;
+  gap: 1rem;
+}
+.gloam-top-layouts figure > a { padding: 6px; }
 .gloam-showcase-panel { margin-bottom: 1.5rem; }
 .gloam-preview-note { margin-top: 1.2rem; font-size: .72rem !important; color: var(--md-default-fg-color--light); }
 .gloam-preview-dialog {
@@ -225,6 +234,12 @@ html:has(.gloam-preview-dialog[open]) { overflow: hidden; }
 @media (max-width: 40rem) {
   .gloam-showcase-tabs button { padding-inline: .6rem; }
   .gloam-view-grid { gap: 1.4rem; }
+}
+@media (max-width: 56rem) {
+  .gloam-top-layouts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .85rem;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .gloam-view-grid figure > a { transition: none; }

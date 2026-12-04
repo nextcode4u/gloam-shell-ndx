@@ -98,7 +98,27 @@ Not set up yet? Start with the [DSi homebrew guide](https://dsi.cfw.guide/), the
 </div>
 </section>
 <section class="gloam-showcase-panel" role="tabpanel" id="showcase-top" aria-labelledby="showcase-tab-top">
-<p class="gloam-showcase-intro">Give both screens a job.</p>
+<h3 class="gloam-showcase-subheading">Theme layouts</h3>
+<p class="gloam-showcase-intro">Set <strong>Top screen</strong> to <strong>Theme</strong> to use the layout that comes with your theme.</p>
+<div class="gloam-view-grid gloam-top-layouts">
+<figure>
+<a href="images/showcase-top-sidebar.png" data-gloam-preview aria-label="Enlarge Sidebar in Phosphor"><img src="images/showcase-top-sidebar.png" width="256" height="192" loading="lazy" alt="Phosphor places tabs in a right-hand sidebar beside the cover"></a>
+<figcaption><strong>Sidebar</strong><span>Phosphor</span></figcaption>
+</figure>
+<figure>
+<a href="images/showcase-top-scene.png" data-gloam-preview aria-label="Enlarge Scene in Nocturne"><img src="images/showcase-top-scene.png" width="256" height="192" loading="lazy" alt="Nocturne puts the cover and title on an illustrated night scene"></a>
+<figcaption><strong>Scene</strong><span>Nocturne</span></figcaption>
+</figure>
+<figure>
+<a href="images/showcase-top-poster.png" data-gloam-preview aria-label="Enlarge Poster in Eclipse"><img src="images/showcase-top-poster.png" width="256" height="192" loading="lazy" alt="Eclipse frames the cover with item details alongside it and tabs below"></a>
+<figcaption><strong>Poster</strong><span>Eclipse</span></figcaption>
+</figure>
+<figure>
+<a href="images/showcase-top-spotlight.png" data-gloam-preview aria-label="Enlarge Spotlight in Prism"><img src="images/showcase-top-spotlight.png" width="256" height="192" loading="lazy" alt="Prism centers the cover with the title above and tabs below"></a>
+<figcaption><strong>Spotlight</strong><span>Prism</span></figcaption>
+</figure>
+</div>
+<h3 class="gloam-showcase-subheading">Other top-screen settings</h3>
 <div class="gloam-view-grid">
 <figure>
 <a href="images/showcase-neighbors.png" data-gloam-preview aria-label="Enlarge Neighbors preview"><img src="images/showcase-neighbors.png" width="256" height="396" loading="lazy" alt="Neighbors in Gloam on both DSi screens, with example content"></a>
