@@ -703,7 +703,10 @@ void themes_move(App *app, int direction)
     ThemeState *state = &app->themes;
     if (!state->open || !state->count)
         return;
-    state->selected = (state->selected + direction + state->count) % state->count;
+    int selected = (state->selected + direction % state->count + state->count) % state->count;
+    if (selected == state->selected)
+        return;
+    state->selected = selected;
     if (state->selected < state->scroll)
         state->scroll = state->selected;
     if (state->selected >= state->scroll + THEME_VISIBLE_ROWS)
