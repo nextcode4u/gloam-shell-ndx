@@ -25,6 +25,9 @@ static void put(const char *root, const char *name, const char *text)
 }
 int main(int argc, char **argv)
 {
+    assert(!*path_extension("sd:/Collection.v2/no-extension"));
+    assert(!strcmp(path_extension("sd:/Collection.v2/title.nds"), "nds"));
+
     assert(argc == 2);
     const char *root = argv[1];
     app_init(&app, root, true, true);

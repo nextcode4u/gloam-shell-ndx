@@ -27,7 +27,8 @@ bool path_join(char output[PATH_CAP], const char *directory, const char *filenam
 
 const char *path_extension(const char *path)
 {
-    const char *dot = strrchr(path, '.');
+    const char *slash = strrchr(path, '/');
+    const char *dot = strrchr(slash ? slash + 1 : path, '.');
     return dot ? dot + 1 : "";
 }
 
