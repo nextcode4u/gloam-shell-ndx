@@ -169,7 +169,10 @@ static bool load(App *app, const char *id, ThemePackage *package)
         value = trim(value);
         if (!strcmp(section, "[theme]")) {
             if (!strcmp(key, "version")) {
+                if (version)
+                    valid = false;
                 version = !strcmp(value, "1") || !strcmp(value, "2");
+                valid &= version;
                 package->format_version = !strcmp(value, "2") ? 2 : 1;
             } else if (!strcmp(key, "min_frontend")) {
                 valid = valid && !minimum_seen && update_version_valid(value);
