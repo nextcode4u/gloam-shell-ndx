@@ -559,12 +559,22 @@ int main(int argc, char **argv)
     cheats_free(&bounded);
     cheats_free(&state);
     cheats_free(&restored);
+    memcpy(after, original, db_bytes);
+    after[0] = 0;
+    write_file(db, after, db_bytes);
+    assert(!cheats_load(&state, root, game) && strstr(state.status, "database is malformed"));
+    cheats_free(&state);
+    write_file(db, original, db_bytes);
     /* Exact header CRC matching: another revision must not inherit choices. */
     unsigned char header[512] = {0};
     memcpy(header + 12, "TST0", 4);
     header[0] = 1;
     write_file(game, header, sizeof header);
-    assert(!cheats_load(&state, root, game));
+    assert(!cheats_load(&state, root, game) && strstr(state.status, "No matching game code"));
+    cheats_free(&state);
+    write_file(game, header, 12);
+    assert(!cheats_load(&state, root, game) &&
+           strstr(state.status, "Cannot read the title header"));
     cheats_free(&state);
     header[0] = 0;
     write_file(game, header, sizeof header);

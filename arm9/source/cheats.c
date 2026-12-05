@@ -3,6 +3,7 @@
  * Database code+CRC matching, folder flags and word-block lengths follow that
  * contract. All strings, offsets, counts and code payloads are checked here. */
 #include "cheats.h"
+#include "launch.h"
 #include "paths.h"
 #include <errno.h>
 #include <inttypes.h>
@@ -216,12 +217,8 @@ bool cheats_load(CheatState *state, const char *root, const char *content)
     if (!reference(key, root, content))
         return false;
     path_copy(state->content, content, PATH_CAP);
-    FILE *rom = fopen(content, "rb");
     unsigned char header[512];
-    bool read = rom && fread(header, 1, sizeof header, rom) == sizeof header;
-    if (rom)
-        fclose(rom);
-    if (!read) {
+    if (!launch_read_header(content, header, sizeof header, NULL)) {
         path_copy(state->status, "Cannot read the title header", sizeof state->status);
         return false;
     }
@@ -266,6 +263,7 @@ bool cheats_load(CheatState *state, const char *root, const char *content)
         }
         memcpy(index, next, sizeof index);
     }
+    bool unmatched = valid && !start && !le64(index + 8);
     valid = valid && start && bytes && bytes <= CHEAT_RECORD_CAP;
     if (valid) {
         state->record = malloc((size_t)bytes);
@@ -274,14 +272,15 @@ bool cheats_load(CheatState *state, const char *root, const char *content)
                 fread(state->record, 1, (size_t)bytes, db) == bytes && parse_record(state);
     }
     if (fclose(db))
-        valid = false;
+        valid = unmatched = false;
     if (!valid) {
         free(state->record);
         state->record = NULL;
         state->count = 0;
         path_copy(state->status,
-                  start ? "Unsupported or malformed cheat record"
-                        : "No matching game code and header CRC in database",
+                  unmatched ? "No matching game code and header CRC in database"
+                  : start   ? "Unsupported or malformed cheat record"
+                            : "Cheat database is malformed or unreadable",
                   sizeof state->status);
         return false;
     }
