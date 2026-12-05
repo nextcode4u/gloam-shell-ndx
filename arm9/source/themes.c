@@ -129,9 +129,15 @@ static bool load(App *app, const char *id, ThemePackage *package)
     if (!path_preferences_file(directory, app->root, relative) ||
         !path_join(path, directory, "theme.ini"))
         return false;
-    FILE *file = fopen(path, "r");
+    FILE *file = fopen(path, "rb");
     if (!file)
         return false;
+    struct stat metadata;
+    if (fstat(fileno(file), &metadata) || !S_ISREG(metadata.st_mode) || metadata.st_size <= 0 ||
+        metadata.st_size > 4096) {
+        fclose(file);
+        return false;
+    }
     char line[1024], section[32] = "", font[PATH_CAP] = "", heading[PATH_CAP] = "";
     size_t size = 0;
     bool version = false, valid = true, needs_v2 = false, minimum_seen = false;
@@ -438,7 +444,8 @@ static bool load(App *app, const char *id, ThemePackage *package)
         } else
             valid = false;
     }
-    valid = valid && version && (!needs_v2 || package->format_version == 2) && !ferror(file) &&
+    valid = valid && size == (size_t)metadata.st_size && version &&
+            (!needs_v2 || package->format_version == 2) && !ferror(file) &&
             readable(package->palette) &&
             (!package->tabs_position || package->top_layout >= TOP_SPOTLIGHT) &&
             package->scene_cover_x >= 2 && package->scene_cover_y >= 26 &&
@@ -446,7 +453,8 @@ static bool load(App *app, const char *id, ThemePackage *package)
             package->scene_cover_height >= 8 && package->scene_cover_height <= 90 &&
             package->scene_cover_x + package->scene_cover_width <= 254 &&
             package->scene_cover_y + package->scene_cover_height <= 116;
-    fclose(file);
+    if (fclose(file))
+        valid = false;
     if (!valid)
         return false;
     if (*package->min_frontend &&

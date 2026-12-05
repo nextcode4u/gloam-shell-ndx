@@ -356,6 +356,19 @@ int main(int argc, char **argv)
         assert(app.themes.candidate.default_icon_size == ICON_MEDIUM);
         themes_cancel(&app);
     }
+    /* A NUL after a complete line must not make a corrupt suffix invisible. */
+    char corrupt[PATH_CAP];
+    assert(path_preferences_file(corrupt, root, "themes/zzzbad/theme.ini"));
+    static const char embedded[] = "[theme]\nversion=2\nname=Corrupt\r\0hidden";
+    FILE *bin = fopen(corrupt, "wb");
+    assert(bin && fwrite(embedded, 1, sizeof embedded - 1, bin) == sizeof embedded - 1 &&
+           !fclose(bin));
+    themes_open(&app);
+    themes_move(&app, app.themes.count - 1 - app.themes.selected);
+    themes_preview(&app);
+    assert(!app.themes.ready);
+    themes_cancel(&app);
+
     const char *bad_positions[] = {"tabs_position=top\ntop_layout=scene",
                                    "tabs_position=left\ntop_layout=journal"};
     for (unsigned i = 0; i < 2; i++) {
