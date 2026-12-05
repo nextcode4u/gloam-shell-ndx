@@ -35,6 +35,7 @@ void collections_load(App *app)
     CollectionState *state = calloc(1, sizeof *state);
     if (!state) {
         fclose(file);
+        app->collections.invalid = true;
         return;
     }
     struct stat status;
@@ -48,6 +49,7 @@ void collections_load(App *app)
     char line[1024];
     unsigned bytes = 0, seen[COLLECTION_CAP] = {0};
     int group = -1;
+    bool named[COLLECTION_CAP] = {false};
     bool valid = true, version = false;
     while (fgets(line, sizeof line, file)) {
         bytes += strlen(line);
@@ -101,21 +103,21 @@ void collections_load(App *app)
         *value++ = 0;
         NamedCollection *collection = &state->groups[group];
         if (!strcmp(line, "label")) {
-            if (!*value || strlen(value) >= 64) {
+            if (named[group] || !*value || strlen(value) >= 64) {
                 valid = false;
                 break;
             }
+            named[group] = true;
             path_copy(collection->label, value, 64);
             continue;
         }
-        if (strncmp(line, "item", 4) || !line[4]) {
+        if (strncmp(line, "item", 4) || line[4] < '0' || line[4] > '9') {
             valid = false;
             break;
         }
         char *end;
         unsigned long key = strtoul(line + 4, &end, 10);
-        if (strncmp(line, "item", 4) || !line[4] || *end || key >= COLLECTION_ITEM_CAP ||
-            (seen[group] & (1u << key))) {
+        if (*end || key >= COLLECTION_ITEM_CAP || (seen[group] & (1u << key))) {
             valid = false;
             break;
         }

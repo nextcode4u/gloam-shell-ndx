@@ -169,6 +169,13 @@ int main(int argc, char **argv)
     app_open(&app);
     app_open(&app);
     assert(app.category == CATEGORY_FILES && app.collection_open == -1);
+    write_config(argv[1],
+                 "[collections]\nversion=1\n[collection.bad]\nlabel=First\nlabel=Second\n");
+    collections_load(&app);
+    assert(app.collections.invalid && !app.collections.count);
+    write_config(argv[1], "[collections]\nversion=1\n[collection.bad]\nitem+0=system:settings\n");
+    collections_load(&app);
+    assert(app.collections.invalid && !app.collections.count);
     read_failures(argv[1]);
     app_init_mode(&app, argv[1], true, true, true);
     assert(!app.collections.count && app.collection_open == -1);
