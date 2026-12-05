@@ -31,8 +31,9 @@ static bool decode_file(Background *background, bool surface)
     size_t limit = surface ? 256 * 1024 : 1024 * 1024;
     bool valid = image_file_size(file, 1, limit, &bytes);
     unsigned char *encoded = valid ? malloc(bytes) : NULL;
-    valid = encoded && fread(encoded, 1, bytes, file) == bytes;
-    fclose(file);
+    valid = encoded && image_read_exact(file, encoded, bytes);
+    if (fclose(file))
+        valid = false;
     app_loading_checkpoint();
     if (valid && !image_job_cancelled()) {
         unsigned opacity = background->content_opacity <= 100 ? background->content_opacity : 100;
