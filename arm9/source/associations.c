@@ -129,9 +129,17 @@ static bool load_profile(const App *app, const char *path, const char *filename,
                       icon_is_ds_title(profile->application)));
 }
 
-static int compare_names(const void *left, const void *right)
+/* Retain the earliest filenames without repeatedly sorting the whole list. */
+static void insert_name(char *names, size_t width, int capacity, int *count, const char *name)
 {
-    return strcmp(left, right);
+    if (*count == capacity && strcmp(name, names + (*count - 1) * width) >= 0)
+        return;
+    int position = *count < capacity ? (*count)++ : *count - 1;
+    while (position > 0 && strcmp(name, names + (position - 1) * width) < 0) {
+        memcpy(names + position * width, names + (position - 1) * width, width);
+        position--;
+    }
+    path_copy(names + position * width, name, width);
 }
 
 static void load_user(App *app);
@@ -154,12 +162,7 @@ void associations_load(App *app)
             strlen(entry->d_name) >= sizeof names[0])
             continue;
         /* Keep the alphabetically first bounded set, independent of FAT order. */
-        if (count < ASSOCIATION_CAP) {
-            path_copy(names[count++], entry->d_name, sizeof names[0]);
-        } else if (strcmp(entry->d_name, names[count - 1]) < 0) {
-            path_copy(names[count - 1], entry->d_name, sizeof names[0]);
-        }
-        qsort(names, count, sizeof names[0], compare_names);
+        insert_name((char *)names, sizeof names[0], ASSOCIATION_CAP, &count, entry->d_name);
     }
     closedir(folder);
     for (int i = 0; i < count; i++) {
@@ -393,11 +396,7 @@ static void load_user(App *app)
         snprintf(extension, sizeof extension, "%.*s", (int)length - 4, entry->d_name);
         if (!association_extension_valid(extension))
             continue;
-        if (count < USER_ASSOCIATION_CAP)
-            path_copy(names[count++], entry->d_name, sizeof names[0]);
-        else if (strcmp(entry->d_name, names[count - 1]) < 0)
-            path_copy(names[count - 1], entry->d_name, sizeof names[0]);
-        qsort(names, count, sizeof names[0], compare_names);
+        insert_name((char *)names, sizeof names[0], USER_ASSOCIATION_CAP, &count, entry->d_name);
     }
     closedir(folder);
     for (int i = 0; i < count; i++) {
