@@ -79,8 +79,9 @@ static uint8_t *load_material(const ThemePackage *package, unsigned index)
     bool valid = image_file_size(file, 1, 256 * 1024, &bytes);
     unsigned char *encoded = valid ? malloc(bytes) : NULL;
     uint8_t *field = encoded ? malloc(256 * 192 / 2) : NULL;
-    valid = field && fread(encoded, 1, bytes, file) == bytes;
-    fclose(file);
+    valid = field && image_read_exact(file, encoded, bytes);
+    if (fclose(file))
+        valid = false;
     valid = valid && image_decode_material(field, encoded, (size_t)bytes);
     free(encoded);
     if (!valid) {
