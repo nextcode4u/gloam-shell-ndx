@@ -535,9 +535,27 @@ void themes_init(App *app)
     themes_components_load(&app->themes.active, false);
     theme_assets_end();
 }
-static int compare_ids(const void *left, const void *right)
+/* Keep Built-in first and reserve the installed active theme if the picker fills. */
+static void insert_theme(char ids[THEME_CAP][THEME_ID_CAP], int *count, const char *id,
+                         const char *active_id)
 {
-    return strcmp(left, right);
+    int end = *count;
+    if (end >= THEME_CAP) {
+        end = THEME_CAP;
+        int discard = !strcmp(ids[THEME_CAP - 1], active_id) ? THEME_CAP - 2 : THEME_CAP - 1;
+        if (strcmp(id, active_id) && strcmp(id, ids[discard]) >= 0)
+            return;
+        if (discard == THEME_CAP - 2)
+            memcpy(ids[THEME_CAP - 2], ids[THEME_CAP - 1], sizeof ids[0]);
+        end--;
+    }
+    int position = end;
+    while (position > 1 && strcmp(id, ids[position - 1]) < 0) {
+        memcpy(ids[position], ids[position - 1], sizeof ids[0]);
+        position--;
+    }
+    path_copy(ids[position], id, sizeof ids[0]);
+    *count = end + 1;
 }
 static bool preview_visible = true;
 bool themes_preview_visible(void)
@@ -669,11 +687,7 @@ void themes_open(App *app)
                 !path_join(config, path, "theme.ini") || stat(config, &status) ||
                 !S_ISREG(status.st_mode))
                 continue;
-            if (state->count < THEME_CAP)
-                path_copy(state->ids[state->count++], entry->d_name, THEME_ID_CAP);
-            else if (strcmp(entry->d_name, state->ids[state->count - 1]) < 0)
-                path_copy(state->ids[state->count - 1], entry->d_name, THEME_ID_CAP);
-            qsort(state->ids + 1, state->count - 1, THEME_ID_CAP, compare_ids);
+            insert_theme(state->ids, &state->count, entry->d_name, state->active.id);
         }
         closedir(folder);
     }
