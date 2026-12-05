@@ -284,16 +284,12 @@ static void prepare_options(App *app, const Entry *entry)
 {
     if (entry->kind != ITEM_FILE || !icon_is_ds_title(entry->path))
         return;
-    GameOptions effective, overrides;
-    game_options_effective(app->root, "", &effective);
-    bool custom = game_options_read(app->root, entry->path, &overrides);
-    unsigned changed = 0;
-    if (custom)
-        for (int i = 0; i < GAME_OPTION_COUNT; i++)
-            if (overrides.values[i] != GAME_INHERIT) {
-                effective.values[i] = overrides.values[i];
-                changed++;
-            }
+    GameOptions effective;
+    unsigned changed;
+    if (!game_options_summary(app->root, entry->path, &effective, &changed)) {
+        path_copy(app->top.options, "Title options unreadable", sizeof app->top.options);
+        return;
+    }
     snprintf(app->top.options, sizeof app->top.options, "Slot %d / %u overrides",
              effective.values[GAME_SLOT], changed);
     save_summary(app, entry, effective.values[GAME_SLOT]);

@@ -214,9 +214,10 @@ bool game_options_write(const char *root, const char *path, const GameOptions *o
     return true;
 }
 static bool effective_options(const char *root, const char *path, GameOptions *options,
-                              bool require_readable)
+                              bool require_readable, unsigned *override_count)
 {
     GameOptions effective;
+    unsigned count = 0;
     game_options_defaults(&effective, false);
     for (unsigned layer = 0; layer < (*path ? 2u : 1u); layer++) {
         GameOptions record;
@@ -225,19 +226,28 @@ static bool effective_options(const char *root, const char *path, GameOptions *o
             return false;
         if (status == RECORD_VALID)
             for (int i = 0; i < GAME_OPTION_COUNT; i++)
-                if (record.values[i] != GAME_INHERIT)
+                if (record.values[i] != GAME_INHERIT) {
                     effective.values[i] = record.values[i];
+                    count += layer != 0;
+                }
     }
     *options = effective;
+    if (override_count)
+        *override_count = count;
     return true;
 }
 void game_options_effective(const char *root, const char *path, GameOptions *options)
 {
-    effective_options(root, path, options, false);
+    effective_options(root, path, options, false, NULL);
 }
 bool game_options_resolve(const char *root, const char *path, GameOptions *options)
 {
-    return effective_options(root, path, options, true);
+    return effective_options(root, path, options, true, NULL);
+}
+bool game_options_summary(const char *root, const char *path, GameOptions *options,
+                          unsigned *override_count)
+{
+    return effective_options(root, path, options, true, override_count);
 }
 unsigned game_option_hotkey(int choice)
 {
