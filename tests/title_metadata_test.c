@@ -34,6 +34,8 @@ int main(int argc, char **argv)
     const unsigned char french[] = {'J', 0, 'e', 0, 'u', 0, 0, 0};
     memcpy(data + 0x200 + 0x340, english, sizeof english);
     memcpy(data + 0x200 + 0x440, french, sizeof french);
+    memset(data + 0x200 + 0x540, 0, 256);
+    data[0x200 + 0x540] = ' '; /* Blank localized banners should fall back. */
     FILE *f = fopen(path, "wb");
     assert(f && fwrite(data, 1, sizeof data, f) == sizeof data && !fclose(f));
     measure = true;

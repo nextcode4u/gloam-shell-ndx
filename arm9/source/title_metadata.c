@@ -10,18 +10,11 @@
 #include <string.h>
 #include <sys/stat.h>
 
-bool title_metadata_read(const char *path, int language, char title[128])
+static bool read_banner(FILE *file, long bytes, const unsigned char header[0x6C], int language,
+                        char title[128])
 {
-    title[0] = 0;
-    FILE *file = fopen(path, "rb");
-    if (!file)
-        return false;
-    unsigned char header[0x6C], version[2], text[256];
-    struct stat metadata;
-    bool valid = !fstat(fileno(file), &metadata) && S_ISREG(metadata.st_mode) &&
-                 metadata.st_size >= 0 && metadata.st_size <= LONG_MAX &&
-                 fread(header, 1, sizeof header, file) == sizeof header;
-    long bytes = valid ? (long)metadata.st_size : -1;
+    unsigned char version[2], text[256];
+    bool valid = bytes >= 0;
     uint32_t offset = valid ? header[0x68] | (uint32_t)header[0x69] << 8 |
                                   (uint32_t)header[0x6A] << 16 | (uint32_t)header[0x6B] << 24
                             : 0;
@@ -36,7 +29,7 @@ bool title_metadata_read(const char *path, int language, char title[128])
     int choices[] = {language, 1, 0};
     for (unsigned i = 0; valid && i < sizeof choices / sizeof choices[0]; i++) {
         int choice = choices[i];
-        if (choice < 0 || choice >= languages)
+        if (choice < 0 || choice >= languages || (i && choice == choices[0]))
             continue;
         uint64_t position = (uint64_t)offset + 0x240 + (unsigned)choice * 256;
         if (position > (uint32_t)bytes || (uint32_t)bytes - position < sizeof text)
@@ -45,11 +38,42 @@ bool title_metadata_read(const char *path, int language, char title[128])
             fread(text, 1, sizeof text, file) != sizeof text)
             break;
         text_from_utf16le(title, 128, text, 128);
-        if (*title)
+        size_t length = strlen(title);
+        while (length && title[length - 1] == ' ')
+            title[--length] = 0;
+        if (length)
             break;
     }
-    fclose(file);
-    return *title != 0;
+    return *title != 0 && !ferror(file);
+}
+
+static bool read_title(const char *path, int language, char title[128], unsigned char *details)
+{
+    title[0] = 0;
+    FILE *file = fopen(path, "rb");
+    if (!file)
+        return false;
+    struct stat status;
+    unsigned char basic[0x6C];
+    unsigned char *header = details ? details : basic;
+    size_t length = details ? 0x160 : sizeof basic;
+    bool header_valid = !fstat(fileno(file), &status) && S_ISREG(status.st_mode) &&
+                        status.st_size >= (off_t)length && (uint64_t)status.st_size <= UINT32_MAX &&
+                        status.st_size <= LONG_MAX && fread(header, 1, length, file) == length;
+    bool banner_valid =
+        header_valid && read_banner(file, (long)status.st_size, header, language, title);
+    if (fclose(file)) {
+        header_valid = false;
+        banner_valid = false;
+    }
+    if (!banner_valid)
+        title[0] = 0;
+    return details ? header_valid : banner_valid;
+}
+
+bool title_metadata_read(const char *path, int language, char title[128])
+{
+    return read_title(path, language, title, NULL);
 }
 void title_metadata_tick(App *app)
 {
@@ -61,24 +85,19 @@ void title_metadata_tick(App *app)
         selected->kind == ITEM_FILE && icon_is_ds_title(selected->path)) {
         app->info_loaded = true;
         unsigned char header[0x160];
-        FILE *file = fopen(selected->path, "rb");
-        if (file) {
-            if (fread(header, 1, sizeof header, file) == sizeof header) {
-                app->info_header_valid = true;
-                app->info_unit = header[0x12];
-                app->info_revision = header[0x1e];
-                bool printable = true;
-                for (int i = 0; i < 4; i++)
-                    if (header[12 + i] < 33 || header[12 + i] > 126)
-                        printable = false;
-                if (printable) {
-                    memcpy(app->info_code, header + 12, 4);
-                    app->info_code[4] = 0;
-                }
+        if (read_title(selected->path, app->title_language, app->info_title, header)) {
+            app->info_header_valid = true;
+            app->info_unit = header[0x12];
+            app->info_revision = header[0x1e];
+            bool printable = true;
+            for (int i = 0; i < 4; i++)
+                if (header[12 + i] < 33 || header[12 + i] > 126)
+                    printable = false;
+            if (printable) {
+                memcpy(app->info_code, header + 12, 4);
+                app->info_code[4] = 0;
             }
-            fclose(file);
         }
-        title_metadata_read(selected->path, app->title_language, app->info_title);
         return;
     }
     if (!app->internal_titles)
