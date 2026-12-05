@@ -131,8 +131,9 @@ The bundled BlocksDS reader and its updater use:
   /_nds/dsi-frontend/plugins/apps/dslibris-blocksds.nds
   /data/dslibris/font/                  (five supplied Liberation Fonts)
   /media/books/                       (your unprotected books/documents)
-New reader settings use /data/dslibris/dslibris.xml. Existing legacy settings
-remain in use unless a managed settings file exists. No settings or books are
+JPEG and PNG illustrations work in EPUB, MOBI and supported markup formats.
+PDF remains text-only. New settings use /data/dslibris/dslibris.xml.
+Existing legacy settings remain in use unless a managed settings file exists. No settings or books are
 installed by these scripts. Missing reader profiles/fonts are installed during
 --update / -Update; edited profiles and fonts are preserved unless overwrite
 is explicitly requested. Only the reviewed reader font/profile paths are writable.

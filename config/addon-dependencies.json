@@ -581,64 +581,64 @@
     {
       "id": "dslibris",
       "repository": "https://github.com/nextcode4u/dslibris",
-      "version": "v1.6.0-blocksds-argv.2",
-      "commit": "0df16f99a5ce4da385bc2685e3b1e7c40d012d8d",
-      "release": "https://github.com/nextcode4u/dslibris/releases/tag/v1.6.0-blocksds-argv.2",
+      "version": "v1.7.0",
+      "commit": "0f35c3c79d31493f285256d9dd4a598a3c3cd2f1",
+      "release": "https://github.com/nextcode4u/dslibris/releases/tag/v1.7.0",
       "release_assets": [
         {
-          "name": "DSLibris-v1.6.0-blocksds-argv.2.zip",
-          "url": "https://github.com/nextcode4u/dslibris/releases/download/v1.6.0-blocksds-argv.2/DSLibris-v1.6.0-blocksds-argv.2.zip"
+          "name": "DSLibris-v1.7.0.zip",
+          "url": "https://github.com/nextcode4u/dslibris/releases/download/v1.7.0/DSLibris-v1.7.0.zip"
         },
         {
-          "name": "DSLibris-v1.6.0-blocksds-argv.2-source.tar.gz",
-          "url": "https://github.com/nextcode4u/dslibris/releases/download/v1.6.0-blocksds-argv.2/DSLibris-v1.6.0-blocksds-argv.2-source.tar.gz"
+          "name": "DSLibris-v1.7.0-source.tar.gz",
+          "url": "https://github.com/nextcode4u/dslibris/releases/download/v1.7.0/DSLibris-v1.7.0-source.tar.gz"
         },
         {
           "name": "dslibris-blocksds.nds",
-          "url": "https://github.com/nextcode4u/dslibris/releases/download/v1.6.0-blocksds-argv.2/dslibris-blocksds.nds"
+          "url": "https://github.com/nextcode4u/dslibris/releases/download/v1.7.0/dslibris-blocksds.nds"
         },
         {
           "name": "BUILD-INFO.json",
-          "url": "https://github.com/nextcode4u/dslibris/releases/download/v1.6.0-blocksds-argv.2/BUILD-INFO.json"
+          "url": "https://github.com/nextcode4u/dslibris/releases/download/v1.7.0/BUILD-INFO.json"
         },
         {
           "name": "SHA256SUMS",
-          "url": "https://github.com/nextcode4u/dslibris/releases/download/v1.6.0-blocksds-argv.2/SHA256SUMS"
+          "url": "https://github.com/nextcode4u/dslibris/releases/download/v1.7.0/SHA256SUMS"
         }
       ],
       "argv": "direct",
-      "argv_evidence": "https://github.com/nextcode4u/dslibris/blob/0df16f99a5ce4da385bc2685e3b1e7c40d012d8d/ARGUMENT_LAUNCH.md",
+      "argv_evidence": "https://github.com/nextcode4u/dslibris/blob/0f35c3c79d31493f285256d9dd4a598a3c3cd2f1/ARGUMENT_LAUNCH.md",
       "redistribution": "approved",
       "license": "GPL-3.0-or-later combined reader; SIL OFL-1.1 Liberation Fonts; dependency notices retained",
-      "distribution_notes": "BlocksDS argv fork by nextcode4u, based on rhaleblian/dslibris. Runtime includes five unmodified Liberation Fonts 2.1.5; matching source includes pinned parser/font/SDK sources and notices. No user books, BIOS or settings are bundled.",
+      "distribution_notes": "BlocksDS argv fork by nextcode4u, based on rhaleblian/dslibris. Runtime includes five unmodified Liberation Fonts 2.1.5; matching source includes pinned parser/font/SDK sources and notices, including stb_image for JPEG illustrations. No user books, BIOS or settings are bundled.",
       "bios": "No BIOS required. Fonts: /data/dslibris/font/. Books: /media/books/. New settings: /data/dslibris/dslibris.xml; an existing legacy root settings file remains in use unless managed settings exist.",
-      "bios_evidence": "https://github.com/nextcode4u/dslibris/blob/0df16f99a5ce4da385bc2685e3b1e7c40d012d8d/README.md",
-      "license_evidence": "https://github.com/nextcode4u/dslibris/blob/0df16f99a5ce4da385bc2685e3b1e7c40d012d8d/ports/README.md",
+      "bios_evidence": "https://github.com/nextcode4u/dslibris/blob/0f35c3c79d31493f285256d9dd4a598a3c3cd2f1/README.md",
+      "license_evidence": "https://github.com/nextcode4u/dslibris/blob/0f35c3c79d31493f285256d9dd4a598a3c3cd2f1/ports/README.md",
       "permission_confirmed": true,
-      "prerelease": true,
+      "prerelease": false,
       "package": {
         "source": {
-          "asset": "dslibris-DSLibris-v1.6.0-blocksds-argv.2-source.tar.gz",
-          "url": "https://github.com/nextcode4u/dslibris/releases/download/v1.6.0-blocksds-argv.2/DSLibris-v1.6.0-blocksds-argv.2-source.tar.gz",
-          "sha256": "442ff7d938471225afdeb61b4e4dd7f5a1c447da5857a49d3e4267c8f45aea8d"
+          "asset": "dslibris-DSLibris-v1.7.0-source.tar.gz",
+          "url": "https://github.com/nextcode4u/dslibris/releases/download/v1.7.0/DSLibris-v1.7.0-source.tar.gz",
+          "sha256": "5cab326e3b8a81aea2161d6db37a4e265cd700e443f9705d070aea6e1bf6d521"
         },
         "files": [
           {
             "download": {
-              "asset": "dslibris-DSLibris-v1.6.0-blocksds-argv.2.zip",
-              "url": "https://github.com/nextcode4u/dslibris/releases/download/v1.6.0-blocksds-argv.2/DSLibris-v1.6.0-blocksds-argv.2.zip",
-              "sha256": "0ec4fe183b639fe15ec2214fe1fedb9bcfe04c1e75661200920d52888a438b54"
+              "asset": "dslibris-DSLibris-v1.7.0.zip",
+              "url": "https://github.com/nextcode4u/dslibris/releases/download/v1.7.0/DSLibris-v1.7.0.zip",
+              "sha256": "8cd7095b6e8a58c2b14ec204b4756499bd5ded83dcd0a5ee1a10b0025b72019d"
             },
             "format": "zip",
             "member": "dslibris-blocksds.nds",
             "destination": "_nds/dsi-frontend/plugins/apps/dslibris-blocksds.nds",
-            "sha256": "b661074fef79ed2d21d47d40a36698b0e8f1701c2bebb9101c3722db64121d0e"
+            "sha256": "9fe97e1c2c6f6b1abbd444ffb49d59bf1f151d0062c2f6f5aacd4cb8606d3e0b"
           },
           {
             "download": {
-              "asset": "dslibris-DSLibris-v1.6.0-blocksds-argv.2.zip",
-              "url": "https://github.com/nextcode4u/dslibris/releases/download/v1.6.0-blocksds-argv.2/DSLibris-v1.6.0-blocksds-argv.2.zip",
-              "sha256": "0ec4fe183b639fe15ec2214fe1fedb9bcfe04c1e75661200920d52888a438b54"
+              "asset": "dslibris-DSLibris-v1.7.0.zip",
+              "url": "https://github.com/nextcode4u/dslibris/releases/download/v1.7.0/DSLibris-v1.7.0.zip",
+              "sha256": "8cd7095b6e8a58c2b14ec204b4756499bd5ded83dcd0a5ee1a10b0025b72019d"
             },
             "format": "zip",
             "member": "data/dslibris/font/LiberationSans-Regular.ttf",
@@ -647,9 +647,9 @@
           },
           {
             "download": {
-              "asset": "dslibris-DSLibris-v1.6.0-blocksds-argv.2.zip",
-              "url": "https://github.com/nextcode4u/dslibris/releases/download/v1.6.0-blocksds-argv.2/DSLibris-v1.6.0-blocksds-argv.2.zip",
-              "sha256": "0ec4fe183b639fe15ec2214fe1fedb9bcfe04c1e75661200920d52888a438b54"
+              "asset": "dslibris-DSLibris-v1.7.0.zip",
+              "url": "https://github.com/nextcode4u/dslibris/releases/download/v1.7.0/DSLibris-v1.7.0.zip",
+              "sha256": "8cd7095b6e8a58c2b14ec204b4756499bd5ded83dcd0a5ee1a10b0025b72019d"
             },
             "format": "zip",
             "member": "data/dslibris/font/LiberationSerif-Bold.ttf",
@@ -658,9 +658,9 @@
           },
           {
             "download": {
-              "asset": "dslibris-DSLibris-v1.6.0-blocksds-argv.2.zip",
-              "url": "https://github.com/nextcode4u/dslibris/releases/download/v1.6.0-blocksds-argv.2/DSLibris-v1.6.0-blocksds-argv.2.zip",
-              "sha256": "0ec4fe183b639fe15ec2214fe1fedb9bcfe04c1e75661200920d52888a438b54"
+              "asset": "dslibris-DSLibris-v1.7.0.zip",
+              "url": "https://github.com/nextcode4u/dslibris/releases/download/v1.7.0/DSLibris-v1.7.0.zip",
+              "sha256": "8cd7095b6e8a58c2b14ec204b4756499bd5ded83dcd0a5ee1a10b0025b72019d"
             },
             "format": "zip",
             "member": "data/dslibris/font/LiberationSerif-BoldItalic.ttf",
@@ -669,9 +669,9 @@
           },
           {
             "download": {
-              "asset": "dslibris-DSLibris-v1.6.0-blocksds-argv.2.zip",
-              "url": "https://github.com/nextcode4u/dslibris/releases/download/v1.6.0-blocksds-argv.2/DSLibris-v1.6.0-blocksds-argv.2.zip",
-              "sha256": "0ec4fe183b639fe15ec2214fe1fedb9bcfe04c1e75661200920d52888a438b54"
+              "asset": "dslibris-DSLibris-v1.7.0.zip",
+              "url": "https://github.com/nextcode4u/dslibris/releases/download/v1.7.0/DSLibris-v1.7.0.zip",
+              "sha256": "8cd7095b6e8a58c2b14ec204b4756499bd5ded83dcd0a5ee1a10b0025b72019d"
             },
             "format": "zip",
             "member": "data/dslibris/font/LiberationSerif-Italic.ttf",
@@ -680,9 +680,9 @@
           },
           {
             "download": {
-              "asset": "dslibris-DSLibris-v1.6.0-blocksds-argv.2.zip",
-              "url": "https://github.com/nextcode4u/dslibris/releases/download/v1.6.0-blocksds-argv.2/DSLibris-v1.6.0-blocksds-argv.2.zip",
-              "sha256": "0ec4fe183b639fe15ec2214fe1fedb9bcfe04c1e75661200920d52888a438b54"
+              "asset": "dslibris-DSLibris-v1.7.0.zip",
+              "url": "https://github.com/nextcode4u/dslibris/releases/download/v1.7.0/DSLibris-v1.7.0.zip",
+              "sha256": "8cd7095b6e8a58c2b14ec204b4756499bd5ded83dcd0a5ee1a10b0025b72019d"
             },
             "format": "zip",
             "member": "data/dslibris/font/LiberationSerif-Regular.ttf",
@@ -772,6 +772,10 @@
             "destination": "picolibc-COPYING"
           },
           {
+            "member": "DSLibris/release-notices/stb_image.txt",
+            "destination": "stb_image.txt"
+          },
+          {
             "member": "DSLibris/release-notices/zlib-LICENSE",
             "destination": "zlib-LICENSE"
           },
@@ -801,7 +805,7 @@
           }
         ]
       },
-      "content_guidance": "media/books/: .epub, .kepub, .fb2, .fb2.zip, .fbz, .pdb, .prc, .mobi, .azw, .azw3, .opf, .oeb, .oebzip, .pml, .pmlz, .tcr, .txt, .text, .md, .markdown, .pdf, .html, .htm, .xhtml, .rtf, .docx, .odt, .htmlz, .txtz; PDF text reflow, unencrypted books only.",
+      "content_guidance": "media/books/: .epub, .kepub, .fb2, .fb2.zip, .fbz, .pdb, .prc, .mobi, .azw, .azw3, .opf, .oeb, .oebzip, .pml, .pmlz, .tcr, .txt, .text, .md, .markdown, .pdf, .html, .htm, .xhtml, .rtf, .docx, .odt, .htmlz, .txtz; JPEG/PNG illustrations in EPUB, MOBI and supported markup formats. PDF text reflow. Unencrypted books only.",
       "bios_mode": "none"
     },
     {
