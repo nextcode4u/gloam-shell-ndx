@@ -29,5 +29,5 @@ bool image_read_exact(FILE *file, void *destination, size_t bytes)
         bytes -= chunk;
         image_decode_checkpoint();
     }
-    return !image_job_cancelled();
+    return !ferror(file) && !image_job_cancelled();
 }
