@@ -45,7 +45,8 @@ void themes_motion_tick(const App *app)
         unsigned char *frames = valid ? malloc(size) : NULL;
         valid =
             frames && fread(frames, 1, size, file) == size && fgetc(file) == EOF && !ferror(file);
-        fclose(file);
+        if (fclose(file))
+            valid = false;
         if (valid) {
             motion.frames = frames;
             motion.count = header[8];
