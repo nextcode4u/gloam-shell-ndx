@@ -50,8 +50,9 @@ void theme_assets_begin(const ThemePackage *package)
     size_t bytes = valid ? total_bytes - sizeof header : 0;
     unsigned char *packed = valid ? malloc((size_t)bytes) : NULL;
     prepared.data = valid ? malloc(raw_size) : NULL;
-    valid = packed && prepared.data && fread(packed, 1, (size_t)bytes, file) == (size_t)bytes;
-    fclose(file);
+    valid = packed && prepared.data && image_read_exact(file, packed, bytes);
+    if (fclose(file))
+        valid = false;
     if (valid)
         valid = image_decode_zlib(prepared.data, raw_size, packed, (size_t)bytes);
     free(packed);
