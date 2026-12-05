@@ -335,6 +335,14 @@ int main(int argc, char **argv)
     put(current, "original\n");
     put(backup, "older\n");
 
+    assert(!remove(backup) && !mkdir(backup, 0777));
+    assert(!app_save(&app) && strstr(app.preferences_error, "remove old state.bak"));
+    struct stat directory;
+    assert(!stat(backup, &directory) && S_ISDIR(directory.st_mode));
+    expect(current, "original\n");
+    assert(!rmdir(backup));
+    put(backup, "older\n");
+
     deny_open = true;
     assert(!app_save(&app) && strstr(app.preferences_error, "open state.tmp"));
     expect(current, "original\n");

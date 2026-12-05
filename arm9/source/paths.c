@@ -125,7 +125,14 @@ FileCommitResult path_commit_file(const char *temporary, const char *current, co
             errno = EINVAL;
             return FILE_COMMIT_INSPECT;
         }
-        if (remove(backup) && errno != ENOENT)
+        if (!stat(backup, &status)) {
+            if (!S_ISREG(status.st_mode)) {
+                errno = EINVAL;
+                return FILE_COMMIT_REMOVE_BACKUP;
+            }
+            if (remove(backup) && errno != ENOENT)
+                return FILE_COMMIT_REMOVE_BACKUP;
+        } else if (errno != ENOENT)
             return FILE_COMMIT_REMOVE_BACKUP;
         if (rename(current, backup))
             return FILE_COMMIT_BACKUP;
