@@ -144,7 +144,8 @@ bool font_pack_load(FontPack *font, const char *path)
             valid = false;
     }
     valid = valid && fgetc(file) == EOF && !ferror(file);
-    fclose(file);
+    if (fclose(file))
+        valid = false;
     if (valid)
         *font = *candidate;
     free(candidate);
