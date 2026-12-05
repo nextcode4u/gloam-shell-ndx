@@ -66,9 +66,10 @@ int grid_touch_index(const App *app, int x, int y)
 
 static uint32_t entry_initial(const App *app, int index)
 {
-    char name[256];
-    browser_display_name(app, &app->entries[index], name);
-    const char *cursor = name;
+    const Entry *entry = &app->entries[index];
+    /* Extension display never changes the first character. */
+    const char *cursor =
+        app->internal_titles && *entry->internal_title ? entry->internal_title : entry->name;
     uint32_t letter = text_next(&cursor);
     if (letter >= 'a' && letter <= 'z')
         letter -= 32;
