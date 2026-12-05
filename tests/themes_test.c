@@ -9,9 +9,34 @@
 #include "settings.h"
 #include "themes.h"
 #include <assert.h>
+#include <errno.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
+
+static const char *deny_close_path;
+static FILE *deny_close_stream;
+FILE *__real_fopen(const char *path, const char *mode);
+int __real_fclose(FILE *file);
+FILE *__wrap_fopen(const char *path, const char *mode)
+{
+    FILE *opened = __real_fopen(path, mode);
+    if (opened && deny_close_path && !strcmp(path, deny_close_path))
+        deny_close_stream = opened;
+    return opened;
+}
+int __wrap_fclose(FILE *file)
+{
+    bool fail = file == deny_close_stream;
+    if (fail)
+        deny_close_stream = NULL;
+    int result = __real_fclose(file);
+    if (fail) {
+        errno = EIO;
+        return EOF;
+    }
+    return result;
+}
 
 static App app, restored, recovery;
 static uint16_t top[256 * 192], bottom[256 * 192];
@@ -287,6 +312,10 @@ int main(int argc, char **argv)
     FontPack valid, untouched;
     assert(font_pack_load(&valid, path));
     untouched = valid;
+    deny_close_path = path;
+    assert(!font_pack_load(&valid, path));
+    assert(!memcmp(&valid, &untouched, sizeof valid));
+    deny_close_path = NULL;
     FILE *file = fopen(path, "r+b");
     assert(file && !fseek(file, 16, SEEK_SET));
     assert(fputc(255, file) == 255 && fputc(255, file) == 255 && !fclose(file));
@@ -457,6 +486,13 @@ int main(int argc, char **argv)
         assert(!app.themes.ready);
         themes_cancel(&app);
     }
+    write_text(root, "_nds/dsi-frontend/themes/zzzbad/theme.ini",
+               "[theme]\nversion=1\nversion=2\n");
+    themes_open(&app);
+    themes_move(&app, app.themes.count - 1 - app.themes.selected);
+    themes_preview(&app);
+    assert(!app.themes.ready);
+    themes_cancel(&app);
     /* More than a screenful or the installed limit must remain selectable,
      * sorted and bounded; retain the first installed-limit IDs deterministically. */
     for (int i = THEME_CAP + 4; i >= 0; i--) {
@@ -486,6 +522,22 @@ int main(int argc, char **argv)
     themes_move(&app, 1);
     assert(app.themes.selected == 0);
     themes_cancel(&app);
+
+    /* A lexically late active theme stays listed when the picker is full. */
+    path_copy(app.theme_id, "cap-100", sizeof app.theme_id);
+    themes_init(&app);
+    assert(!strcmp(app.themes.active.id, "cap-100"));
+    themes_open(&app);
+    assert(app.themes.count == THEME_CAP && app.themes.selected == THEME_CAP - 1);
+    assert(!strcmp(app.themes.ids[app.themes.selected], "cap-100"));
+    assert(app.themes.ready && app.themes.reuse_active);
+    themes_move(&app, -app.themes.count * 3);
+    assert(app.themes.selected == THEME_CAP - 1 && app.themes.ready);
+    themes_move(&app, -app.themes.count * 3 - 1);
+    assert(app.themes.selected == THEME_CAP - 2 && !app.themes.ready);
+    themes_cancel(&app);
+    path_copy(app.theme_id, last_theme, sizeof app.theme_id);
+    themes_init(&app);
     /* Preview status stays on its own surface, clear of all seven touch rows
      * and the footer, including glyphs that reach the bottom of a 12px face. */
     themes_open(&app);

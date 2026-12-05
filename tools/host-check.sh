@@ -146,7 +146,7 @@ cp "forwarder/icon.png" "$fixture/picker/Custom.png"
 ASAN_OPTIONS=detect_leaks=1 build/host/picker-test "$fixture/picker"
 
 cc "${common_flags[@]}" -O1 -g -fsanitize=address,undefined \
-    "${model_objects[@]}" "${ui_objects[@]}" tests/themes_test.c -o build/host/themes-test
+    "${model_objects[@]}" "${ui_objects[@]}" tests/themes_test.c -Wl,--wrap=fopen,--wrap=fclose -o build/host/themes-test
 mkdir -p "$fixture/themes/_nds/dsi-frontend/themes/zzzbad"
 cp -r sdroot/_nds/dsi-frontend/themes/copper sdroot/_nds/dsi-frontend/themes/slate "$fixture/themes/_nds/dsi-frontend/themes/"
 printf '[theme]\nversion=1\n[colors]\ntext=#0c1018\n' > "$fixture/themes/_nds/dsi-frontend/themes/zzzbad/theme.ini"
