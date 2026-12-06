@@ -113,6 +113,20 @@ int main(int argc, char **argv)
     app_panel_move(&app, 1);
     app_back(&app);
     assert(app.panel == PANEL_NONE && app.locations[1].selected == selected);
+    /* Inspect is transient and its explanation is not a list row. */
+    app.detail_tab = 0;
+    app_panel(&app, PANEL_ACTIONS);
+    app.panel_selection = 2;
+    app_panel_activate(&app);
+    assert(app.panel == PANEL_INFO && app.detail_tab == 0);
+    app_panel_adjust(&app, 1);
+    assert(app.panel_selection == 1 && app.inspection);
+    app_panel_move(&app, -1);
+    assert(app.panel_selection == 1 && app.inspection);
+    app_back(&app);
+    assert(app.panel == PANEL_ACTIONS && app.panel_selection == 2 && app.detail_tab == 0);
+    app_panel_close(&app);
+
     app_toggle_favorite(&app);
     assert(app_is_favorite(&app, app_selected(&app)->path));
     app.accent_index = 2;

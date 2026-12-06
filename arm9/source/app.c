@@ -681,10 +681,10 @@ void app_toggle_favorite(App *app)
 
 void app_panel_move(App *app, int delta)
 {
-    int count = app->panel == PANEL_QUICK     ? QUICK_CONTROL_COUNT
-                : app->panel == PANEL_ACTIONS ? ACTION_COUNT
-                                              : 1;
-    app->panel_selection = (app->panel_selection + delta + count) % count;
+    if (app->panel != PANEL_QUICK && app->panel != PANEL_ACTIONS)
+        return; /* Inspector pages belong to left/right, not list navigation. */
+    int count = app->panel == PANEL_QUICK ? QUICK_CONTROL_COUNT : ACTION_COUNT;
+    app->panel_selection = (app->panel_selection + delta % count + count) % count;
     app->selection_idle_frames = 0;
     if (app->panel_selection < app->panel_scroll)
         app->panel_scroll = app->panel_selection;
@@ -828,7 +828,6 @@ void app_panel_activate(App *app)
             app->panel = PANEL_NONE;
             break;
         case 2:
-            app->detail_tab = 1;
             app_panel(app, PANEL_INFO);
             break;
         case 14:
