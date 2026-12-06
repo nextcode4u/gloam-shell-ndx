@@ -10,7 +10,7 @@ Licenses apply per component, not simply according to Gloam's root LICENSE.
 | --- | --- | --- |
 | Native homebrew loader | [coderkei/nds-bootloader, 52fb19fc](https://github.com/coderkei/nds-bootloader/tree/52fb19fc961a23643d7fe0601ff3d475aa21e121), with RocketRobz's handoff reset backports from [Deletecat/nds-bootloader](https://github.com/Deletecat/nds-bootloader) | GPLv3 project; inherited GPL-2.0-or-later files retained. Required source/notices and backport credits are in [third_party/nds-bootloader/UPSTREAM.md](third_party/nds-bootloader/UPSTREAM.md). |
 | Return bootstub | [devkitPro/nds-hb-menu, 3c1f64c1](https://github.com/devkitPro/nds-hb-menu/tree/3c1f64c12da157fdd14a2d594db139f50e283261) | Dave Murphy; GPL-2.0-or-later, compatible with distribution under GPLv3. Source/COPYING retained with loader. |
-| Slot-1 helper | [Lorenzooone/Simple-DS-Slot-1-Launcher, c372cf06](https://github.com/Lorenzooone/Simple-DS-Slot-1-Launcher/tree/c372cf061dad8f52ef13f1bce9beaa24c8c40253) | GPL-3.0-or-later; separate official executable bundled by the SD release builder. See third_party/slot1launcher. |
+| Slot-1 helper | [Lorenzooone/Simple-DS-Slot-1-Launcher, 19df7b42](https://github.com/Lorenzooone/Simple-DS-Slot-1-Launcher/tree/19df7b426027ffa0ea67953f6769e84c2d317d50) | GPL-3.0-or-later; separate official executable bundled by the SD release builder. See third_party/slot1launcher. |
 | nds-bootstrap | [DS-Homebrew/nds-bootstrap, b9044ff2](https://github.com/DS-Homebrew/nds-bootstrap/tree/b9044ff2e66d5a522f9678c185f421a603f97d7a) | GPLv3 project with GPL-3.0-or-later main-source notices and inherited licenses; official release bundled by the SD release builder. See third_party/nds-bootstrap. |
 | BlocksDS / libnds / SD driver | [BlocksDS SDK](https://codeberg.org/blocksds/sdk), [libnds e478cc66](https://github.com/blocksds/libnds/tree/e478cc660a8c7254fbffc54bda3ce0b93ab14c15) | Zlib-style notices plus the linked FatFs terms; local driver changes marked. SDK build is 1.25.0. |
 | CRT / C and compiler runtimes | Sources/pins in third_party/blocksds/UPSTREAM.md | CRT Zlib/MPL-2.0; picolibc per-file BSD/permissive collection; GCC runtime GPLv3 with Runtime Library Exception. Full notices retained. |
@@ -165,8 +165,8 @@ prepared pixels against the synchronous decoder.
 ## Slot-1 helper
 
 The SD release builder fetches the unmodified official Simple DS Slot-1 Launcher
-1.4.1.6 binary from [Lorenzooone's release](https://github.com/Lorenzooone/Simple-DS-Slot-1-Launcher/releases/tag/1.4.1.6),
-source commit `c372cf061dad8f52ef13f1bce9beaa24c8c40253`.
+1.5.0.1 binary from [Lorenzooone's release](https://github.com/Lorenzooone/Simple-DS-Slot-1-Launcher/releases/tag/1.5.0.1),
+source commit `19df7b426027ffa0ea67953f6769e84c2d317d50`.
 Copyright (C) 2024 Lorenzooone; GPL-3.0-or-later. Upstream credits TWiLight Menu++,
 Apache Thunder's NTR Launcher and Michael “Chishm” Chisholm's NitroHax.
 

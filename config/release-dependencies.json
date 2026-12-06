@@ -31,17 +31,17 @@
     {
       "id": "slot1launcher",
       "repository": "https://github.com/Lorenzooone/Simple-DS-Slot-1-Launcher.git",
-      "tag": "1.4.1.6",
-      "commit": "c372cf061dad8f52ef13f1bce9beaa24c8c40253",
-      "release": "https://github.com/Lorenzooone/Simple-DS-Slot-1-Launcher/releases/tag/1.4.1.6",
+      "tag": "1.5.0.1",
+      "commit": "19df7b426027ffa0ea67953f6769e84c2d317d50",
+      "release": "https://github.com/Lorenzooone/Simple-DS-Slot-1-Launcher/releases/tag/1.5.0.1",
       "asset": "slot1launch.zip",
-      "url": "https://github.com/Lorenzooone/Simple-DS-Slot-1-Launcher/releases/download/1.4.1.6/slot1launch.zip",
-      "sha256": "250be911b729102abfd5d34ef59e561c1a94bb459b1005a5711286c9a96f71d6",
+      "url": "https://github.com/Lorenzooone/Simple-DS-Slot-1-Launcher/releases/download/1.5.0.1/slot1launch.zip",
+      "sha256": "1568baceafe6083e5b8ea117623fe0079281571ebb13c28a555d44870be6aaac",
       "files": [
         {
           "member": "slot1launch.nds",
           "destination": "_nds/dsi-frontend/loaders/slot1launch.nds",
-          "sha256": "c40e2c1a3373c48724b3ab2520f87ce3cb0ee779a5b033136e5eab7ccf867812"
+          "sha256": "f9a8016145445afdafe87fba61e6d232a5f307e24ce1319fddd3aa63fca7e8e1"
         }
       ]
     }

@@ -2,7 +2,7 @@ Simple DS Slot-1 Launcher
 Copyright (C) 2024 Lorenzooone
 
 Upstream source: https://github.com/Lorenzooone/Simple-DS-Slot-1-Launcher
-Source revision: c372cf061dad8f52ef13f1bce9beaa24c8c40253
+Source revision: 19df7b426027ffa0ea67953f6769e84c2d317d50
 
 Licensed under GNU GPL version 3 or, at your option, any later version,
 as stated in the upstream source headers. The complete GPL version 3 text follows.
@@ -12,7 +12,7 @@ NTR Launcher by Apache Thunder and NitroHax by Michael "Chishm" Chisholm.
 Original copyright/license notices remain in the upstream source.
 
 Our frontend launches this separate helper; we do not claim authorship of it.
-The release builder includes the official 1.4.1.6 binary without code changes.
+The release builder includes the official 1.5.0.1 binary without code changes.
 Matching upstream source is in dependencies-source.zip beside the SD download.
 The source is available at the repository and revision above. Keep the matching
 source and notices with any helper redistribution.
