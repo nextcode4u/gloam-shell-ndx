@@ -432,6 +432,19 @@ int main(int argc, char **argv)
     assert(app.settings.selected == 9 && app.settings.scroll == 3);
     settings_section(&app, 1);
     assert(app.settings.selected == 2 && !app.settings.scroll);
+
+    app.preferences_dirty = false;
+    app.audio.music_volume = 100;
+    for (int row = 0; row < settings_option_count(&app, 2); row++)
+        if (!strcmp(settings_option(&app, 2, row)->label, "Music volume")) {
+            option(2, row);
+            break;
+        }
+    assert(!strcmp(settings_option(&app, 2, app.settings.selected)->label, "Music volume"));
+    settings_adjust(&app, 1);
+    assert(app.audio.music_volume == 100 && !app.preferences_dirty);
+    settings_adjust(&app, -1);
+    assert(app.audio.music_volume == 95 && app.preferences_dirty);
     puts("PASS: Simple/Advanced settings, config-only lock, migration, recovery persistence; full "
          "settings, sorting/selection, filters, display names, clock, startup and "
          "persistence");

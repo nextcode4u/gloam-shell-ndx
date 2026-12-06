@@ -767,11 +767,14 @@ void settings_adjust(App *app, int direction)
     case OPT_EFFECTS_VOLUME: {
         int *value =
             option->id == OPT_MUSIC_VOLUME ? &app->audio.music_volume : &app->audio.effects_volume;
-        *value += direction < 0 ? -5 : 5;
-        if (*value < 0)
-            *value = 0;
-        if (*value > 100)
-            *value = 100;
+        int next = *value + (direction < 0 ? -5 : 5);
+        if (next < 0)
+            next = 0;
+        if (next > 100)
+            next = 100;
+        if (next == *value)
+            return;
+        *value = next;
         break;
     }
     case OPT_EFFECTS:
