@@ -825,7 +825,8 @@ void app_panel_activate(App *app)
             break;
         case 1:
             app_toggle_favorite(app);
-            app->panel = PANEL_NONE;
+            if (app->panel == PANEL_ACTIONS)
+                app_panel_close(app);
             break;
         case 2:
             app_panel(app, PANEL_INFO);

@@ -127,6 +127,16 @@ int main(int argc, char **argv)
     assert(app.panel == PANEL_ACTIONS && app.panel_selection == 2 && app.detail_tab == 0);
     app_panel_close(&app);
 
+    /* The limit message must remain visible and return to the same action. */
+    app.favorite_count = FAVORITE_CAP;
+    app_panel(&app, PANEL_ACTIONS);
+    app.panel_selection = 1;
+    app_panel_activate(&app);
+    assert(app.panel == PANEL_MESSAGE && strstr(app.message, "limit"));
+    app_back(&app);
+    assert(app.panel == PANEL_ACTIONS && app.panel_selection == 1);
+    app_panel_close(&app);
+    app.favorite_count = 0;
     app_toggle_favorite(&app);
     assert(app_is_favorite(&app, app_selected(&app)->path));
     app.accent_index = 2;
