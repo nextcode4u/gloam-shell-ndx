@@ -230,11 +230,13 @@ typedef enum {
     BROWSER_STYLE_COUNT
 } BrowserStyle;
 typedef enum { SORT_NAME_ASC, SORT_NAME_DESC, SORT_TYPE, SORT_MODIFIED, SORT_COUNT } SortMode;
+#define SETTINGS_PAGE_CAP 7
 typedef struct {
     bool open, reset_confirm;
     bool retail_backend_present, homebrew_backend_present, slot1_helper_ready;
     unsigned text_started_frame;
     int section, selected, scroll, preset_slot;
+    int page_selection[SETTINGS_PAGE_CAP], page_scroll[SETTINGS_PAGE_CAP];
     char status[96];
     char locales[UI_LOCALE_CAP][32];
     unsigned locale_count;

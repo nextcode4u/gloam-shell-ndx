@@ -665,13 +665,20 @@ void settings_move(App *app, int direction)
 }
 void settings_section(App *app, int direction)
 {
-    app->settings.text_started_frame = app->frame_count;
-    app->settings.reset_confirm = false;
-    app->settings.section = (app->settings.section + direction + settings_section_count(app)) %
-                            settings_section_count(app);
-    app->settings.selected = app->settings.scroll = 0;
-    app->settings.status[0] = 0;
-    if (app->settings.section == 6)
+    SettingsState *state = &app->settings;
+    int count = settings_section_count(app);
+    int section = (state->section + direction % count + count) % count;
+    if (section == state->section)
+        return;
+    state->page_selection[state->section] = state->selected;
+    state->page_scroll[state->section] = state->scroll;
+    state->section = section;
+    state->selected = state->page_selection[section];
+    state->scroll = state->page_scroll[section];
+    state->text_started_frame = app->frame_count;
+    state->reset_confirm = false;
+    state->status[0] = 0;
+    if (section == 6)
         refresh_routes(app);
 }
 void settings_adjust(App *app, int direction)
@@ -701,6 +708,8 @@ void settings_adjust(App *app, int direction)
             return;
         app->advanced_settings = !app->advanced_settings;
         app->settings.section = app->settings.selected = app->settings.scroll = 0;
+        memset(app->settings.page_selection, 0, sizeof app->settings.page_selection);
+        memset(app->settings.page_scroll, 0, sizeof app->settings.page_scroll);
         break;
     case OPT_AUTO_LAUNCH: {
         static const int delays[] = {0, 3, 5, 10};

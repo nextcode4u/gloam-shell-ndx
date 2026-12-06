@@ -421,6 +421,17 @@ int main(int argc, char **argv)
            !fclose(save));
     assert(!strcmp(contents, "Earned progress"));
     check_settings_levels(root);
+    app.advanced_settings = true;
+    settings_open(&app);
+    settings_move(&app, 9);
+    assert(app.settings.selected == 9 && app.settings.scroll == 3);
+    settings_section(&app, 1);
+    assert(app.settings.section == 1 && !app.settings.selected);
+    settings_move(&app, 2);
+    settings_section(&app, -1);
+    assert(app.settings.selected == 9 && app.settings.scroll == 3);
+    settings_section(&app, 1);
+    assert(app.settings.selected == 2 && !app.settings.scroll);
     puts("PASS: Simple/Advanced settings, config-only lock, migration, recovery persistence; full "
          "settings, sorting/selection, filters, display names, clock, startup and "
          "persistence");
