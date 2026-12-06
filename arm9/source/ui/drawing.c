@@ -237,20 +237,26 @@ void draw_heading(const ThemePackage *package, uint16_t *pixels, int x, int y, c
     draw_heading_scrolling(package, pixels, x, y, value, color, width, 0, false);
 }
 
-void draw_text_wrapped(uint16_t *pixels, int x, int y, const char *value, uint16_t color,
-                       int line_width, int max_lines)
+static int paragraph_step(void)
 {
-    if (line_width > 120)
-        line_width = 120;
-    int width = line_width * FONT_WIDTH;
-    if (width > 256 - x - 10)
-        width = 256 - x - 10;
+    int height = (int)font_height(font_current());
+    return height > FONT_HEIGHT ? height : FONT_HEIGHT;
+}
+
+void draw_text_block(uint16_t *pixels, int x, int y, const char *value, uint16_t color, int width,
+                     int bottom)
+{
+    if (width > 256 - x)
+        width = 256 - x;
+    if (bottom > draw_clip_bottom)
+        bottom = draw_clip_bottom;
     if (width <= 0 || !value)
         return;
     const FontPack *font = font_current();
+    int height = (int)font_height(font), step = paragraph_step();
     const char *cursor = value;
     int left = x < 0 ? 0 : x, right = x + width;
-    for (int row = 0; row < max_lines && *cursor; row++) {
+    for (; *cursor && y + height <= bottom; y += step) {
         const char *end = cursor, *word_break = NULL;
         unsigned used = 0;
         while (*end && *end != '\n') {
@@ -267,15 +273,36 @@ void draw_text_wrapped(uint16_t *pixels, int x, int y, const char *value, uint16
             end = word_break;
         if (end == cursor && *end != '\n')
             text_next(&end); /* Even a narrower-than-one-glyph column must advance. */
+        const char *next_line = end;
+        if (*next_line == '\n')
+            next_line++;
+        while (*next_line == ' ')
+            next_line++;
+        bool truncated = y + step + height > bottom && *next_line;
+        int dots = (int)font_advance(font, '.') * 2;
+        int limit = truncated && dots <= width ? right - dots : right;
         int pen = x;
         while (cursor < end) {
             unsigned character = text_next(&cursor);
-            glyph(pixels, font, pen, y + row * FONT_HEIGHT, character, color, left, right);
-            pen += font_advance(font, character);
+            int advance = (int)font_advance(font, character);
+            if (pen + advance > limit)
+                break;
+            glyph(pixels, font, pen, y, character, color, left, right);
+            pen += advance;
         }
-        if (*cursor == '\n')
-            cursor++;
-        while (*cursor == ' ')
-            cursor++;
+        if (truncated && dots <= width) {
+            glyph(pixels, font, pen, y, '.', color, left, right);
+            glyph(pixels, font, pen + dots / 2, y, '.', color, left, right);
+        }
+        cursor = next_line;
     }
+}
+
+void draw_text_wrapped(uint16_t *pixels, int x, int y, const char *value, uint16_t color,
+                       int line_width, int max_lines)
+{
+    int width = line_width > 120 ? 120 * FONT_WIDTH : line_width * FONT_WIDTH;
+    if (width > 246 - x)
+        width = 246 - x;
+    draw_text_block(pixels, x, y, value, color, width, y + max_lines * paragraph_step());
 }

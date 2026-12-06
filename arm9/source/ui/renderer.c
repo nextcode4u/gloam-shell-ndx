@@ -309,11 +309,12 @@ static void draw_context_tabs_at(const App *app, uint16_t *pixels, Palette color
         uint16_t color = draw_tab_highlight(theme, pixels, colors, 30, y, 196, 18);
         draw_text(pixels, 10, y + 3, "<", colors.accent, 1);
         draw_text(pixels, 239, y + 3, ">", colors.accent, 1);
-        draw_text_scrolling(pixels, 38, y + 3, tabs_label(app, focus), color, 135, elapsed,
-                            !app->reduced_motion);
         char position[16];
         snprintf(position, sizeof position, "%d/%d", focus + 1, app->tab_count);
-        draw_text(pixels, 177, y + 3, position, color, 6);
+        int position_x = 218 - (int)draw_text_width(position);
+        draw_text_scrolling(pixels, 38, y + 3, tabs_label(app, focus), color, position_x - 43,
+                            elapsed, !app->reduced_motion);
+        draw_text_scrolling(pixels, position_x, y + 3, position, color, 218 - position_x, 0, false);
         return;
     }
     int visible = theme->tab_visible, gap = theme->tab_gap;
@@ -380,7 +381,11 @@ static void draw_side_tabs(const App *app, uint16_t *pixels, Palette colors, int
                             !app->reduced_motion);
         char position[16];
         snprintf(position, sizeof position, "%d/%d", focus + 1, app->tab_count);
-        draw_text(pixels, rail + 193, 119, position, color, 7);
+        int position_width = (int)draw_text_width(position);
+        if (position_width > 59)
+            position_width = 59;
+        draw_text_scrolling(pixels, rail + 182 + (65 - position_width) / 2, 119, position, color,
+                            position_width, elapsed, !app->reduced_motion);
         draw_text(pixels, rail + 188, 40, "< L/R >", colors.muted, 7);
         return;
     }
@@ -460,7 +465,7 @@ static void draw_poster(const App *app, uint16_t *pixels, Palette colors)
         draw_preview_icon(app, pixels, selected, 24, 48 + (artwork_height - 80) / 2, 80,
                           colors.accent);
     }
-    draw_text_wrapped(pixels, 130, 53, entry ? entry_type(entry) : "Browse", colors.accent, 16, 2);
+    draw_text_block(pixels, 130, 53, entry ? entry_type(entry) : "Browse", colors.accent, 112, 83);
     char size[32] = "";
     if (entry && entry->size)
         snprintf(size, sizeof size, "%lu KiB", (unsigned long)(entry->size / 1024));
@@ -565,8 +570,8 @@ static void draw_composition(const App *app, uint16_t *pixels, Palette colors, c
                            app->selection_idle_frames, !app->reduced_motion);
     ThemeBox info = composition.information;
     if (info.width) {
-        draw_text_wrapped(pixels, info.x, info.y, entry ? entry_type(entry) : "Browse",
-                          colors.accent, info.width / FONT_WIDTH, 2);
+        draw_text_block(pixels, info.x, info.y, entry ? entry_type(entry) : "Browse", colors.accent,
+                        info.width, info.y + (info.height < 28 ? info.height : 28));
         char size[32] = "";
         if (entry && entry->size)
             snprintf(size, sizeof size, "%lu KiB", (unsigned long)(entry->size / 1024));
@@ -720,8 +725,8 @@ static void draw_top_screen(const App *app, uint16_t *pixels, Palette colors, co
         }
         /* Preserve the theme's readable font: type labels such as SYSTEM APP
          * wrap inside the metadata column instead of becoming SYSTE.. . */
-        draw_text_wrapped(pixels, offset + 119, 59, entry ? entry_type(entry) : "BROWSE",
-                          colors.accent, 7, 3);
+        draw_text_block(pixels, offset + 119, 59, entry ? entry_type(entry) : "BROWSE",
+                        colors.accent, 49, 96);
         if (entry && (entry->kind == ITEM_FILE || entry->kind == ITEM_INSTALLED_TITLE) &&
             entry->size) {
             char b[24];
@@ -754,13 +759,26 @@ static void draw_top_screen(const App *app, uint16_t *pixels, Palette colors, co
         draw_side_tabs(app, pixels, colors, rail);
     if (!theme->minimal_chrome)
         draw_rectangle(pixels, 10, 176, 236, 1, colors.line);
-    draw_text(pixels, 10, 179, clock, themes_footer_color(theme, colors.muted), 11);
-    draw_text(pixels, app->clock_12_hour ? 76 : 54, 179, ui_text(&app->language, UI_TAB_HINT),
-              themes_footer_color(theme, colors.muted), 15);
-    draw_text(pixels, 179, 179, app->storage_ready ? "SD OK" : "NO SD",
-              themes_footer_color(theme, app->storage_ready ? colors.accent : colors.muted), 6);
-    draw_text(pixels, 226, 179, app->dsi_mode ? "DSi" : "DS",
-              themes_footer_color(theme, colors.muted), 3);
+    const char *mode = app->dsi_mode ? "DSi" : "DS";
+    const char *storage = app->storage_ready ? "SD OK" : "NO SD";
+    int mode_x = 246 - (int)draw_text_width(mode);
+    int storage_x = mode_x - 9 - (int)draw_text_width(storage);
+    int clock_width = (int)draw_text_width(clock);
+    if (clock_width > storage_x - 14)
+        clock_width = storage_x - 14;
+    int hint_x = 10 + clock_width + 8;
+    int preferred_hint = app->clock_12_hour ? 76 : 54;
+    if (hint_x < preferred_hint)
+        hint_x = preferred_hint;
+    uint16_t footer = themes_footer_color(theme, colors.muted);
+    draw_text_scrolling(pixels, 10, 179, clock, footer, clock_width, 0, false);
+    draw_text_scrolling(pixels, hint_x, 179, ui_text(&app->language, UI_TAB_HINT), footer,
+                        storage_x - hint_x - 8, app->frame_count, !app->reduced_motion);
+    draw_text_scrolling(
+        pixels, storage_x, 179, storage,
+        themes_footer_color(theme, app->storage_ready ? colors.accent : colors.muted),
+        mode_x - storage_x - 9, 0, false);
+    draw_text_scrolling(pixels, mode_x, 179, mode, footer, 246 - mode_x, 0, false);
 }
 static void draw_overlay(const App *app, uint16_t *pixels, Palette colors)
 {
@@ -784,7 +802,7 @@ static void draw_overlay(const App *app, uint16_t *pixels, Palette colors)
             : "GLOAM SHELL NDX";
     draw_heading(&app->themes.active, pixels, 14, y + 9, title, colors.accent, 210);
     if (app->panel == PANEL_MESSAGE) {
-        draw_text_wrapped(pixels, 14, y + 29, app->message, colors.text, 36, 7);
+        draw_text_block(pixels, 14, y + 29, app->message, colors.text, 228, footer - 3);
         draw_text(pixels, 14, footer,
                   ui_translate(&app->language, "dialog.close_hint", "A / B  close"), colors.muted,
                   30);
@@ -792,11 +810,10 @@ static void draw_overlay(const App *app, uint16_t *pixels, Palette colors)
     }
     if (app->panel == PANEL_INFO) {
         const Entry *entry = app_selected(app);
-        draw_text_wrapped(pixels, 14, y + 29,
-                          entry
-                              ? entry->path
+        draw_text_block(pixels, 14, y + 29,
+                        entry ? entry->path
                               : ui_translate(&app->language, "dialog.no_selection", "No selection"),
-                          colors.text, 36, 5);
+                        colors.text, 228, y + 96);
         draw_text(pixels, 14, y + 99, entry ? entry_type(entry) : "", colors.accent, 36);
         draw_text(pixels, 14, footer,
                   inspection_available(app)
@@ -1155,7 +1172,7 @@ static void render_content(const App *app, uint16_t *top, uint16_t *bottom, cons
     if (!app->entry_count) {
         if (app->scan_directory || app->installed_catalog.scanning)
             draw_theme_sprite(&app->themes.active, bottom, THEME_BUSY, 230, 83, 12, 12);
-        draw_text_wrapped(
+        draw_text_block(
             bottom, 16, 65,
             app->category == CATEGORY_SYSTEM && app->installed_open
                 ? (*app->installed_catalog.status
@@ -1169,11 +1186,11 @@ static void render_content(const App *app, uint16_t *top, uint16_t *bottom, cons
                                       "Folder unavailable")
                        : ui_text(&app->language, UI_EMPTY_FOLDER))
                 : ui_translate(&app->language, "dialog.sd_unmounted", "SD card not mounted"),
-            colors.text, 31, 3);
-        draw_text(
-            bottom, 16, 84,
+            colors.text, 210, 103);
+        draw_text_scrolling(
+            bottom, 16, 108,
             ui_translate(&app->language, "dialog.empty_navigation", "B back   L/R change tab"),
-            colors.muted, 38);
+            colors.muted, 226, app->frame_count, !app->reduced_motion);
     } else {
         if (app->browser_style == BROWSER_SHELF)
             draw_shelf(app, bottom, colors);
@@ -1247,12 +1264,14 @@ static void render_content(const App *app, uint16_t *top, uint16_t *bottom, cons
                                  list_top + thumb_offset, thumb_height);
     }
     draw_rectangle(bottom, 10, 176, 236, 1, colors.line);
-    draw_text(bottom, 10, 179,
-              app->library_jump_held                ? "Y + Up/Down: jump initials"
-              : app->rail_focus                     ? "Up/Down tabs  A choose  B/X back"
-              : app->browser_style == BROWSER_INDEX ? "< > groups  A open  Y info  X tabs"
-                                                    : ui_text(&app->language, UI_BROWSER_HINT),
-              themes_footer_color(&app->themes.active, colors.muted), 40);
+    draw_text_scrolling(bottom, 10, 179,
+                        app->library_jump_held ? "Y + Up/Down: jump initials"
+                        : app->rail_focus      ? "Up/Down tabs  A choose  B/X back"
+                        : app->browser_style == BROWSER_INDEX
+                            ? "< > groups  A open  Y info  X tabs"
+                            : ui_text(&app->language, UI_BROWSER_HINT),
+                        themes_footer_color(&app->themes.active, colors.muted), 236,
+                        app->frame_count, !app->reduced_motion);
     if (app->startup_countdown) {
         char countdown[40];
         snprintf(countdown, sizeof countdown, "Auto launch in %u seconds",

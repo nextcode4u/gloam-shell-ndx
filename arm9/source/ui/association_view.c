@@ -35,12 +35,12 @@ void association_editor_render(const App *app, uint16_t *top, uint16_t *bottom)
             ? ui_translate(&app->language, "dialog.folder_rule", "Folder rules / choose on launch")
             : ui_translate(&app->language, "dialog.supplied_default", "Supplied default"),
         p.accent, 32);
-    draw_text_wrapped(top, 10, 80,
-                      effective ? effective->application
-                      : shared  ? "Matching folders select their preferred app. Other folders open "
-                                  "an application chooser."
-                                : "No automatic application configured.",
-                      p.text, 33, 5);
+    draw_text_block(top, 10, 80,
+                    effective ? effective->application
+                    : shared  ? "Matching folders select their preferred app. Other folders open "
+                                "an application chooser."
+                              : "No automatic application configured.",
+                    p.text, 231, 143);
     draw_text_wrapped(top, 10, 146,
                       "Per-file choices take priority. Content and applications stay in place.",
                       p.muted, 33, 3);
@@ -76,5 +76,7 @@ void association_editor_render(const App *app, uint16_t *top, uint16_t *bottom)
             bottom, 14, 60,
             ui_translate(&app->language, "dialog.no_profiles", "No extension profiles loaded"),
             p.muted, 32);
-    draw_text_wrapped(bottom, 10, 169, editor->status, p.muted, 33, 2);
+    draw_text_scrolling(bottom, 10, 177, editor->status,
+                        themes_footer_color(&app->themes.active, p.muted), 231, app->frame_count,
+                        !app->reduced_motion);
 }

@@ -17,8 +17,8 @@ void cheats_render(const App *app, uint16_t *top, uint16_t *bottom)
     int indices[CHEAT_ENTRY_CAP], count = cheats_visible(state, indices);
     if (count && state->selected < count) {
         const CheatEntry *entry = &state->entries[indices[state->selected]];
-        draw_text_wrapped(top, 10, 32, entry->name, p.text, 33, 3);
-        draw_text_wrapped(top, 10, 72, entry->note, p.text, 33, 6);
+        draw_text_block(top, 10, 32, entry->name, p.text, 231, 70);
+        draw_text_block(top, 10, 72, entry->note, p.text, 231, 148);
         draw_text(
             top, 10, 151,
             entry->exclusive
@@ -60,12 +60,12 @@ void cheats_render(const App *app, uint16_t *top, uint16_t *bottom)
             visible == state->selected ? themes_selection_text(&app->themes.active) : p.text, 29);
     }
     draw_clip_reset();
-    draw_text_clipped(bottom, 10, 170,
+    draw_text_clipped(bottom, 10, 167,
                       state->record ? state->status
                                     : ui_translate(&app->language, "dialog.no_cheats",
                                                    "No matching cheats available"),
                       p.muted, 33);
-    draw_text(bottom, 10, 182,
+    draw_text(bottom, 10, 180,
               ui_translate(&app->language, "dialog.save_back", "B / START save and back"),
               themes_footer_color(&app->themes.active, p.muted), 33);
 }

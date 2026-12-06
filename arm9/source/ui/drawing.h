@@ -46,6 +46,9 @@ void draw_text_clipped(uint16_t *pixels, int x, int y, const char *value, uint16
 /* Pixel-clipped overflow: immediate, continuous tail-to-head looping. */
 void draw_text_scrolling(uint16_t *pixels, int x, int y, const char *value, uint16_t color,
                          int width, unsigned elapsed_frames, bool animate);
+/* Pixel-width paragraph clipped before the next UI region (exclusive bottom). */
+void draw_text_block(uint16_t *pixels, int x, int y, const char *value, uint16_t color, int width,
+                     int bottom);
 void draw_text_wrapped(uint16_t *pixels, int x, int y, const char *value, uint16_t color,
                        int line_width, int max_lines);
 void draw_placeholder_icon(uint16_t *pixels, int x, int y, int size, PlaceholderIcon icon,

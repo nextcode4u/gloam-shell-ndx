@@ -105,8 +105,8 @@ void game_editor_render(const App *app, uint16_t *top, uint16_t *bottom)
                             elapsed, selected && !app->reduced_motion);
     }
     draw_clip_reset();
-    draw_text_clipped(bottom, 10, 170, editor->status, p.muted, 33);
-    draw_text(bottom, 10, 182,
+    draw_text_clipped(bottom, 10, 167, editor->status, p.muted, 33);
+    draw_text(bottom, 10, 180,
               ui_translate(&app->language, "dialog.save_back", "B / START save and back"),
               themes_footer_color(&app->themes.active, p.muted), 33);
 }

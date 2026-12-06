@@ -18,7 +18,8 @@ void settings_render(const App *app, uint16_t *top, uint16_t *bottom)
     draw_theme_chrome(&app->themes.active, top, 22);
     themes_background_draw(&app->themes.active, 1, bottom);
     draw_theme_chrome(&app->themes.active, bottom, 22);
-    draw_theme_component(&app->themes.active, top, THEME_PANEL, 6, 27, 244, 148);
+    if (!draw_theme_component(&app->themes.active, top, THEME_PANEL, 6, 27, 244, 148))
+        draw_rectangle(top, 6, 27, 244, 148, palette.bg);
     draw_theme_component(&app->themes.active, bottom, THEME_ARTWORK_FRAME, 4, SETTINGS_LIST_TOP - 2,
                          248, SETTINGS_VISIBLE_ROWS * SETTINGS_ROW_HEIGHT + 4);
     draw_heading(
@@ -30,20 +31,21 @@ void settings_render(const App *app, uint16_t *top, uint16_t *bottom)
             : ui_translate(&app->language, "dialog.settings_advanced", "ADVANCED SETTINGS"),
         themes_header_color(&app->themes.active, palette.accent), 231);
     draw_rectangle(top, 10, 23, 236, 1, palette.line);
-    draw_text_clipped(top, 10, 31, settings_option_text(app, option, false), palette.text, 33);
+    draw_text_scrolling(top, 14, 32, settings_option_text(app, option, false), palette.text, 228,
+                        elapsed, !app->reduced_motion);
     char value[96];
     settings_value(app, option, value, sizeof value);
-    draw_text_wrapped(top, 10, 51, value, palette.accent, 33, 2);
-    draw_text_wrapped(top, 10, 80, settings_option_text(app, option, true), palette.text, 33, 6);
+    draw_text_block(top, 14, 51, value, palette.accent, 228, 77);
+    draw_text_block(top, 14, 80, settings_option_text(app, option, true), palette.text, 228, 157);
     draw_text_scrolling(
-        top, 10, 160,
+        top, 14, 160,
         app->recovery_mode ? ui_translate(&app->language, "dialog.recovery_appearance",
                                           "Recovery: appearance is session-only")
         : state->status[0] ? state->status
         : app->preferences_dirty
             ? ui_translate(&app->language, "dialog.pending_save", "Changes waiting to save")
             : ui_translate(&app->language, "dialog.saved", "Preferences saved"),
-        palette.muted, 231, elapsed, !app->reduced_motion);
+        palette.muted, 228, elapsed, !app->reduced_motion);
     draw_text(top, 10, 179,
               ui_translate(&app->language, "dialog.settings_close", "L/R pages  B / START close"),
               themes_footer_color(&app->themes.active, palette.muted), 33);

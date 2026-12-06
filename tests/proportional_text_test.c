@@ -63,6 +63,15 @@ int main(int argc, char **argv)
     draw_text(expected, 12, 42, "iiii", 0xffff, 3);
     assert(!memcmp(screen.pixels, expected, sizeof expected));
     fill();
+    font_use(&app.themes.active.heading_font);
+    draw_text_block(screen.pixels, 12, 30, "WWWW\nWWWW\nWWWW", 0xffff, 120, 63);
+    for (int y = 0; y < 192; y++)
+        for (int x = 0; x < 256; x++)
+            if (y < 30 || y >= 62 || x < 12 || x >= 132)
+                assert(screen.pixels[y * 256 + x] == 0x8421);
+    assert(memcmp(screen.pixels, expected, sizeof expected));
+    font_use(&font);
+    fill();
     draw_heading(&app.themes.active, screen.pixels, 10, 7, "WWWWWWWW", 0xffff, 25);
     for (int y = 0; y < 192; y++)
         for (int x = 0; x < 256; x++)

@@ -51,7 +51,7 @@ void library_search_render(const App *app, uint16_t *top, uint16_t *bottom)
                  ui_translate(&app->language, "dialog.search_library", "Search library"),
                  themes_header_color(theme, p.text), 232);
     draw_text(top, 10, 31, s->built, p.muted, 33);
-    draw_text_wrapped(top, 10, 51, s->status, p.text, 33, 3);
+    draw_text_block(top, 10, 51, s->status, p.text, 231, 93);
     draw_text(top, 10, 96, s->all ? "All configured libraries" : "This tab's library", p.accent,
               33);
     draw_text_scrolling(top, 10, 113, s->all ? "Games, Apps, Media and custom folders" : s->scope,
@@ -93,9 +93,24 @@ void library_search_render(const App *app, uint16_t *top, uint16_t *bottom)
                                 selected && !app->reduced_motion);
         }
         draw_clip_reset();
-        draw_text(bottom, 12, 157, "< L previous          R next >", p.muted, 33);
+        if (!s->pending && s->page)
+            draw_text_scrolling(
+                bottom, 12, 157,
+                ui_translate(&app->language, "dialog.previous_page", "< L previous"), p.muted, 112,
+                s->idle, !app->reduced_motion);
+        if (!s->pending && s->more) {
+            const char *next = ui_translate(&app->language, "dialog.next_page", "R next >");
+            int width = (int)draw_text_width(next);
+            if (width > 112)
+                width = 112;
+            draw_text_scrolling(bottom, 244 - width, 157, next, p.muted, width, s->idle,
+                                !app->reduced_motion);
+        }
     }
-    draw_text(bottom, 10, 176,
-              ui_translate(&app->language, "dialog.search_hint", "B back  X edit  SELECT scope"),
-              themes_footer_color(theme, p.muted), 33);
+    const char *hint =
+        s->editing
+            ? ui_translate(&app->language, "dialog.search_edit_hint", "B back  X search  Y erase")
+            : ui_translate(&app->language, "dialog.search_hint", "B back  X edit  SELECT scope");
+    draw_text_scrolling(bottom, 10, 176, hint, themes_footer_color(theme, p.muted), 236, s->idle,
+                        !app->reduced_motion);
 }
