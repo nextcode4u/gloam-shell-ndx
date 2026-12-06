@@ -183,6 +183,7 @@ int main(int argc, char **argv)
     finish_bounded_scan();
     assert(app.picker.count == 512 && app.picker.truncated);
     metadata_failures();
+    assert(!picker_can_batch(&app, -1) && picker_can_batch(&app, 1));
     bool seen[1000] = {false};
     for (int batch = 0; batch < 2; batch++) {
         for (int i = 0; i < app.picker.count; i++) {
@@ -203,6 +204,7 @@ int main(int argc, char **argv)
     for (int i = 0; i < 1000; i++)
         assert(seen[i]);
     render_app(&app, top, bottom, "12:00");
+    assert(picker_can_batch(&app, -1) && picker_can_batch(&app, 1));
     picker_touch(&app, 240, 8); /* Last batch wraps to the first. */
     assert(app.picker.batch == 0 && app.picker.count == 512);
     picker_batch(&app, -1);

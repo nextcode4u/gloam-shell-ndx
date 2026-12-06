@@ -4,6 +4,9 @@
 #define PICKER_TOP 41
 #define PICKER_ROW_HEIGHT 18
 #define PICKER_VISIBLE_ROWS 7
+#define PICKER_BATCH_LEFT 205
+#define PICKER_BATCH_RIGHT 226
+#define PICKER_BATCH_BUTTON_WIDTH 21
 bool picker_open(App *app, PickerKind kind);
 bool picker_open_handlers(App *app, const char *path);
 bool picker_open_audio(App *app);
@@ -15,6 +18,7 @@ void picker_close(App *app);
 void picker_move(App *app, int direction);
 void picker_scan_begin(App *app);
 void picker_scan_step(App *app);
+bool picker_can_batch(const App *app, int direction);
 void picker_batch(App *app, int direction);
 void picker_back(App *app);
 void picker_activate(App *app);

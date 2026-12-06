@@ -149,10 +149,18 @@ static void refresh(App *app, const char *restore)
         picker_scan_step(app);
 #endif
 }
+bool picker_can_batch(const App *app, int direction)
+{
+    const PickerState *picker = &app->picker;
+    if (!picker->open || picker->kind == PICKER_HANDLER || picker->directory || !app->storage_ready)
+        return false;
+    return direction < 0 ? picker->batch > 0
+                         : direction > 0 && (picker->batch > 0 || picker->truncated);
+}
 void picker_batch(App *app, int direction)
 {
     PickerState *picker = &app->picker;
-    if (!picker->open || picker->kind == PICKER_HANDLER || picker->directory || !app->storage_ready)
+    if (!picker_can_batch(app, direction))
         return;
     if (direction < 0) {
         if (!picker->batch)
@@ -591,8 +599,9 @@ bool picker_clear_icon(App *app)
 
 void picker_touch(App *app, int x, int y)
 {
-    if (y >= 0 && y < 21 && x >= 205 && x < 253) {
-        picker_batch(app, x < 229 ? -1 : 1);
+    if (y >= 0 && y < 21 && x >= PICKER_BATCH_LEFT &&
+        x < PICKER_BATCH_RIGHT + PICKER_BATCH_BUTTON_WIDTH) {
+        picker_batch(app, x < PICKER_BATCH_RIGHT ? -1 : 1);
         return;
     }
     if (x < 6 || x >= 250 || y < PICKER_TOP || y >= PICKER_TOP + 7 * PICKER_ROW_HEIGHT)

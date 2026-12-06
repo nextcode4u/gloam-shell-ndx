@@ -167,14 +167,17 @@ void picker_render(const App *app, uint16_t *top, uint16_t *bottom)
             ? "Choose cover"
             : ui_translate(&app->language, "dialog.choose_application", "Choose application"),
         themes_header_color(&app->themes.active, text), 210);
-    /* Body-colored arrow sprites need not contrast with explicit chrome ink. */
-    if (!app->themes.active.header_text &&
-        themes_component(&app->themes.active, THEME_ARROW_LEFT) &&
-        themes_component(&app->themes.active, THEME_ARROW_RIGHT)) {
-        draw_theme_arrow(&app->themes.active, bottom, 210, 7, THEME_ARROW_LEFT, muted);
-        draw_theme_arrow(&app->themes.active, bottom, 230, 7, THEME_ARROW_RIGHT, muted);
-    } else
-        draw_text(bottom, 210, 7, "< >", themes_header_color(&app->themes.active, muted), 5);
+    for (int direction = -1; direction <= 1; direction += 2) {
+        if (!picker_can_batch(app, direction))
+            continue;
+        int x = (direction < 0 ? PICKER_BATCH_LEFT : PICKER_BATCH_RIGHT) + 5;
+        ThemeComponent arrow = direction < 0 ? THEME_ARROW_LEFT : THEME_ARROW_RIGHT;
+        if (!app->themes.active.header_text && themes_component(&app->themes.active, arrow))
+            draw_theme_arrow(&app->themes.active, bottom, x, 7, arrow, muted);
+        else
+            draw_text_scrolling(bottom, x, 7, direction < 0 ? "<" : ">",
+                                themes_header_color(&app->themes.active, muted), 14, 0, false);
+    }
     draw_text_scrolling(bottom, 10, 24, picker->path, muted, 231, picker->idle_frames,
                         !app->reduced_motion);
     DrawList list = draw_list_begin(app, picker->selected, picker->scroll, PICKER_TOP,
