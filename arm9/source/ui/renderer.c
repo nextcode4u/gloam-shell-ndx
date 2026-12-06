@@ -12,6 +12,7 @@
 #include "inspection.h"
 #include "layout.h"
 #include "library_search.h"
+#include "navigation_motion.h"
 #include "picker.h"
 #include "settings.h"
 #include "storage_state.h"
@@ -1240,14 +1241,10 @@ static void render_content(const App *app, uint16_t *top, uint16_t *bottom, cons
             }
             draw_clip_reset();
         }
-        if (app->entry_count > visible_rows && app->browser_style != BROWSER_SHELF) {
-            int h = list_height * visible_rows / app->entry_count;
-            if (h < 5)
-                h = 5;
-            draw_theme_scrollbar(
-                &app->themes.active, bottom, 253, list_top, list_height,
-                list_top + (list_height - h) * location->selected / (app->entry_count - 1), h);
-        }
+        int thumb_offset, thumb_height;
+        if (navigation_browser_scrollbar(app, &thumb_offset, &thumb_height))
+            draw_theme_scrollbar(&app->themes.active, bottom, 253, list_top, list_height,
+                                 list_top + thumb_offset, thumb_height);
     }
     draw_rectangle(bottom, 10, 176, 236, 1, colors.line);
     draw_text(bottom, 10, 179,

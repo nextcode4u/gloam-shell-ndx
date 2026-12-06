@@ -7,4 +7,5 @@ bool navigation_motion_active(const App *app);
 int navigation_motion_scroll(const App *app, int scroll);
 int navigation_motion_focus(const App *app, int selected);
 int navigation_motion_index(const App *app, int scroll, int top, int height, int y);
+bool navigation_browser_scrollbar(const App *app, int *offset, int *height);
 #endif

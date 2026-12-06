@@ -244,6 +244,32 @@ static void views(void)
     scrolling(&app.panel_selection, &app.panel_scroll, layout_panel_top(&app) + 27, 15,
               UI_PANEL_VISIBLE_ROWS);
 }
+static void scrollbar_tracks_viewport(void)
+{
+    app = baseline;
+    app.category = CATEGORY_GAMES;
+    app.browser_style = BROWSER_GRID;
+    app.icon_size = ICON_LARGE;
+    app.themes.active.large_grid_columns = 3;
+    app.show_icon_labels = true;
+    app.reduced_motion = true;
+    app.entry_count = 17; /* Five full rows and a partial sixth. */
+    Location *location = &app.locations[app.category];
+    location->scroll = location->selected = 0;
+    int top, size;
+    assert(navigation_browser_scrollbar(&app, &top, &size) && top == 0);
+    int original_size = size;
+    location->selected = 4;
+    assert(navigation_browser_scrollbar(&app, &top, &size) && top == 0 && size == original_size);
+    int rows = layout_visible_rows(&app) / 3;
+    assert(size == (layout_list_bottom(&app) - layout_list_top(app.category)) * rows / 6);
+    location->scroll = (6 - rows) * 3;
+    assert(navigation_browser_scrollbar(&app, &top, &size));
+    assert(top + size == layout_list_bottom(&app) - layout_list_top(app.category));
+    app.entry_count = layout_visible_rows(&app);
+    assert(!navigation_browser_scrollbar(&app, &top, &size));
+}
+
 static void action_touch_bounds(void)
 {
     app = baseline;
@@ -371,6 +397,7 @@ int main(int argc, char **argv)
     views();
     immediate_input();
     action_touch_bounds();
+    scrollbar_tracks_viewport();
     touched_rows_stay_visible();
     collapsed_cheat_group_fills_window();
     puts("PASS: shared list motion, clipping, reversal, scope resets, immediate input and touch");

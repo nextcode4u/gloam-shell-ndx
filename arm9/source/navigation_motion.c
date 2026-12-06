@@ -136,3 +136,28 @@ int navigation_motion_index(const App *app, int scroll, int top, int height, int
 {
     return (navigation_motion_scroll(app, scroll) * height / 256 + y - top) / height;
 }
+
+bool navigation_browser_scrollbar(const App *app, int *offset, int *height)
+{
+    if (app->browser_style == BROWSER_SHELF)
+        return false;
+    int columns = layout_is_grid(app) ? layout_grid_columns(app) : 1;
+    int visible = layout_visible_rows(app) / columns;
+    int total = (app->entry_count + columns - 1) / columns;
+    if (total <= visible)
+        return false;
+    int track = layout_list_bottom(app) - layout_list_top(app->category);
+    int thumb = track * visible / total;
+    if (thumb < 5)
+        thumb = 5;
+    int row = app->locations[app->category].scroll / columns;
+    int position = app->panel == PANEL_NONE ? navigation_motion_scroll(app, row) : row * 256;
+    int limit = (total - visible) * 256;
+    if (position < 0)
+        position = 0;
+    if (position > limit)
+        position = limit;
+    *height = thumb;
+    *offset = (track - thumb) * position / limit;
+    return true;
+}
