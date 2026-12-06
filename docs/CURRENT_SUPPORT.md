@@ -73,10 +73,12 @@ notice. A continues after release and B cancels. If the screen goes white after
 launch, wait a moment, then press any button. The notice has no timeout.
 Stock-menu launches and direct system-title launches have no added delay.
 
-[Astronaut](https://github.com/Vickerinox/Astronaut) compatibility remains unverified.
-One reported setup booted Gloam, but Settings/menu return failed; directly selecting
-`nand:/launcher.dsi` in Astronaut produced the same error. Its build version was
-not supplied. The Unlaunch input-wait workaround above does not resolve this failure.
+[Astronaut v0.3.0](https://github.com/Vickerinox/Astronaut/releases/tag/v0.3.0)
+accepts Unlaunch-style file requests and falls back to the stock Launcher for
+valid DSi Menu warmboot requests. Gloam has not confirmed either route on this
+version. In an earlier report with an unknown Astronaut version, opening
+`nand:/launcher.dsi` failed both from Gloam and directly from Astronaut. The
+Unlaunch input-wait workaround does not address that failure.
 
 The release script packages unmodified upstream nds-bootstrap and Slot-1 Launcher
 releases identified in [the dependency lock](../config/release-dependencies.json).
