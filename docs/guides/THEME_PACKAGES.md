@@ -349,8 +349,8 @@ Portrait](#version-2-composition-presets). The left rail moves the artwork and i
 mirroring text or wallpaper. Poster uses a larger artwork area and a horizontal
 strip showing the focused tab and its neighbours. L/R still cycles all tabs;
 X enters tab selection, where Up/Down and A retain their usual behavior. Long
-labels continue to loop. Item information and Library Index temporarily use the
-full six-row right rail instead of squeezing their contents into the poster.
+labels continue to loop. Y opens a bounded, themed information panel without
+moving the tab strip. Library Index still uses the six-row sidebar workspace.
 
 Scene reserves y=24..117 for an illustration, with item information below it and
 contextual navigation. Y opens the regular item inspector; Library Index keeps
@@ -458,13 +458,13 @@ colors for contrast. Existing `tab_text` controls text on skinned selections.
 Authored PNG icons keep their own colors; `tab_text` does not recolor them.
 Prefer outline/underline when an icon shares the selection fill color, otherwise
 its silhouette can disappear into the highlight. Check the System gear as well
-as folders, and the sidebar Pager used by the item inspector.
+as folders, and both the sidebar and horizontal Pager.
 
 All styles keep L/R cycling and X → Up/Down → A selection. Windows follow the
 focused tab, including custom tabs beyond the visible count. Reduced motion
 continues to stop marquees. These controls do not move touch targets: navigation
-is on the non-touch top screen. Item information and Library Index retain their
-sidebar workspace and use the same tab presentation there.
+is on the non-touch top screen. The item inspector keeps the current tab
+placement and style. Library Index uses the sidebar workspace.
 
 Copper and Prism demonstrate icon docks; Glacier demonstrates icon tiles.
 Nocturne and Eclipse demonstrate Pager. Folio, Phosphor and Ember demonstrate
@@ -850,9 +850,9 @@ preset's default. These fields do not move the bottom browser or its touch areas
 
 Artwork keeps its aspect ratio. Native banners use the themed card, including
 while cover metadata resolves. The renderer reserves heading, frame and navigation
-bounds for both 12–16-pixel heading faces and every tab style. Showing item details,
-turning covers off or using Library index switches to the existing inspector/index
-with its side navigation. L/R and X navigation keep their usual behavior.
+bounds for both 12–16-pixel heading faces and every tab style. Item details replace
+only the content area with a themed panel. Turning covers off or using Library
+Index still uses the sidebar workspace. L/R and X keep their usual behavior.
 
 `tabs_position` applies only to these six presets; it rejects incompatible
 combinations rather than silently ignoring them. Existing `sidebar`,

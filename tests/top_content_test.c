@@ -9,6 +9,7 @@
 #include "preferences.h"
 #include "renderer.h"
 #include "settings.h"
+#include "theme_composition.h"
 #include "themes.h"
 #include "top_content.h"
 #include <assert.h>
@@ -429,6 +430,62 @@ int main(int argc, char **argv)
         draw();
         assert(!memcmp(expected, top.pixels, sizeof expected));
     }
+    /* Y changes only the content panel. Compare the actual tab pixels and
+     * verify that toggling back restores the view, not just the preference. */
+    app.show_covers = true;
+    app.reduced_motion = true;
+    app.top_content = TOP_CONTENT_THEME;
+    app.themes.active.top_content = TOP_CONTENT_THEME;
+    for (unsigned layout = TOP_SIDEBAR; layout < TOP_LAYOUT_COUNT; layout++) {
+        app.themes.active.top_layout = layout;
+        for (unsigned style = 0; style < 4; style++) {
+            app.themes.active.tab_style = style;
+            for (unsigned placement = 0; placement < 3; placement++) {
+                app.themes.active.tabs_position = placement;
+                app.detail_tab = 0;
+                draw();
+                memcpy(expected, top.pixels, sizeof expected);
+                app_toggle_details(&app);
+                draw();
+                assert(memcmp(expected, top.pixels, sizeof expected));
+                if (layout <= TOP_SIDEBAR_LEFT) {
+                    int x = layout == TOP_SIDEBAR_LEFT ? 0 : 175;
+                    int width = layout == TOP_SIDEBAR_LEFT ? 78 : 81;
+                    for (int y = 30; y < 173; y++)
+                        assert(!memcmp(expected + y * 256 + x, top.pixels + y * 256 + x,
+                                       width * sizeof *expected));
+                } else {
+                    int y = style == 1 ? 144 : 155;
+                    if (layout >= TOP_SPOTLIGHT)
+                        y = theme_composition(&app.themes.active).tabs_y;
+                    assert(!memcmp(expected + y * 256, top.pixels + y * 256,
+                                   (style == 1 ? 32 : 18) * 256 * sizeof *expected));
+                }
+                app_toggle_details(&app);
+                draw();
+                assert(!memcmp(expected, top.pixels, sizeof expected));
+            }
+        }
+    }
+    app.themes.active.heading_font = app.themes.active.font;
+    app.themes.active.heading_font.height = 16;
+    app.themes.active.font.height = 16;
+    app.themes.active.custom_heading = true;
+    app.themes.active.tab_style = 1;
+    app.top_content = TOP_CONTENT_NEIGHBORS;
+    path_copy(app.entries[app.locations[app.category].selected].name,
+              "A long title that must not spill into the tabs or status bar",
+              sizeof app.entries[0].name);
+    draw();
+    memcpy(expected, top.pixels, sizeof expected);
+    app_toggle_details(&app);
+    draw();
+    assert(!memcmp(expected + 144 * 256, top.pixels + 144 * 256, 48 * 256 * sizeof *expected));
+    app_toggle_details(&app);
+    draw();
+    assert(!memcmp(expected, top.pixels, sizeof expected));
+    app.themes.active.custom_heading = false;
+    app.themes.active.font.height = FONT_HEIGHT;
     app.top_content = TOP_CONTENT_THEME;
     settings_open(&app);
     const SettingsOption *top_option = NULL;

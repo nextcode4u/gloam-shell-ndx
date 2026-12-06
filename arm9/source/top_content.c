@@ -75,7 +75,7 @@ unsigned top_content_layout(const App *app)
     return app->themes.active.top_layout;
 }
 
-TopContentMode top_content_mode(const App *app)
+TopContentMode top_content_overview_mode(const App *app)
 {
     if (app->recovery_mode)
         return TOP_CONTENT_THEME;
@@ -84,8 +84,6 @@ TopContentMode top_content_mode(const App *app)
         return TOP_CONTENT_THEME;
     if (mode >= TOP_CONTENT_COUNT)
         mode = TOP_CONTENT_THEME;
-    if (mode && app->detail_tab)
-        return TOP_CONTENT_CONTEXT;
     if (mode == TOP_CONTENT_SMART) {
         const Entry *entry = app_selected(app);
         mode = app->category == CATEGORY_HOME            ? TOP_CONTENT_ACTIVITY
@@ -95,6 +93,12 @@ TopContentMode top_content_mode(const App *app)
     if (mode == TOP_CONTENT_ACTIVITY && app->category != CATEGORY_HOME)
         mode = TOP_CONTENT_CONTEXT;
     return (TopContentMode)mode;
+}
+
+TopContentMode top_content_mode(const App *app)
+{
+    TopContentMode overview = top_content_overview_mode(app);
+    return overview && app->detail_tab ? TOP_CONTENT_CONTEXT : overview;
 }
 
 static bool metadata_text(const char *value, size_t capacity)

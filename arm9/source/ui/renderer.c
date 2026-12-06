@@ -83,7 +83,8 @@ static void draw_library_index(const App *app, uint16_t *pixels, Palette colors,
 }
 
 /* Facts use cached entries/metadata only: no file access in rendering. */
-static void draw_item_information(const App *app, uint16_t *pixels, Palette colors, int offset)
+static void draw_item_information(const App *app, uint16_t *pixels, Palette colors, ThemeBox box,
+                                  const char *name, bool supplemental)
 {
     const Entry *entry = app_selected(app);
     int index = app->locations[app->category].selected;
@@ -95,7 +96,6 @@ static void draw_item_information(const App *app, uint16_t *pixels, Palette colo
         entry ? entry->name : ui_translate(&app->language, "dialog.choose_item", "Choose an item");
     const char *hint = ui_translate(&app->language, "dialog.open_selection", "A: open selection");
     if (entry) {
-        draw_browser_icon(app, pixels, index, offset + 12, 53, 32, colors.accent);
         /* Directory context already appears on the bottom screen. */
         if ((entry->kind == ITEM_FILE || entry->kind == ITEM_DIRECTORY) && entry->modified > 0) {
             time_t modified = (time_t)entry->modified;
@@ -176,24 +176,73 @@ static void draw_item_information(const App *app, uint16_t *pixels, Palette colo
             snprintf(facts, sizeof facts, "%u discovered titles", app->installed_catalog.count);
         }
     }
-    draw_text_scrolling(pixels, offset + 52, 52, type, colors.accent, 114,
-                        app->selection_idle_frames, !app->reduced_motion);
-    draw_text(pixels, offset + 52, 68, size, colors.text, 16);
-    draw_text(pixels, offset + 52, 84, storage, colors.muted, 16);
-    draw_text_scrolling(pixels, offset + 12, 103, title, colors.text, 154,
-                        app->selection_idle_frames, !app->reduced_motion);
-    draw_text_scrolling(pixels, offset + 12, 117, facts, colors.muted, 154,
-                        app->selection_idle_frames, !app->reduced_motion);
-    draw_text_scrolling(pixels, offset + 12, 131, extra, colors.muted, 154,
-                        app->selection_idle_frames, !app->reduced_motion);
-    draw_text(pixels, offset + 12, 146, hint, colors.muted, 22);
-    draw_text(pixels, offset + 12, 164,
-              app->browser_style == BROWSER_INDEX
-                  ? ui_translate(&app->language, "dialog.library_index", "Y: library index")
-              : app->show_covers
-                  ? "Y: artwork"
-                  : ui_translate(&app->language, "dialog.covers_disabled", "Covers disabled"),
-              colors.accent, 22);
+    const ThemePackage *theme = &app->themes.active;
+    /* Give inspection its own reading surface instead of putting generic
+     * sidebar text over the boxes painted into the theme's wallpaper. */
+    draw_rectangle(pixels, box.x, box.y, box.width, box.height, colors.surface);
+    draw_theme_component(theme, pixels, THEME_PANEL, box.x, box.y, box.width, box.height);
+    int padding = theme->component_border > 6 ? theme->component_border : 6;
+    int x = box.x + padding, width = box.width - 2 * padding;
+    unsigned elapsed = app->selection_idle_frames;
+    bool motion = !app->reduced_motion;
+    int y = box.y + padding, bottom = box.y + box.height - padding;
+    const FontPack *heading = theme->custom_heading ? &theme->heading_font : font_current();
+    int body = (int)font_height(font_current()), step = body + 2;
+
+    draw_clip_rows(y, bottom);
+    draw_heading_scrolling(theme, pixels, x, y + ((int)font_height(heading) - FONT_HEIGHT) / 2,
+                           name, colors.text, width, elapsed, motion);
+    y += (int)font_height(heading) + 3;
+
+    int icon_size = 2 * body + 2;
+    if (icon_size > 32)
+        icon_size = 32;
+    int inset = entry ? icon_size + 6 : 0;
+    if (entry)
+        draw_browser_icon(app, pixels, index, x, y, icon_size, colors.accent);
+    if (supplemental && *app->top.handler && entry && !icon_is_ds_title(entry->path))
+        type = app->top.handler;
+    draw_text_scrolling(pixels, x + inset, y, type, colors.accent, width - inset, elapsed, motion);
+    char summary[56];
+    snprintf(summary, sizeof summary, "%s%s%s", storage, *size ? " / " : "", size);
+    draw_text_scrolling(pixels, x + inset, y + step, summary, colors.muted, width - inset, elapsed,
+                        motion);
+    y += step * 2 + 2;
+
+    char credits[224];
+    snprintf(credits, sizeof credits, "%s%s%s%s%s", app->top.developer,
+             *app->top.developer && *app->top.genre ? " / " : "", app->top.genre,
+             (*app->top.developer || *app->top.genre) && *app->top.year ? " / " : "",
+             app->top.year);
+    const char *lines[] = {
+        facts,
+        extra,
+        strcmp(title, name) ? title : "",
+        supplemental ? app->top.title : "",
+        supplemental ? credits : "",
+        supplemental ? app->top.route : "",
+        supplemental ? app->top.options : "",
+        supplemental ? app->top.save : "",
+        supplemental
+            ? (app->top.metadata_invalid ? "Invalid optional metadata" : app->top.description)
+            : "",
+        hint,
+    };
+    int footer = bottom - body;
+    for (unsigned i = 0; i < sizeof lines / sizeof *lines && y + body <= footer - 2; i++) {
+        if (!*lines[i])
+            continue;
+        draw_text_scrolling(pixels, x, y, lines[i], colors.muted, width, elapsed, motion);
+        y += step;
+    }
+    const char *close =
+        app->browser_style == BROWSER_INDEX && top_content_overview_mode(app) == TOP_CONTENT_THEME
+            ? ui_translate(&app->language, "dialog.library_index", "Y: library index")
+        : !app->show_covers && !supplemental && box.width == 162
+            ? ui_translate(&app->language, "dialog.covers_disabled", "Covers disabled")
+            : "Y: overview";
+    draw_text_scrolling(pixels, x, footer, close, colors.accent, width, elapsed, motion);
+    draw_clip_reset();
 }
 
 /* Tab presentation is independent of navigation state and the browser layout. */
@@ -539,15 +588,14 @@ static void draw_composition(const App *app, uint16_t *pixels, Palette colors, c
 static void draw_top_screen(const App *app, uint16_t *pixels, Palette colors, const char *clock)
 {
     const ThemePackage *theme = &app->themes.active;
-    bool supplemental = top_content_mode(app) != TOP_CONTENT_THEME;
+    bool supplemental = top_content_overview_mode(app) != TOP_CONTENT_THEME;
     unsigned layout = top_content_layout(app);
     int offset = layout == TOP_SIDEBAR_LEFT ? 78 : 0;
     int rail = layout == TOP_SIDEBAR_LEFT ? -178 : 0;
-    bool scene = layout == TOP_SCENE && app->detail_tab == 0 && app->browser_style != BROWSER_INDEX;
-    bool poster = layout == TOP_POSTER && app->detail_tab == 0 && app->show_covers &&
-                  app->browser_style != BROWSER_INDEX;
-    bool composed = layout >= TOP_SPOTLIGHT && app->detail_tab == 0 && app->show_covers &&
-                    app->browser_style != BROWSER_INDEX;
+    bool scene = layout == TOP_SCENE && app->browser_style != BROWSER_INDEX;
+    bool poster = layout == TOP_POSTER && app->show_covers && app->browser_style != BROWSER_INDEX;
+    bool composed =
+        layout >= TOP_SPOTLIGHT && app->show_covers && app->browser_style != BROWSER_INDEX;
     themes_background_draw(&app->themes.active, 0, pixels);
     draw_theme_chrome(&app->themes.active, pixels, 22);
     draw_heading_scrolling(theme, pixels, 10, 7, app->recovery_mode ? "RECOVERY" : theme->header,
@@ -572,11 +620,35 @@ static void draw_top_screen(const App *app, uint16_t *pixels, Palette colors, co
     if (entry && entry->kind == ITEM_SYSTEM && entry->target == 6 && app->slot1.icon.ready &&
         *app->slot1.title)
         name = app->slot1.title;
-    if (!supplemental && !scene && !composed)
+    bool information =
+        app->detail_tab ||
+        (!app->show_covers && app->browser_style != BROWSER_INDEX && !supplemental && !scene);
+    if (!information && !supplemental && !scene && !composed)
         draw_heading_scrolling(theme, pixels, offset + 12, 31, name, colors.text,
                                poster ? 232 : 154, app->selection_idle_frames,
                                !app->reduced_motion);
-    if (supplemental) {
+    if (information) {
+        ThemeBox panel = {offset + 9, 30, 162, 142};
+        if (supplemental || scene || poster || composed) {
+            int tabs_y = theme->tab_style == 1 ? 144 : 155;
+            int top = 26, bottom = tabs_y - 4;
+            if (composed && !supplemental) {
+                ThemeComposition bounds = theme_composition_for_layout(theme, layout);
+                tabs_y = bounds.tabs_y;
+                if (tabs_y < 100) {
+                    top = tabs_y + bounds.tabs_height + 4;
+                    bottom = 173;
+                } else {
+                    bottom = tabs_y - 4;
+                }
+            }
+            panel = (ThemeBox){6, top, 244, bottom - top};
+            draw_item_information(app, pixels, colors, panel, name, supplemental);
+            draw_context_tabs_at(app, pixels, colors, tabs_y);
+        } else {
+            draw_item_information(app, pixels, colors, panel, name, false);
+        }
+    } else if (supplemental) {
         top_content_render(app, pixels, draw_preview_icon);
         draw_context_tabs(app, pixels, colors);
     } else if (composed) {
@@ -585,9 +657,9 @@ static void draw_top_screen(const App *app, uint16_t *pixels, Palette colors, co
         draw_scene(app, pixels, colors, name);
     } else if (poster) {
         draw_poster(app, pixels, colors);
-    } else if (app->browser_style == BROWSER_INDEX && app->detail_tab == 0) {
+    } else if (app->browser_style == BROWSER_INDEX) {
         draw_library_index(app, pixels, colors, offset);
-    } else if (app->detail_tab == 0 && app->show_covers) {
+    } else {
         int x = offset + 15, y = 53, w = 96, h = 104;
         int selected = app->locations[app->category].selected;
         bool native = entry && (entry->kind == ITEM_SYSTEM || entry->kind == ITEM_INSTALLED_TITLE);
@@ -676,8 +748,6 @@ static void draw_top_screen(const App *app, uint16_t *pixels, Palette colors, co
                             colors.muted, 154,
                             app->selection_idle_frames * (installed_library ? 3u : 1u),
                             !app->reduced_motion);
-    } else {
-        draw_item_information(app, pixels, colors, offset);
     }
     if (!supplemental && !poster && !scene && !composed)
         draw_side_tabs(app, pixels, colors, rail);

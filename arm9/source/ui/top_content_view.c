@@ -78,15 +78,8 @@ static void context(const App *app, uint16_t *pixels, TopContentIcon icon)
                  (unsigned long)title->low);
     }
     line(app, pixels, 82, 54, 160, handler, p.accent);
-    if (app->detail_tab && app->info_header_valid) {
-        char facts[80];
-        snprintf(facts, sizeof facts, "Code: %s / revision %u", app->info_code, app->info_revision);
-        line(app, pixels, 82, 70, 160, facts, p.text);
-        line(app, pixels, 82, 86, 160, app->info_title, p.muted);
-    } else {
-        line(app, pixels, 82, 70, 160, *native_route ? native_route : state->route, p.text);
-        line(app, pixels, 82, 86, 160, state->options, p.muted);
-    }
+    line(app, pixels, 82, 70, 160, *native_route ? native_route : state->route, p.text);
+    line(app, pixels, 82, 86, 160, state->options, p.muted);
     line(app, pixels, 82, 102, 160, state->save, p.muted);
     char credits[224];
     snprintf(credits, sizeof credits, "%s%s%s%s%s", state->developer,
@@ -96,7 +89,6 @@ static void context(const App *app, uint16_t *pixels, TopContentIcon icon)
     line(app, pixels, 12, 131, 232,
          state->metadata_invalid ? "Invalid optional metadata; launch is unaffected"
          : *state->description   ? state->description
-         : app->detail_tab       ? "Y: overview"
                                  : "Y: details",
          p.muted);
 }
