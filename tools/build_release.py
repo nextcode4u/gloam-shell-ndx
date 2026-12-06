@@ -90,6 +90,23 @@ def source_checkout(dependency: dict, cache: Path, offline: bool) -> Path:
     return destination
 
 
+def core_asset(dependency: dict, cache: Path, offline: bool) -> Path:
+    """Reuse a verified flat cache entry or isolate the newly selected bytes."""
+    legacy = cache / dependency["asset"]
+    if legacy.is_file() and not legacy.is_symlink() and sha256(legacy.read_bytes()) == dependency["sha256"]:
+        return legacy
+    return download(dependency, cache / dependency["sha256"], offline)
+
+
+def core_source(dependency: dict, cache: Path, offline: bool) -> Path:
+    """Keep previous source revisions available for offline release rebuilds."""
+    legacy = cache / dependency["id"]
+    if (legacy.is_dir() and not legacy.is_symlink() and (legacy / ".git").exists()
+            and git(legacy, "rev-parse", "HEAD") == dependency["commit"]):
+        return source_checkout(dependency, cache, offline)
+    return source_checkout(dependency, cache / dependency["commit"], offline)
+
+
 def export_source(directory: Path, prefix: str, modes: dict[str, int] | None = None) -> tuple[dict[str, bytes], dict[str, str]]:
     """Include every tracked file and initialized submodule at its recorded revision."""
     if modes is None:
@@ -162,12 +179,12 @@ def build_release(root: Path, offline: bool = False, *, addons: bool = False,
     source_modes = {}
     for dependency in lock["dependencies"]:
         print(f"Preparing {dependency['id']} {dependency['tag']}", flush=True)
-        asset = download(dependency, root / "build/release-cache", offline)
+        asset = core_asset(dependency, root / "build/release-cache", offline)
         members = release_files(asset, dependency)
         if set(installed) & set(members):
             raise ValueError("Dependencies install overlapping paths")
         installed.update(members)
-        checkout = source_checkout(dependency, root / "build/release-sources", offline)
+        checkout = core_source(dependency, root / "build/release-sources", offline)
         source, revisions = export_source(checkout, "dependencies/" + dependency["id"], source_modes)
         sources.update(source)
         provenance.append({**dependency, "source_revisions": revisions, "local_changes": []})

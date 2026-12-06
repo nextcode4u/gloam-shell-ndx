@@ -1,6 +1,7 @@
 """Archive isolation, reproducibility, integrity and clean-install/upgrade checks."""
 
 import hashlib
+import io
 import json
 import struct
 import subprocess
@@ -12,7 +13,7 @@ from unittest.mock import patch
 
 from tools import stage_sd
 from tools.build_forwarder import FILES, TITLE_ID, unsigned_tmd
-from tools.build_release import build_release, release_notices
+from tools.build_release import build_release, core_asset, release_notices
 from tools.package_development import package, sha256
 
 
@@ -207,6 +208,20 @@ class PackageTests(unittest.TestCase):
         self.catalog_path.write_text(json.dumps(catalog))
         with self.assertRaisesRegex(ValueError, "Private/generated"):
             package(self.root, self.output(), "0.1.0-dev")
+
+    def test_release_dependency_update_preserves_older_cached_bytes(self):
+        cache = self.root / "build/release-cache"
+        cache.mkdir()
+        original = cache / "backend.zip"
+        original.write_bytes(b"older official release")
+        new = b"new official release"
+        dependency = {"id": "test", "asset": original.name, "sha256": sha256(new),
+                      "url": "https://example.invalid/backend.zip"}
+        with patch("tools.build_release.urllib.request.urlopen", return_value=io.BytesIO(new)):
+            path = core_asset(dependency, cache, offline=False)
+        self.assertEqual(path.read_bytes(), new)
+        self.assertEqual(core_asset(dependency, cache, offline=True), path)
+        self.assertEqual(original.read_bytes(), b"older official release")
 
     def test_release_update_binary_notices_and_checksums(self):
         lock = self.root / "config/release-dependencies.json"
