@@ -9,13 +9,14 @@ Application: MicroDS
 
 Argv in the audited upstream build: direct.
 
-Firmware: Requires MC10.BIN or MC10.ROM; optional MCX.BIN/MCX.ROM. Put them in
-/roms/bios or beside emulator.
+Firmware: Requires MC10.BIN or MC10.ROM in /roms/bios or beside the emulator.
+Optional expansions require a user-supplied mcx128.bin or mcx32-sd.bin in
+/roms/bios.
 
 Add-on package: available; terms: MIT base + README noncommercial condition.
 
 Upstream: https://github.com/wavemotion-dave/MicroDS
-Release: https://github.com/wavemotion-dave/MicroDS/releases/tag/1.1
+Release: https://github.com/wavemotion-dave/MicroDS/releases/tag/1.2a
 
 Select the appropriate machine in MicroDS. .k7 is for compatible Alice tapes,
 not a generic tape format.

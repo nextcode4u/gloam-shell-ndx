@@ -51,8 +51,9 @@ replacement.
 lodjurds: Requires a user-supplied Atari Lynx BIOS, selected inside LodjurDS.
 Upstream explicitly says it is needed to run games; not included.
 
-microds: Requires MC10.BIN or MC10.ROM; optional MCX.BIN/MCX.ROM. Put them in
-/roms/bios or beside emulator.
+microds: Requires MC10.BIN or MC10.ROM in /roms/bios or beside the emulator.
+Optional expansions require a user-supplied mcx128.bin or mcx32-sd.bin in
+/roms/bios.
 
 neods: NeoDSConvert embeds the owner-supplied BIOS in each .neo game. The
 player reads no separate BIOS file. Convert original arcade ZIPs first.
