@@ -280,6 +280,7 @@ The installer downloads the player directly; it is not embedded in `addons.zip`.
 | [s8ds v1.1.8](https://github.com/FluBBaOfWard/S8DS/releases/tag/v1.1.8) | [direct](https://github.com/FluBBaOfWard/S8DS/blob/90f2c13368f0b2ceac7887802e77d516d6337436/source/Main.c) | Direct upstream download; Project-wide redistribution grant not found |
 | [scummvm v2026.4.1git-ds-discovery.2](https://github.com/nextcode4u/scummvm/releases/tag/v2026.4.1git-ds-discovery.2) | [collection discovery](https://github.com/nextcode4u/scummvm/blob/a886202ee506289cdafa3f5117d6b3c41fc6e50c/dists/ds/DISCOVERY.md) | Direct upstream download; GPL-3.0-or-later + constituent notices |
 | [snemulds TGDS1.65 (shim-compatible snapshot)](https://github.com/cotodevel/SnemulDS/tree/fde1a43132a8bf4bd497357f73f56503983cc357) | [TGDS-only](https://github.com/cotodevel/SnemulDS/blob/fde1a43132a8bf4bd497357f73f56503983cc357/arm9/source/main.c) | Bundled when pinned; GPL-2.0-or-later |
+| [snemulds-coprocessors DSP-1 + S-DD1 (shim v0.16 snapshots)](https://github.com/cotodevel/SnemulDS/tree/55f3d82347483580a571bfdf9f25e9ca18c9faf9) | [TGDS-only](https://github.com/Sanrax/snemulds-shim/releases/tag/v0.16) | Direct upstream download; GPL-2.0-or-later |
 | [snemulds-shim v0.16](https://github.com/Sanrax/snemulds-shim/releases/tag/v0.16) | [shim](https://github.com/Sanrax/snemulds-shim/blob/a8bd84b31f36802d2f37d3deca54a838c8e1730a/source/arguments.c) | Bundled when pinned; GPL-3.0-or-later + vendored notices |
 | [speccyse 2.2](https://github.com/wavemotion-dave/SpeccySE/releases/tag/2.2) | [direct](https://github.com/wavemotion-dave/SpeccySE/blob/85c85862470b69b75f6e49476a9c4ce992064bb3/arm9/source/SpeccySE.c) | Noncommercial opt-in; Custom noncommercial redistribution + core notices |
 | [stellads 8.4a](https://github.com/wavemotion-dave/StellaDS/releases/tag/8.4a) | [direct](https://github.com/wavemotion-dave/StellaDS/blob/1ff41dc60c4debacd4493bae5bb045cdbbef7800/arm9/source/main.cpp) | Bundled when pinned; GPL-2.0-or-later + BSD notices |
@@ -338,8 +339,13 @@ together. The pinned TGDS1.65 payload matches the reviewed shim, including its
 NTR/TWL route; moving branch builds are not interchangeable. The legacy optional
 payload and DSP/S-DD1 variants are not silently substituted. The pack retains
 the stable-only v0.15 sample INI: omitting `auto_version` keeps automatic switching
-off in v0.16. Existing user INIs are preserved. Install compatible alternate builds
-and enable that option only if you want automatic DSP/S-DD1 selection.
+off in v0.16. Existing user INIs are preserved. For optional DSP-1 or S-DD1 games, select
+**SNEmulDS DSP-1 and S-DD1** in SD Setup or pass `--only snemulds-coprocessors`
+(`-Only snemulds-coprocessors` in PowerShell). It downloads four matching
+binaries and leaves the INI alone. Copy the four variant paths and
+`auto_version = true` from the [shim v0.16 sample](https://github.com/Sanrax/snemulds-shim/releases/download/v0.16/snemulds-shim.ini)
+into your existing INI to enable automatic selection. Playback with these
+variants still needs hardware validation.
 
 ## BIOS and firmware
 

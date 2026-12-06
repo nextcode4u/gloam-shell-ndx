@@ -307,7 +307,7 @@ $apps = if ($catalog.PSObject.Properties.Name -contains 'updates') { $catalog.up
 $displayNames = @{
     'gameyob-dsi'='GameYob (DSi)'; 'gbarunner3'='GBARunner3'; 'nesds'='nesDS'; 'dslibris'='DSLibris';
     'dsxp'='DSXP'; 'scummvm'='ScummVM'; 'gimlids'='GimliDS'; 'hachibitto'='Hachibitto';
-    'picodrivetwl'='PicoDriveTWL'; 'snemulds'='SNEmulDS'; 'snemulds-shim'='SNEmulDS Shim';
+    'picodrivetwl'='PicoDriveTWL'; 'snemulds'='SNEmulDS'; 'snemulds-shim'='SNEmulDS Shim'; 'snemulds-coprocessors'='SNEmulDS DSP-1 and S-DD1';
     's8ds'='S8DS'; 'nitrografx'='NitroGrafx'; 'nitroswan'='NitroSwan'; 'ngpds'='NGPDS';
     'fastvideods'='FastVideoDSPlayer 2'; 'tuna-vids'='tuna-viDS'; 'rocketvideoplayer'='Rocket Video Player';
     'nintv-ds'='Nintellivision'; 'jenesisdsplus'='jEnesisDS Plus'; 'a5200ds'='A5200DS';

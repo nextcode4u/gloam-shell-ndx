@@ -73,7 +73,7 @@ function Convert-ReviewedCatalog($Data) {
             $item.notes = if ($app.PSObject.Properties.Name -contains 'compatibility_notes') { $app.compatibility_notes } else { 'Experimental build' }
         }
         if ($app.package.PSObject.Properties.Name -contains 'game_configs') { $item.game_configs = $app.package.game_configs }
-        if ($app.id -in @('snemulds', 'snemulds-shim')) { $item.requires = @('snemulds', 'snemulds-shim') }
+        if ($app.id -in @('snemulds', 'snemulds-coprocessors', 'snemulds-shim')) { $item.requires = @('snemulds', 'snemulds-shim') }
         if ($app.release -and $app.release.Contains('/releases/tag/')) { $item.release_tag = ($app.release -split '/releases/tag/', 2)[1] }
         [pscustomobject]$item
     }

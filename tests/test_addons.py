@@ -192,7 +192,7 @@ class AddonTests(unittest.TestCase):
         catalog = download_manifest(lock, bundled)
         ready = {a["id"] for a in catalog["applications"]}
         self.assertEqual(len(bundled), 15)
-        self.assertEqual(len(ready), 19)
+        self.assertEqual(len(ready), 20)
         self.assertFalse(ready & bundled)
         all_ids = {app["id"] for app in lock["applications"]}
         self.assertEqual(ready | bundled, all_ids)
@@ -208,9 +208,15 @@ class AddonTests(unittest.TestCase):
         self.assertNotIn("scummvm", bundled)
         with self.assertRaisesRegex(ValueError, "not eligible"):
             selected_applications(lock, only=["scummvm"])
-        self.assertEqual(len(catalog["updates"]), 34)
+        self.assertEqual(len(catalog["updates"]), 35)
         payload = next(a for a in catalog["updates"] if a["id"] == "snemulds")
         self.assertEqual(payload["requires"], ["snemulds", "snemulds-shim"])
+        variants = next(a for a in catalog["updates"] if a["id"] == "snemulds-coprocessors")
+        self.assertTrue(variants["experimental"])
+        self.assertEqual(variants["requires"], payload["requires"])
+        self.assertEqual({Path(f["destination"]).name for f in variants["files"]},
+                         {"SNEmulDS_dsp.nds", "SNEmulDS_dsp.srl",
+                          "SNEmulDS_sdd1.nds", "SNEmulDS_sdd1.srl"})
         self.assertTrue({"gbarunner3", "nesds", "tuna-vids", "ds994a"} <= ready)
         for app in catalog["applications"]:
             self.assertNotIn("source", app)

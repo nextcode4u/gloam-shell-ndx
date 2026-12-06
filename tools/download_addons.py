@@ -77,7 +77,7 @@ def reviewed_apps(catalog):
             item.update(experimental=True, notes=app.get("compatibility_notes", "Experimental build"))
         if "game_configs" in package:
             item["game_configs"] = package["game_configs"]
-        if app["id"] in {"snemulds", "snemulds-shim"}:
+        if app["id"] in {"snemulds", "snemulds-coprocessors", "snemulds-shim"}:
             item["requires"] = ["snemulds", "snemulds-shim"]
         release = app.get("release") or ""
         if "/releases/tag/" in release:

@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "reviewed": "2026-12-01",
+  "reviewed": "2026-12-05",
   "default_policy": "bundle approved entries with confirmed coverage; --noncommercial adds permitted no-profit packages; unconfirmed entries are direct-download only",
   "application_directory": "_nds/dsi-frontend/plugins/apps",
   "applications": [
@@ -3486,6 +3486,109 @@
       "license_evidence": "https://github.com/cotodevel/SnemulDS/tree/fde1a43132a8bf4bd497357f73f56503983cc357",
       "content_guidance": "roms/SNES/: .sfc, .smc",
       "bios_mode": "none"
+    },
+    {
+      "id": "snemulds-coprocessors",
+      "repository": "https://github.com/cotodevel/SnemulDS",
+      "version": "DSP-1 + S-DD1 (shim v0.16 snapshots)",
+      "commit": "55f3d82347483580a571bfdf9f25e9ca18c9faf9",
+      "release": "https://github.com/cotodevel/SnemulDS/tree/55f3d82347483580a571bfdf9f25e9ca18c9faf9",
+      "release_assets": [],
+      "argv": "TGDS-only",
+      "argv_evidence": "https://github.com/Sanrax/snemulds-shim/releases/tag/v0.16",
+      "redistribution": "download-only",
+      "license": "GPL-2.0-or-later",
+      "distribution_notes": "Optional NTR and TWL builds fetched from the two checksum-pinned source snapshots. No variant or existing shim INI is replaced implicitly.",
+      "bios": "No separate BIOS. Requires the standard SNEmulDS and shim installations.",
+      "package": {
+        "files": [
+          {
+            "download": {
+              "asset": "snemulds-dsp-source.tar.gz",
+              "url": "https://codeload.github.com/cotodevel/SnemulDS/tar.gz/55f3d82347483580a571bfdf9f25e9ca18c9faf9",
+              "sha256": "b6fd6966c74b1673e1357e1d5535918ab7ba9a94fc129093cfdc58c646c92419"
+            },
+            "member": "snemulds-55f3d82347483580a571bfdf9f25e9ca18c9faf9/release/arm7dldi-ntr/SNEmulDS_dsp.nds",
+            "format": "tar.gz",
+            "destination": "_nds/dsi-frontend/plugins/apps/SNEmulDS_dsp.nds",
+            "sha256": "292b70d62bb4092aa94e3723e3352bf3f309cba406bb02c665c9a7faac3a62c4"
+          },
+          {
+            "download": {
+              "asset": "snemulds-dsp-source.tar.gz",
+              "url": "https://codeload.github.com/cotodevel/SnemulDS/tar.gz/55f3d82347483580a571bfdf9f25e9ca18c9faf9",
+              "sha256": "b6fd6966c74b1673e1357e1d5535918ab7ba9a94fc129093cfdc58c646c92419"
+            },
+            "member": "snemulds-55f3d82347483580a571bfdf9f25e9ca18c9faf9/release/arm7dldi-twl/SNEmulDS_dsp.srl",
+            "format": "tar.gz",
+            "destination": "_nds/dsi-frontend/plugins/apps/SNEmulDS_dsp.srl",
+            "sha256": "36b84c717692ec4c5ae1388c545292de6ca43bff4b881df553d4bffb440c99c2"
+          },
+          {
+            "download": {
+              "asset": "snemulds-sdd1-source.tar.gz",
+              "url": "https://codeload.github.com/cotodevel/SnemulDS/tar.gz/5193c056f7e8b81ea83e427baea10cbb121dfc8f",
+              "sha256": "c5aede7de3b4671df0e5eddc3ce90101fe5f77268548b876375972493a1e6c7b"
+            },
+            "member": "snemulds-5193c056f7e8b81ea83e427baea10cbb121dfc8f/release/arm7dldi-ntr/SNEmulDS_sdd1.nds",
+            "format": "tar.gz",
+            "destination": "_nds/dsi-frontend/plugins/apps/SNEmulDS_sdd1.nds",
+            "sha256": "c4393f40ff41e51df95cd122819c3c9b0781c331bb0e73f08a91e3b235e3242a"
+          },
+          {
+            "download": {
+              "asset": "snemulds-sdd1-source.tar.gz",
+              "url": "https://codeload.github.com/cotodevel/SnemulDS/tar.gz/5193c056f7e8b81ea83e427baea10cbb121dfc8f",
+              "sha256": "c5aede7de3b4671df0e5eddc3ce90101fe5f77268548b876375972493a1e6c7b"
+            },
+            "member": "snemulds-5193c056f7e8b81ea83e427baea10cbb121dfc8f/release/arm7dldi-twl/SNEmulDS_sdd1.srl",
+            "format": "tar.gz",
+            "destination": "_nds/dsi-frontend/plugins/apps/SNEmulDS_sdd1.srl",
+            "sha256": "34a4063c98b099c4dabdb99c7b60c5c55f002c493e8e65a44f9fc0cbfd685e50"
+          }
+        ],
+        "source": {
+          "asset": "snemulds-dsp-source.tar.gz",
+          "url": "https://codeload.github.com/cotodevel/SnemulDS/tar.gz/55f3d82347483580a571bfdf9f25e9ca18c9faf9",
+          "sha256": "b6fd6966c74b1673e1357e1d5535918ab7ba9a94fc129093cfdc58c646c92419"
+        },
+        "notices": [
+          {
+            "member": "snemulds-55f3d82347483580a571bfdf9f25e9ca18c9faf9/LICENSE",
+            "destination": "LICENSE"
+          },
+          {
+            "member": "snemulds-55f3d82347483580a571bfdf9f25e9ca18c9faf9/README.md",
+            "destination": "README.md"
+          }
+        ],
+        "extra_sources": [
+          {
+            "download": {
+              "asset": "snemulds-sdd1-source.tar.gz",
+              "url": "https://codeload.github.com/cotodevel/SnemulDS/tar.gz/5193c056f7e8b81ea83e427baea10cbb121dfc8f",
+              "sha256": "c5aede7de3b4671df0e5eddc3ce90101fe5f77268548b876375972493a1e6c7b"
+            },
+            "path": "components/sdd1-source.tar.gz",
+            "notices": [
+              {
+                "member": "snemulds-5193c056f7e8b81ea83e427baea10cbb121dfc8f/LICENSE",
+                "destination": "LICENSE"
+              },
+              {
+                "member": "snemulds-5193c056f7e8b81ea83e427baea10cbb121dfc8f/README.md",
+                "destination": "README.md"
+              }
+            ]
+          }
+        ]
+      },
+      "bios_evidence": "https://github.com/Sanrax/snemulds-shim/releases/tag/v0.16",
+      "license_evidence": "https://github.com/cotodevel/SnemulDS/blob/55f3d82347483580a571bfdf9f25e9ca18c9faf9/LICENSE",
+      "content_guidance": "roms/SNES/: .sfc, .smc",
+      "bios_mode": "none",
+      "experimental": true,
+      "compatibility_notes": "Optional shim v0.16 DSP-1 and S-DD1 builds. After staging, enable auto_version in snemulds-shim.ini using the upstream v0.16 sample. Hardware playback is unverified."
     },
     {
       "id": "snemulds-shim",
