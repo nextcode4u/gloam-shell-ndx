@@ -920,8 +920,9 @@ static void draw_overlay(const App *app, uint16_t *pixels, Palette colors)
             }
             }
             draw_text_scrolling(pixels, 186, row, value,
-                                i == QUICK_ICON_SIZE && !layout_has_icons(app) ? colors.muted
-                                                                               : colors.accent,
+                                selected                                         ? ink
+                                : i == QUICK_ICON_SIZE && !layout_has_icons(app) ? colors.muted
+                                                                                 : colors.accent,
                                 57, app->selection_idle_frames, selected && !app->reduced_motion);
         }
     }
@@ -1263,15 +1264,19 @@ static void render_content(const App *app, uint16_t *top, uint16_t *bottom, cons
             draw_theme_scrollbar(&app->themes.active, bottom, 253, list_top, list_height,
                                  list_top + thumb_offset, thumb_height);
     }
-    draw_rectangle(bottom, 10, 176, 236, 1, colors.line);
-    draw_text_scrolling(bottom, 10, 179,
-                        app->library_jump_held ? "Y + Up/Down: jump initials"
-                        : app->rail_focus      ? "Up/Down tabs  A choose  B/X back"
-                        : app->browser_style == BROWSER_INDEX
-                            ? "< > groups  A open  Y info  X tabs"
-                            : ui_text(&app->language, UI_BROWSER_HINT),
-                        themes_footer_color(&app->themes.active, colors.muted), 236,
-                        app->frame_count, !app->reduced_motion);
+    /* A translucent modal can still reveal the browser. Its controls replace
+     * the browser legend, which otherwise ghosts through the modal footer. */
+    if (app->panel == PANEL_NONE) {
+        draw_rectangle(bottom, 10, 176, 236, 1, colors.line);
+        draw_text_scrolling(bottom, 10, 179,
+                            app->library_jump_held ? "Y + Up/Down: jump initials"
+                            : app->rail_focus      ? "Up/Down tabs  A choose  B/X back"
+                            : app->browser_style == BROWSER_INDEX
+                                ? "< > groups  A open  Y info  X tabs"
+                                : ui_text(&app->language, UI_BROWSER_HINT),
+                            themes_footer_color(&app->themes.active, colors.muted), 236,
+                            app->frame_count, !app->reduced_motion);
+    }
     if (app->startup_countdown) {
         char countdown[40];
         snprintf(countdown, sizeof countdown, "Auto launch in %u seconds",

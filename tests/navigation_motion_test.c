@@ -288,6 +288,28 @@ static void action_touch_bounds(void)
     }
 }
 
+static void modal_controls_replace_browser_legend(void)
+{
+    app = baseline;
+    app.panel = PANEL_QUICK;
+    app.panel_age = 24;
+    app.panel_selection = 0;
+    app.panel_scroll = 0;
+    app.reduced_motion = true;
+    render_app(&app, top.pixels, bottom.pixels, "22:30");
+    uint16_t selected_ink = themes_selection_text(&app.themes.active);
+    unsigned value_ink = 0;
+    int y = layout_panel_list_top(&app);
+    for (int row = y; row < y + UI_PANEL_ROW_HEIGHT; row++)
+        for (int x = 186; x < 243; x++)
+            value_ink += bottom.pixels[row * 256 + x] == selected_ink;
+    assert(value_ink > 0);
+    /* The normal browser legend starts at 179. The modal footer is above it. */
+    for (int row = 179; row < 190; row++)
+        for (int x = 12; x < 210; x++)
+            assert(bottom.pixels[row * 256 + x] != app.themes.active.palette.muted);
+}
+
 static void immediate_input(void)
 {
     app = baseline;
@@ -398,6 +420,7 @@ int main(int argc, char **argv)
     immediate_input();
     action_touch_bounds();
     scrollbar_tracks_viewport();
+    modal_controls_replace_browser_legend();
     touched_rows_stay_visible();
     collapsed_cheat_group_fills_window();
     puts("PASS: shared list motion, clipping, reversal, scope resets, immediate input and touch");
