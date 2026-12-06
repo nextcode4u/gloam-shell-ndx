@@ -10,7 +10,7 @@ param(
     [switch]$SmokeTest,
     [switch]$SmokeDirtySettings,
     [ValidateSet('Setup','Addons','Library','Organizer','Artwork','Settings','Themes','Maintenance')][string]$ScreenshotPage = 'Setup',
-    [ValidateSet('','CheckSupport','CheckSetup','SaveSettings','PreviewOrganization','InstallAddons','ArtworkScan','PreviewCatalogTheme','RefreshThemeCatalog','InstallCatalogTheme','BuildSearchIndex')][string]$SmokeAction,
+    [ValidateSet('','CheckSupport','CheckSetup','CheckSdFormat','SaveSettings','PreviewOrganization','InstallAddons','ArtworkScan','PreviewCatalogTheme','RefreshThemeCatalog','InstallCatalogTheme','BuildSearchIndex')][string]$SmokeAction,
     [string]$ScreenshotPath,
     [string]$SmokeOrganizerFolder,
     [string]$SmokeThemeId
@@ -84,6 +84,7 @@ function Load-Sd {
         $ui.TargetPath.Text = $script:Root
         throw 'Save or reload the pending settings before choosing another SD folder.'
     }
+    if ($nextRoot -ne $script:Root) { $ui.SdFormatPanel.Visibility = 'Collapsed' }
     $preserveSettings = $script:SettingsDirty -and $nextRoot -eq $script:Root
     Reset-GloamOrganizerPreview
     $script:Root = $nextRoot; $ui.TargetPath.Text = $script:Root
@@ -168,10 +169,18 @@ $timer.Add_Tick({
             $finishedJob = $script:Job
             $code = $script:Job.Process.ExitCode; $script:Job.Process.Dispose(); $script:Job = $null
             $ui.Workspace.IsEnabled = $true; $ui.TargetBar.IsEnabled = $true; $ui.Progress.Visibility = 'Collapsed'; $ui.CancelArtwork.Visibility='Collapsed'
-            if ($code -eq 0) { if ($finishedJob.Action -notin @('ThemeCatalog','ThemePreview')) { Load-Sd }; Complete-GloamOrganizerJob $finishedJob; Complete-GloamArtworkJob $finishedJob; $ui.Status.Text = 'Complete. You can safely remove the SD card after Windows finishes writing.'; Complete-GloamHealthJob $finishedJob; Complete-GloamThemeJob $finishedJob }
+            if ($code -eq 0) { if ($finishedJob.Action -notin @('ThemeCatalog','ThemePreview','CheckSdFormat')) { Load-Sd }; Complete-GloamOrganizerJob $finishedJob; Complete-GloamArtworkJob $finishedJob; $ui.Status.Text = 'Complete. You can safely remove the SD card after Windows finishes writing.'; Complete-GloamHealthJob $finishedJob; Complete-GloamThemeJob $finishedJob }
             elseif ($code -eq 3) { Complete-GloamArtworkJob $finishedJob; Complete-GloamHealthJob $finishedJob; $ui.Status.Text=if ($finishedJob.Action -eq 'BuildSearchIndex') { 'Search index cancelled. Previous index kept.' } elseif ($finishedJob.Action -like 'Theme*') { 'Theme operation cancelled. Existing themes were kept.' } else { 'Cancelled. Completed previews kept; SD artwork unchanged.' } }
             elseif ($code -eq 2) { Load-Sd; Complete-GloamArtworkJob $finishedJob; Complete-GloamHealthJob $finishedJob; $ui.Status.Text = 'Completed with failures. See the activity log for installed, preserved and failed apps.' }
             else { Reset-GloamOrganizerPreview; Load-GloamOrganizerJournals; $ui.Status.Text = 'Operation failed. See the activity log; existing backups were kept.' }
+            $report = Join-Path $finishedJob.Folder 'sd-format.json'
+            if ([IO.File]::Exists($report)) {
+                $check = [IO.File]::ReadAllText($report) | ConvertFrom-Json
+                $ui.SdFormatStatus.Text = if ($check.Geometry) { "$($check.Geometry)`n$($check.Details)" } else { $check.Details }
+                $ui.SdFormatPanel.Visibility = 'Visible'
+                if ($check.Status -eq 'Blocked') { $ui.Status.Text = 'SD card needs attention before installing.' }
+                elseif ($finishedJob.Action -eq 'CheckSdFormat') { $ui.Status.Text = 'SD format check complete. No files changed.' }
+            }
             if ($SmokeTest -and $SmokeAction) {
                 if ($SmokeDirtySettings -and (-not $script:SettingsDirty -or $ui.SettingMusicVolume.Value -ne 33)) { throw 'Pending settings were lost after a background check.' }
                 Write-Host ('GUI worker exit: ' + $code); $window.Close()
@@ -194,10 +203,11 @@ $ui.BrowseTarget.Add_Click({ Invoke-UiAction {
     if ($dialog.ShowDialog() -eq 'OK') { $ui.TargetPath.Text = $dialog.SelectedPath; Load-Sd }; $dialog.Dispose()
 } })
 $ui.LoadTarget.Add_Click({ Invoke-UiAction { Load-Sd } })
-foreach ($name in @('Install','UpdateRuntime','UpdateFrontend','InstallAddons','CheckAddons','UpdateAddons','CheckSupport','BuildSearchIndex')) {
+foreach ($name in @('Install','UpdateRuntime','UpdateFrontend','InstallAddons','CheckAddons','UpdateAddons','CheckSupport','BuildSearchIndex','CheckSdFormat')) {
     $ui[$name].Tag = $name
     $ui[$name].Add_Click({ param($sender,$eventArgs) Invoke-UiAction { param($action) Start-SetupJob $action } @([string]$sender.Tag) })
 }
+$ui.OpenSdGuide.Add_Click({ Invoke-UiAction { Start-Process $script:GloamSdGuide } })
 $ui.OpenSd.Add_Click({ Invoke-UiAction { Open-SdFolder '' } })
 $ui.OpenBackups.Add_Click({ Invoke-UiAction { Open-SdFolder '_nds/dsi-frontend/setup-backups' } })
 $ui.OpenThemes.Add_Click({ Invoke-UiAction { Open-SdFolder '_nds/dsi-frontend/themes' } })

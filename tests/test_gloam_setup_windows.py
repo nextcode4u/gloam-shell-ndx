@@ -1007,6 +1007,79 @@ if ($result.Name -ne 'Unknown' -or $result.Identification -notlike 'Filename*') 
         self.run_ps(command, success=False)
         self.assertEqual(destination.read_bytes(), b'Authored wallpaper fixture')
 
+    def test_sd_format_checks_filesystem_clusters_and_partition_geometry(self):
+        output = self.run_ps(r"""
+            $card = @{
+                Drive = 'E:\'; IsRoot = $true; DriveType = 'Removable'; Bus = 'USB'
+                FileSystem = 'FAT32'; ClusterBytes = 32768; PartitionStyle = 'MBR'
+                PartitionCount = 1; DiskBytes = 64GB; LogicalSectorBytes = 512; ReadOnly = $false
+            }
+            $cases = @(
+                @('recommended', @{}, 'Ready'),
+                @('fixed USB card', @{DriveType='Fixed'}, 'Ready'),
+                @('fixed SD slot subfolder', @{DriveType='Fixed'; Bus='SD'; IsRoot=$false}, 'Blocked'),
+                @('card subfolder', @{IsRoot=$false}, 'Blocked'),
+                @('exFAT', @{FileSystem='exFAT'}, 'Blocked'),
+                @('GPT', @{PartitionStyle='GPT'}, 'Blocked'),
+                @('large card with small clusters', @{ClusterBytes=4096}, 'Blocked'),
+                @('small card with formatter defaults', @{DiskBytes=16GB; ClusterBytes=4096}, 'Warning'),
+                @('oversized clusters', @{ClusterBytes=65536}, 'Blocked'),
+                @('protected', @{ReadOnly=$true}, 'Blocked'),
+                @('unknown layout', @{PartitionStyle=''; PartitionCount=0}, 'Warning'),
+                @('unknown cluster size', @{ClusterBytes=0}, 'Warning'),
+                @('multiple partitions', @{PartitionCount=2}, 'Warning'),
+                @('nonstandard sectors', @{LogicalSectorBytes=4096}, 'Warning'),
+                @('fixed USB staging', @{DriveType='Fixed'; FileSystem='NTFS'; IsRoot=$false}, 'Staging'),
+                @('PC staging', @{DriveType='Fixed'; Bus='NVMe'; FileSystem='NTFS'; IsRoot=$false}, 'Staging')
+            )
+            foreach ($case in $cases) {
+                $geometry = $card.Clone()
+                foreach ($property in $case[1].Keys) { $geometry[$property] = $case[1][$property] }
+                $result = Test-GloamSdGeometry ([pscustomobject]$geometry)
+                if ($result.Status -cne $case[2]) { throw ("Incorrect result for " + $case[0] + ': ' + $result.Status) }
+            }
+            (Test-GloamSdGeometry ([pscustomobject]$card)).Geometry
+        """)
+        self.assertIn('FAT32 | 32 KiB clusters | MBR | 1 partition | 64 GiB | 512 byte logical sectors', output)
+
+    def test_sd_format_worker_blocks_install_before_fetching_or_touching_card(self):
+        health = self.installer / 'gloam-setup-health.ps1'
+        with health.open('a') as script:
+            script.write("""
+function Get-GloamSdGeometry([string]$Root) {
+    [pscustomobject]@{
+        Drive='E:'; IsRoot=$true; DriveType='Removable'; Bus='USB'; FileSystem='exFAT'
+        ClusterBytes=32768; PartitionStyle='MBR'; PartitionCount=1; DiskBytes=64GB
+        LogicalSectorBytes=512; ReadOnly=$false
+    }
+}
+""")
+        request = self.root / 'job.json'
+        job = {'Action': 'Install', 'Target': win(self.sd), 'Offline': True,
+               'ReleaseDirectory': win(self.root / 'no package'), 'IncludeAddons': False}
+        request.write_text(json.dumps(job))
+        keep = self.sd / 'BOOT.NDS'
+        keep.write_bytes(b'Existing fixture')
+        command = '& ' + literal(win(self.installer / 'gloam-setup-worker.ps1')) + ' -Request ' + literal(win(request))
+        output = self.run_ps(command, success=False)
+        self.assertIn('Installation stopped before writing', output)
+        self.assertIn('https://dsi.cfw.guide/sd-card-setup.html', output)
+        self.assertEqual(json.loads((self.root / 'sd-format.json').read_text())['Status'], 'Blocked')
+        job['Action'] = 'CheckSdFormat'
+        request.write_text(json.dumps(job))
+        self.assertIn('exFAT', self.run_ps(command))
+        self.assertEqual(list(self.sd.iterdir()), [keep])
+        self.assertEqual(keep.read_bytes(), b'Existing fixture')
+
+    def test_gui_sd_format_check_allows_pc_staging_without_writes(self):
+        gui = literal(win(self.installer / 'gloam-setup.ps1'))
+        jobs = self.root / 'format jobs'
+        output = self.run_ps('& ' + gui + ' -Target $root -Offline -SmokeTest -SmokeAction CheckSdFormat -JobDirectory '
+                             + literal(win(jobs)))
+        self.assertIn('GUI worker exit: 0', output)
+        self.assertEqual(json.loads(next(jobs.rglob('sd-format.json')).read_text())['Status'], 'Staging')
+        self.assertEqual(list(self.sd.iterdir()), [])
+
     def test_worker_installs_verified_offline_release_and_rejects_changed_asset(self):
         package = self.root / 'release'
         package.mkdir()

@@ -19,7 +19,8 @@ Back up your card first. Gloam does not install Unlaunch.
     ```
 
 2. Choose your SD card and click **Use folder**.
-3. Select **Install / repair setup**.
+3. Select **Install / repair setup**. If the format check flags your card, follow the
+   [DSi SD card setup guide](https://dsi.cfw.guide/sd-card-setup.html).
 4. Safely eject the card, put it in your DSi and launch **BOOT.NDS**.
 
 ## Without the setup tool

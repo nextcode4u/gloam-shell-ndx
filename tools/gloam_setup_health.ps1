@@ -1,5 +1,96 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Read-only health/diagnostic inspection and explicitly requested asset repair.
+$script:GloamSdGuide = 'https://dsi.cfw.guide/sd-card-setup.html'
+
+function Get-GloamSdGeometry([string]$Root) {
+    $driveRoot = [IO.Path]::GetPathRoot($Root)
+    $geometry = [pscustomobject]@{
+        Drive = $driveRoot; IsRoot = $Root -eq $driveRoot; DriveType = ''; Bus = ''
+        FileSystem = ''; ClusterBytes = 0; PartitionStyle = ''; PartitionCount = 0
+        DiskBytes = 0; LogicalSectorBytes = 0; ReadOnly = $false
+    }
+    if ($driveRoot -notmatch '^[A-Za-z]:\\$') { return $geometry }
+    $drive = [IO.DriveInfo]::new($driveRoot)
+    $geometry.DriveType = [string]$drive.DriveType
+    if ($geometry.DriveType -notin @('Removable','Fixed')) { return $geometry }
+    $letter = $driveRoot[0]
+    try { $geometry.FileSystem = $drive.DriveFormat } catch { }
+    try {
+        $volume = Get-Volume -DriveLetter $letter -ErrorAction Stop
+        $geometry.ClusterBytes = [long]$volume.AllocationUnitSize
+        if (-not $geometry.FileSystem) { $geometry.FileSystem = [string]$volume.FileSystem }
+    } catch { } # Some Windows storage providers do not expose this information.
+    try {
+        $partition = Get-Partition -DriveLetter $letter -ErrorAction Stop
+        $disk = Get-Disk -Number $partition.DiskNumber -ErrorAction Stop
+        $geometry.Bus = [string]$disk.BusType
+        $geometry.PartitionStyle = [string]$disk.PartitionStyle
+        $geometry.PartitionCount = [int]$disk.NumberOfPartitions
+        $geometry.DiskBytes = [long]$disk.Size
+        $geometry.LogicalSectorBytes = [int]$disk.LogicalSectorSize
+        $geometry.ReadOnly = $disk.IsReadOnly -or $partition.IsReadOnly
+    } catch { } # A missing partition report is not proof the card is incompatible.
+    return $geometry
+}
+
+function Test-GloamSdGeometry($Geometry) {
+    $g = $Geometry
+    $result = [pscustomobject]@{ Status = ''; Details = ''; Geometry = '' }
+    # USB readers may expose SD cards as fixed disks. Treat a selected USB drive
+    # root as a card, while allowing a subfolder on a fixed USB disk as staging.
+    $isCard = $g.DriveType -eq 'Removable' -or $g.Bus -in @('SD','MMC') -or
+        ($g.IsRoot -and ($g.Bus -eq 'USB' -or $g.FileSystem -eq 'FAT32'))
+    if (-not $isCard) {
+        if ($g.IsRoot -and $g.DriveType -eq 'Fixed' -and -not $g.Bus) {
+            $result.Status = 'Warning'
+            $result.Details = 'Windows could not identify this drive. If this is your DSi card, verify its format in the guide.'
+        } else {
+            $result.Status = 'Staging'
+            $result.Details = 'Staging folder. Check the actual SD card before copying files to it.'
+        }
+        return $result
+    }
+
+    $format = if ($g.FileSystem) { $g.FileSystem } else { 'unknown format' }
+    $cluster = if ($g.ClusterBytes -and $g.ClusterBytes % 1KB -eq 0) { "$($g.ClusterBytes / 1KB) KiB clusters" }
+        elseif ($g.ClusterBytes) { "$($g.ClusterBytes) byte clusters" } else { 'unknown cluster size' }
+    $scheme = if ($g.PartitionStyle) { $g.PartitionStyle } else { 'unknown partition layout' }
+    $parts = @($g.Drive, $format, $cluster, $scheme)
+    if ($g.PartitionCount -eq 1) { $parts += '1 partition' }
+    elseif ($g.PartitionCount -gt 1) { $parts += "$($g.PartitionCount) partitions" }
+    if ($g.DiskBytes) { $parts += "$([Math]::Round($g.DiskBytes / 1GB, 1)) GiB" }
+    if ($g.LogicalSectorBytes) { $parts += "$($g.LogicalSectorBytes) byte logical sectors" }
+    $result.Geometry = $parts -join ' | '
+
+    if (-not $g.IsRoot) {
+        $result.Status = 'Blocked'
+        $result.Details = 'Select the root of the SD card, where BOOT.NDS belongs.'
+    } elseif ($g.ReadOnly) {
+        $result.Status = 'Blocked'
+        $result.Details = 'Windows reports that the card is read-only. Check the lock switch on the card or adapter.'
+    } elseif (($g.FileSystem -and $g.FileSystem -ne 'FAT32') -or $g.PartitionStyle -eq 'GPT' -or
+            $g.ClusterBytes -gt 32KB -or ($g.DiskBytes -gt 32GB -and $g.ClusterBytes -and $g.ClusterBytes -ne 32KB)) {
+        $result.Status = 'Blocked'
+        $result.Details = 'This card needs attention before installing. Back up its contents and follow the guide for FAT32, MBR and 32 KiB clusters.'
+    } elseif (-not $g.FileSystem -or -not $g.ClusterBytes -or $g.PartitionStyle -ne 'MBR' -or -not $g.PartitionCount) {
+        $result.Status = 'Warning'
+        $result.Details = 'Windows could not verify the whole SD layout. Check the card with the guide if you are unsure.'
+    } elseif ($g.PartitionCount -ne 1) {
+        $result.Status = 'Warning'
+        $result.Details = 'Windows sees multiple partitions. A single MBR partition is recommended for the DSi.'
+    } elseif ($g.LogicalSectorBytes -and $g.LogicalSectorBytes -ne 512) {
+        $result.Status = 'Warning'
+        $result.Details = 'The reader reports a nonstandard logical sector size. Verify the card layout with the guide.'
+    } elseif ($g.ClusterBytes -ne 32KB) {
+        $result.Status = 'Warning'
+        $result.Details = '32 KiB clusters are recommended. SD cards of 32 GB or less can use their formatter defaults.'
+    } else {
+        $result.Status = 'Ready'
+        $result.Details = 'SD format looks right for the DSi. This does not test the card for errors.'
+    }
+    return $result
+}
+
 function Test-GloamScriptFontBytes([byte[]]$Data, [string]$Id) {
     if ($Id -notin @('japanese','extended')) { throw 'Unsupported shared script font name.' }
     if ($Data.Length -lt 20 -or $Data.Length -gt (20+16416*29) -or [Text.Encoding]::ASCII.GetString($Data,0,8) -cne 'GSFONT01') { throw 'Invalid script font header or size.' }

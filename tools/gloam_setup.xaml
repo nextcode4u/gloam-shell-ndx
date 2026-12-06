@@ -129,12 +129,22 @@
         <ColumnDefinition Width="Auto"/>
         <ColumnDefinition Width="Auto"/>
       </Grid.ColumnDefinitions>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
       <StackPanel>
         <TextBlock Text="SD card or staging folder"/>
         <TextBox x:Name="TargetPath" ToolTip="Choose the root of the SD card, where BOOT.NDS belongs."/>
       </StackPanel>
       <Button x:Name="BrowseTarget" Grid.Column="1" Content="Choose folder..." Margin="12,22,8,12"/>
       <Button x:Name="LoadTarget" Grid.Column="2" Content="Use folder" Margin="0,22,0,12"/>
+      <StackPanel x:Name="SdFormatPanel" Grid.Row="1" Grid.ColumnSpan="3" Visibility="Collapsed">
+        <TextBlock x:Name="SdFormatStatus" TextWrapping="Wrap"/>
+        <TextBlock>
+          <Hyperlink x:Name="OpenSdGuide" Foreground="#CEBFFA">Open the DSi SD card setup guide</Hyperlink>
+        </TextBlock>
+      </StackPanel>
     </Grid>
     <Grid Grid.Row="2">
       <Grid.ColumnDefinitions>
@@ -163,6 +173,7 @@
               <Button x:Name="Install" Content="Install / repair setup" Background="#6B548E"/>
               <Button x:Name="UpdateRuntime" Content="Update Gloam + backends"/>
               <Button x:Name="UpdateFrontend" Content="Update BOOT.NDS only"/>
+              <Button x:Name="CheckSdFormat" Content="Check SD format" ToolTip="Check FAT32, cluster size and partition layout without changing the card."/>
             </WrapPanel>
             <TextBlock Text="Install fills missing setup files and updates BOOT.NDS. Existing settings, themes, associations, BIOS and saves are kept. Replaced files receive backups." Style="{StaticResource Muted}" Margin="0,8,0,18"/>
             <TextBlock Text="Already set up?" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,10"/>

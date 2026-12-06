@@ -27,6 +27,16 @@ A DSi homebrew boot method with SD access is still required; see
 
 ## Setup and updates
 
+**Check SD format** shows the card's filesystem, cluster size and partition
+layout before you install. SD Setup also checks automatically before installing
+or updating Gloam and add-ons. Use FAT32 with one MBR partition and 32 KiB
+clusters. Smaller cards can use their formatter defaults. Staging folders on
+your PC do not need FAT32.
+
+If the card needs attention, back up its contents and follow the
+[DSi SD card setup guide](https://dsi.cfw.guide/sd-card-setup.html).
+Gloam never formats your card or runs a write test.
+
 - **Install / repair setup** downloads the current checked `sd.zip`. It fills
   missing runtime files and replaces `BOOT.NDS`, while retaining existing
   configuration, themes, associations, BIOS, saves and other applications.

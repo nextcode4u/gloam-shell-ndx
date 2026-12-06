@@ -17,6 +17,19 @@ try {
     $job = Get-Content -LiteralPath $Request -Raw -Encoding UTF8 | ConvertFrom-Json
     $script:GloamCancelFile = Join-Path ([IO.Path]::GetDirectoryName($Request)) 'cancel'
     $root = Get-GloamRoot $job.Target
+    $sdWrites = @('Install','UpdateRuntime','UpdateFrontend','InstallBundled','RepairAssets',
+        'InstallAddons','UpdateAddons','ThemeInstall')
+    if ($job.Action -eq 'CheckSdFormat' -or $job.Action -in $sdWrites) {
+        $check = Test-GloamSdGeometry (Get-GloamSdGeometry $root)
+        $report = Join-Path ([IO.Path]::GetDirectoryName($Request)) 'sd-format.json'
+        [IO.File]::WriteAllText($report, ($check | ConvertTo-Json), [Text.UTF8Encoding]::new($false))
+        if ($check.Geometry) { Write-Host $check.Geometry }
+        Write-Host $check.Details
+        if ($check.Status -in @('Blocked','Warning')) { Write-Host $script:GloamSdGuide }
+        if ($check.Status -eq 'Blocked' -and $job.Action -ne 'CheckSdFormat') {
+            throw 'Installation stopped before writing to the SD card. See the SD format check above.'
+        }
+    }
     $directory = [string]$job.ReleaseDirectory
     if (-not $job.Offline -and $job.Action -in @('Install','UpdateRuntime','UpdateFrontend','InstallBundled','RepairAssets')) {
         $release = Get-GloamRelease (Join-Path ([IO.Path]::GetDirectoryName($Request)) 'lookup')
@@ -105,7 +118,7 @@ try {
         }
         'ApplyOrganization' { Invoke-GloamOrganization $root $job.Options.Plan $job.Options.Hash }
         'UndoOrganization' { Undo-GloamOrganization $root $job.Options.Journal }
-        'CheckSetup' { }
+        { $_ -in @('CheckSetup','CheckSdFormat') } { }
         'RepairAssets' { Repair-GloamSharedAssets $root (Get-GloamPackage $directory 'sd.zip' -Offline:$job.Offline) }
         'ImportLanguage' { Import-GloamLanguagePack $root ([string[]]$job.Sources) }
         'ExportConfiguration' { Export-GloamConfiguration $root $job.Options.Path }
