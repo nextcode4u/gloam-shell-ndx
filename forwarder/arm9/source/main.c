@@ -14,12 +14,8 @@ static bool target_ready(void)
     FILE *file = fopen("sd:/BOOT.NDS", "rb");
     if (!file)
         return false;
-    unsigned char header[0x240];
-    size_t bytes = fread(header, 1, sizeof header, file);
-    bool measured = !fseek(file, 0, SEEK_END);
-    long size = measured ? ftell(file) : -1;
-    fclose(file);
-    return size >= 0 && forwarder_target_valid(header, bytes, (uint64_t)size);
+    bool valid = forwarder_target_file(file);
+    return !fclose(file) && valid;
 }
 static void open_gloam(void)
 {

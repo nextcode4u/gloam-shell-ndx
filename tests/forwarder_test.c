@@ -33,6 +33,14 @@ int main(void)
     le32(header + 0x30, 0x5000);
     le32(header + 0x3C, 0x1000);
     assert(forwarder_target_valid(header, sizeof header, 0x6000));
+    FILE *file = tmpfile();
+    assert(file && fwrite(header, 1, sizeof header, file) == sizeof header && !fflush(file));
+    rewind(file);
+    assert(!forwarder_target_file(file));
+    assert(!fseek(file, 0x5FFF, SEEK_SET) && fputc(0, file) == 0 && !fflush(file));
+    rewind(file);
+    assert(forwarder_target_file(file) && ftell(file) == (long)sizeof header);
+    assert(!fclose(file));
     assert(!forwarder_target_valid(header, 512, 0x6000));
     assert(!forwarder_target_valid(header, sizeof header, 0x5FFF));
     memcpy(header + 12, "GLDX", 4);
