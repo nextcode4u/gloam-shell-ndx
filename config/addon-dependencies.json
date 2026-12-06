@@ -2045,60 +2045,60 @@
     {
       "id": "microds",
       "repository": "https://github.com/wavemotion-dave/MicroDS",
-      "version": "1.1",
-      "commit": "9a74db2c6aa58df1cfe530f52e723d2aa2e74e09",
-      "release": "https://github.com/wavemotion-dave/MicroDS/releases/tag/1.1",
+      "version": "1.2a",
+      "commit": "f89feff06bb079b7fe2035aab1074fe7ea89d23f",
+      "release": "https://github.com/wavemotion-dave/MicroDS/releases/tag/1.2a",
       "release_assets": [
         {
           "name": "LICENSE",
-          "url": "https://github.com/wavemotion-dave/MicroDS/releases/download/1.1/LICENSE"
+          "url": "https://github.com/wavemotion-dave/MicroDS/releases/download/1.2a/LICENSE"
         },
         {
           "name": "MicroDS.nds",
-          "url": "https://github.com/wavemotion-dave/MicroDS/releases/download/1.1/MicroDS.nds"
+          "url": "https://github.com/wavemotion-dave/MicroDS/releases/download/1.2a/MicroDS.nds"
         },
         {
           "name": "README.md",
-          "url": "https://github.com/wavemotion-dave/MicroDS/releases/download/1.1/README.md"
+          "url": "https://github.com/wavemotion-dave/MicroDS/releases/download/1.2a/README.md"
         }
       ],
       "argv": "direct",
-      "argv_evidence": "https://github.com/wavemotion-dave/MicroDS/blob/9a74db2c6aa58df1cfe530f52e723d2aa2e74e09/arm9/source/MicroDS.c",
+      "argv_evidence": "https://github.com/wavemotion-dave/MicroDS/blob/f89feff06bb079b7fe2035aab1074fe7ea89d23f/arm9/source/MicroDS.c",
       "redistribution": "noncommercial",
       "license": "MIT base + README noncommercial condition",
       "distribution_notes": "Root LICENSE covers the MIT base; README adds a noncommercial condition for the derivative. Preserve both; do not label the whole app MIT.",
-      "bios": "Requires MC10.BIN or MC10.ROM; optional MCX.BIN/MCX.ROM. Put them in /roms/bios or beside emulator.",
+      "bios": "Requires MC10.BIN or MC10.ROM in /roms/bios or beside the emulator. Optional expansions require a user-supplied mcx128.bin or mcx32-sd.bin in /roms/bios.",
       "package": {
         "source": {
-          "asset": "microds-source.tar.gz",
-          "url": "https://codeload.github.com/wavemotion-dave/MicroDS/tar.gz/9a74db2c6aa58df1cfe530f52e723d2aa2e74e09",
-          "sha256": "bdcadf1c95c1039af2f9d5b90f07e14dd2f90e8d319bc290e2c5dd57eefdd450"
+          "asset": "microds-1.2a-source.tar.gz",
+          "url": "https://codeload.github.com/wavemotion-dave/MicroDS/tar.gz/f89feff06bb079b7fe2035aab1074fe7ea89d23f",
+          "sha256": "67ef40e213542ea1864b4c38149cacdf3d502165e3680c0e7a372b703448028d"
         },
         "files": [
           {
             "download": {
-              "asset": "microds-MicroDS.nds",
-              "url": "https://github.com/wavemotion-dave/MicroDS/releases/download/1.1/MicroDS.nds",
-              "sha256": "273dc429271f5b88bd97cb4296c20da52b3e3823b1412bd599112446770c3063"
+              "asset": "microds-1.2a.nds",
+              "url": "https://github.com/wavemotion-dave/MicroDS/releases/download/1.2a/MicroDS.nds",
+              "sha256": "c9050cff0741a0dc42b109b5e814b32c914743a720c7efc1c01ff32ef8d09d5c"
             },
             "format": "raw",
             "destination": "_nds/dsi-frontend/plugins/apps/MicroDS.nds",
-            "sha256": "273dc429271f5b88bd97cb4296c20da52b3e3823b1412bd599112446770c3063"
+            "sha256": "c9050cff0741a0dc42b109b5e814b32c914743a720c7efc1c01ff32ef8d09d5c"
           }
         ],
         "notices": [
           {
-            "member": "MicroDS-9a74db2c6aa58df1cfe530f52e723d2aa2e74e09/LICENSE",
+            "member": "MicroDS-f89feff06bb079b7fe2035aab1074fe7ea89d23f/LICENSE",
             "destination": "LICENSE"
           },
           {
-            "member": "MicroDS-9a74db2c6aa58df1cfe530f52e723d2aa2e74e09/README.md",
+            "member": "MicroDS-f89feff06bb079b7fe2035aab1074fe7ea89d23f/README.md",
             "destination": "README.md"
           }
         ]
       },
-      "bios_evidence": "https://github.com/wavemotion-dave/MicroDS/blob/9a74db2c6aa58df1cfe530f52e723d2aa2e74e09/README.md",
-      "license_evidence": "https://github.com/wavemotion-dave/MicroDS/tree/9a74db2c6aa58df1cfe530f52e723d2aa2e74e09",
+      "bios_evidence": "https://github.com/wavemotion-dave/MicroDS/blob/f89feff06bb079b7fe2035aab1074fe7ea89d23f/README.md",
+      "license_evidence": "https://github.com/wavemotion-dave/MicroDS/tree/f89feff06bb079b7fe2035aab1074fe7ea89d23f",
       "support_requirements": [
         {
           "label": "MC-10 BASIC",
@@ -2121,6 +2121,24 @@
             ],
             [
               "_nds/dsi-frontend/plugins/apps/MC10.ROM"
+            ]
+          ]
+        },
+        {
+          "label": "MCX-128 expansion ROM",
+          "scope": "optional",
+          "any_of": [
+            [
+              "roms/bios/mcx128.bin"
+            ]
+          ]
+        },
+        {
+          "label": "MCX32-SD expansion ROM",
+          "scope": "optional",
+          "any_of": [
+            [
+              "roms/bios/mcx32-sd.bin"
             ]
           ]
         }
