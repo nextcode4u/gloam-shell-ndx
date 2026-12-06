@@ -161,7 +161,7 @@ int main(int argc, char **argv)
     app.browser_style = BROWSER_GRID;
     app.icon_size = ICON_SMALL;
     browser_reflow(&app);
-    assert(layout_visible_rows(&app) == 12 && layout_list_bottom(&app) == 161);
+    assert(layout_visible_rows(&app) == 12 && layout_list_bottom(&app) == 167);
     browser_direction(&app, 0, 1);
     assert(app.locations[1].selected == 2);
     browser_direction(&app, 0, -1);
@@ -175,7 +175,7 @@ int main(int argc, char **argv)
     app.icon_size = ICON_MEDIUM;
     browser_reflow(&app);
     assert(layout_icon_size(&app) == 24 && layout_grid_columns(&app) == 3);
-    assert(layout_row_height(&app) == 44 && layout_visible_rows(&app) == 6);
+    assert(layout_row_height(&app) == 42 && layout_visible_rows(&app) == 9);
     assert(layout_shelf_icon_size(&app) == 40);
     app_adjust_control(&app, QUICK_ICON_SIZE, -1);
     assert(app.icon_size == ICON_SMALL);
@@ -349,6 +349,45 @@ int main(int argc, char **argv)
     browser_index_jump(&app, -1);
     for (int i = 0; i < LIBRARY_INDEX_GROUPS; i++)
         assert(app.library_index_counts[i] == 0);
+    /* System has 144 pixels without a folder path. A padded 3-column Large
+     * grid still fits three rows at the tallest supported body font. */
+    app_category(&app, CATEGORY_SYSTEM);
+    app.browser_style = BROWSER_GRID;
+    app.icon_size = ICON_LARGE;
+    app.themes.active.large_grid_columns = 3;
+    app.themes.active.row_padding = 12;
+    app.themes.active.font.height = 16;
+    app.reduced_motion = true;
+    app.show_icon_labels = true;
+    app.locations[CATEGORY_SYSTEM].selected = 0;
+    app.entry_count = 6;
+    browser_reflow(&app);
+    assert(layout_row_height(&app) == 48 && layout_visible_rows(&app) == 9);
+    assert(layout_list_bottom(&app) == UI_LIST_BOTTOM);
+    int last_row = layout_list_top(CATEGORY_SYSTEM) + 2 * layout_row_height(&app);
+    static uint16_t empty_row[256 * 48];
+    render_app(&app, top.pixels, bottom.pixels, "12:00");
+    memcpy(empty_row, bottom.pixels + last_row * 256, sizeof empty_row);
+    assert(grid_touch_index(&app, 15, last_row + 8) == -1);
+    for (int i = 6; i < 10; i++) {
+        memset(&app.entries[i], 0, sizeof app.entries[i]);
+        app.entries[i].kind = ITEM_DIRECTORY;
+        snprintf(app.entries[i].name, sizeof app.entries[i].name, "Long installed title %d", i);
+    }
+    app.entry_count = 10;
+    browser_reflow(&app);
+    render_app(&app, top.pixels, bottom.pixels, "12:00");
+    assert(memcmp(empty_row, bottom.pixels + last_row * 256, sizeof empty_row));
+    assert(grid_touch_index(&app, 15, last_row + 8) == 6);
+    assert(grid_touch_index(&app, 15 + 2 * layout_grid_cell_width(&app), UI_LIST_BOTTOM - 1) == 8);
+    assert(grid_touch_index(&app, 15, UI_LIST_BOTTOM) == -1);
+    browser_direction(&app, 0, 1);
+    browser_direction(&app, 0, 1);
+    assert(app.locations[CATEGORY_SYSTEM].selected == 6 && !app.locations[CATEGORY_SYSTEM].scroll);
+    browser_direction(&app, 0, 1);
+    assert(app.locations[CATEGORY_SYSTEM].selected == 9 &&
+           app.locations[CATEGORY_SYSTEM].scroll == 3);
+    assert(grid_touch_index(&app, 15, last_row + 8) == 9);
     puts("PASS: bounded PCM validation/alignment, audio persistence/recovery, grid "
          "navigation/touch/render bounds");
 }

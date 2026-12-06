@@ -269,8 +269,8 @@ int main(int argc, char **argv)
     assert(!memcmp(themes_icon(&app.themes.active, PLACEHOLDER_FOLDER), expected, sizeof expected));
     assert(app.themes.active.palette.bg != original.palette.bg);
     assert(app.browser_style == BROWSER_GRID && app.icon_size == ICON_LARGE);
-    assert(layout_grid_columns(&app) == 3 && layout_row_height(&app) == 58);
-    assert(layout_visible_rows(&app) == 6); /* Home grid keeps two rows of three. */
+    assert(layout_grid_columns(&app) == 3 && layout_row_height(&app) == 48);
+    assert(layout_visible_rows(&app) == 9); /* Home can fit three rows of three. */
     render_app(&app, top, bottom, "12:00");
     assert(app_save(&app));
     app_init(&restored, root, true, true);

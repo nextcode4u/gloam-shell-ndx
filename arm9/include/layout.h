@@ -78,6 +78,50 @@ static inline int layout_text_height(const App *app)
     return height < 12 ? 12 : height;
 }
 
+static inline int layout_grid_bezel(const App *app)
+{
+    return themes_component(&app->themes.active, THEME_ICON_FRAME) ? 2 : 0;
+}
+
+static inline int layout_grid_font_height(const App *app)
+{
+    return (int)font_height(&app->themes.active.font);
+}
+
+static inline int layout_grid_row_height(const App *app, int available, int padding)
+{
+    int size = layout_icon_size(app), bezel = layout_grid_bezel(app);
+    int font = layout_grid_font_height(app);
+    bool stacked = app->icon_size != ICON_SMALL;
+    int preferred = (stacked ? size + 20 : 20) + padding;
+    int minimum = size + 2 * bezel + 2;
+    if (app->show_icon_labels) {
+        if (stacked) {
+            /* Large tiles may trim an icon to 26px to fit a complete third
+             * row, still larger than the 24px Medium icon. Keep the caption
+             * and its bezel clearance at the theme's actual font height. */
+            minimum = (app->icon_size == ICON_LARGE ? 26 : size) + 2 * bezel + font + 2;
+            int floor = app->icon_size == ICON_LARGE ? 46 : 40;
+            if (minimum < floor)
+                minimum = floor;
+        } else if (minimum < font + 2) {
+            minimum = font + 2;
+        }
+    }
+    if (preferred < minimum)
+        preferred = minimum;
+    int rows = available / preferred;
+    if (stacked) {
+        int compact_rows = available / minimum;
+        int limit = app->show_icon_labels ? 3 : 4;
+        if (compact_rows > limit)
+            compact_rows = limit;
+        if (rows < compact_rows)
+            rows = compact_rows;
+    }
+    return rows > 0 ? available / rows : minimum;
+}
+
 static inline int layout_row_height(const App *app)
 {
     if (app->browser_style == BROWSER_SHELF)
@@ -85,11 +129,9 @@ static inline int layout_row_height(const App *app)
     unsigned padding = app->themes.active.row_padding;
     if (padding > 12)
         padding = 0;
+    int available = UI_LIST_BOTTOM - layout_list_top(app->category);
     if (layout_is_grid(app))
-        return (app->icon_size == ICON_LARGE    ? 52
-                : app->icon_size == ICON_MEDIUM ? 44
-                                                : 20) +
-               (int)padding;
+        return layout_grid_row_height(app, available, (int)padding);
 
     int text = layout_text_height(app);
     int content = text;
@@ -109,8 +151,7 @@ static inline int layout_row_height(const App *app)
 
     /* Home/System have no path line. Fit complete rows to each tab's actual
      * viewport, then share spare pixels between them instead of leaving a
-     * large empty strip above the footer. Grid/Shelf retain their tile geometry. */
-    int available = UI_LIST_BOTTOM - layout_list_top(app->category);
+     * large empty strip above the footer. */
     int rows = available / minimum;
     return rows > 0 ? available / rows : minimum;
 }

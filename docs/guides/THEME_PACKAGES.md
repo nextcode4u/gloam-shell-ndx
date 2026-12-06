@@ -324,8 +324,10 @@ Selection frames stay anchored so borders do not cross neighbouring labels;
 built-in flat highlights retain their slide animation.
 
 `row_padding` requests 0–12 pixels of spacing around row/cell content. Font and
-bezel bounds take priority; drawing and touch/navigation share the resolved size. Large Grid accepts 2–4 columns and
-allocates its label width from the actual cell width. Medium Grid uses three columns. Small Grid keeps two
+bezel bounds take priority. Grid can reduce extra padding and slightly shrink
+a Large icon to fit a complete row. Drawing, touch and navigation share the
+resolved size. Large Grid accepts 2–4 columns and uses the cell width for labels.
+Medium Grid uses three columns. Small Grid keeps two
 columns to protect label readability. Invalid layout values reject the package
 without changing the active theme. Settings, required navigation and font-cell bounds retain their native geometry. Arbitrary widget positions and
 unbounded custom layout scripts are not supported. Optional component artwork

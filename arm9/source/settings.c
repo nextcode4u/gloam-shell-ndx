@@ -783,6 +783,7 @@ void settings_adjust(App *app, int direction)
         return;
     case OPT_ICON_LABELS:
         app->show_icon_labels = !app->show_icon_labels;
+        browser_ensure_visible(app);
         break;
     case OPT_VIEW:
         app_adjust_control(app, QUICK_BROWSER_STYLE, direction);

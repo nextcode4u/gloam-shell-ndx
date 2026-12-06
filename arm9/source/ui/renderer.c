@@ -1030,7 +1030,16 @@ static void draw_grid(const App *app, uint16_t *pixels, Palette colors)
 {
     const Location *location = &app->locations[app->category];
     int height = layout_row_height(app), size = layout_icon_size(app);
-    int columns = layout_grid_columns(app);
+    int columns = layout_grid_columns(app), width = layout_grid_cell_width(app);
+    int label_height = layout_grid_font_height(app), bezel = layout_grid_bezel(app);
+    bool labels = app->show_icon_labels, stacked = app->icon_size != ICON_SMALL;
+    int label_y = stacked ? height - label_height - 2 : (height - label_height) / 2;
+    int icon_space = labels && stacked ? label_y - 2 * bezel : height - 2 * bezel;
+    if (size > icon_space)
+        size = icon_space;
+    int icon_y = bezel + (icon_space - size) / 2;
+    int icon_x = labels && !stacked ? 4 : (width - size) / 2;
+    int label_x = stacked ? 5 : icon_x + size + bezel + 2;
     DrawList list = draw_list_begin(app, location->selected / columns, location->scroll / columns,
                                     layout_list_top(app->category), height,
                                     layout_visible_rows(app) / columns, app->panel == PANEL_NONE);
@@ -1038,38 +1047,25 @@ static void draw_grid(const App *app, uint16_t *pixels, Palette colors)
         int index = list.first * columns + cell;
         if (index >= app->entry_count)
             break;
-        int x = 6 + (cell % layout_grid_columns(app)) * layout_grid_cell_width(app);
+        int x = 6 + (cell % columns) * width;
         int y = draw_list_y(&list, index / columns);
         bool selected = index == location->selected;
         bool skinned = draw_theme_component(&app->themes.active, pixels,
                                             selected ? THEME_CARD_SELECTED : THEME_CARD, x, y,
-                                            layout_grid_cell_width(app) - 1, height - 1);
+                                            width - 1, height - 1);
         if (selected && !skinned)
-            draw_theme_selection(&app->themes.active, pixels, x, y, layout_grid_cell_width(app) - 1,
-                                 height - 1);
+            draw_theme_selection(&app->themes.active, pixels, x, y, width - 1, height - 1);
         if (selected)
-            draw_theme_focus(app, pixels, x, y, layout_grid_cell_width(app) - 1, height - 1,
+            draw_theme_focus(app, pixels, x, y, width - 1, height - 1,
                              app->selection_idle_frames);
-        char name[256];
-        browser_display_name(app, &app->entries[index], name);
-        if (!app->show_icon_labels) {
-            draw_browser_icon(app, pixels, index, x + (layout_grid_cell_width(app) - size) / 2,
-                              y + (height - size) / 2, size,
-                              selected ? colors.accent : colors.muted);
-        } else if (app->icon_size == ICON_SMALL) {
-            draw_browser_icon(app, pixels, index, x + 4, y + 2, size,
-                              selected ? colors.accent : colors.muted);
-            draw_text_scrolling(pixels, x + 24, y + 4, name,
+        draw_browser_icon(app, pixels, index, x + icon_x, y + icon_y, size,
+                          selected ? colors.accent : colors.muted);
+        if (labels) {
+            char name[256];
+            browser_display_name(app, &app->entries[index], name);
+            draw_text_scrolling(pixels, x + label_x, y + label_y, name,
                                 selected ? themes_selection_text(&app->themes.active) : colors.text,
-                                13 * FONT_WIDTH, app->selection_idle_frames,
-                                selected && !app->reduced_motion);
-        } else {
-            draw_browser_icon(app, pixels, index, x + (layout_grid_cell_width(app) - size) / 2,
-                              y + 4, size, selected ? colors.accent : colors.muted);
-            draw_text_scrolling(pixels, x + 5, y + height - (int)font_height(font_current()) - 2,
-                                name,
-                                selected ? themes_selection_text(&app->themes.active) : colors.text,
-                                layout_grid_cell_width(app) - 10, app->selection_idle_frames,
+                                width - label_x - 5, app->selection_idle_frames,
                                 selected && !app->reduced_motion);
         }
     }
