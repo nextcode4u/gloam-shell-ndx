@@ -311,6 +311,7 @@ typedef struct {
     int count, selected, scroll;
     bool open, ready;
     bool pending, loading, reuse_active;
+    unsigned text_started_frame;
     char status[96];
 } ThemeState;
 #define RECENT_CAP 16

@@ -278,7 +278,9 @@ int main(int argc, char **argv)
     assert(!memcmp(&app.themes.active.font, &restored.themes.active.font, sizeof original.font));
     themes_open(&restored);
     themes_preview(&restored);
+    restored.frame_count = 60;
     themes_move(&restored, 2); /* copper -> invalid package */
+    assert(restored.themes.text_started_frame == 60);
     themes_preview(&restored);
     assert(!restored.themes.ready);
     themes_apply(&restored);

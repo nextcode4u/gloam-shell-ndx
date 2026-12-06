@@ -8,6 +8,7 @@ void themes_render(const App *app, uint16_t *top, uint16_t *bottom)
     const ThemeState *state = &app->themes;
     const ThemePackage *package = state->ready ? &state->candidate : &state->active;
     ThemePalette palette = package->palette;
+    unsigned elapsed = app->frame_count - state->text_started_frame;
     themes_background_draw(package, 0, top);
     draw_theme_chrome(package, top, 22);
     themes_background_draw(package, 1, bottom);
@@ -20,12 +21,14 @@ void themes_render(const App *app, uint16_t *top, uint16_t *bottom)
         draw_theme_component(package, top, THEME_CARD, 14, 44, 48, 48);
         draw_theme_icon(package, top, 18, 48, 40, PLACEHOLDER_FOLDER, palette.accent);
         draw_rectangle(top, 6, 119, 244, 32, palette.bg);
-        draw_text_clipped(top, 10, 121, package->name, palette.text, 33);
+        draw_text_scrolling(top, 10, 121, package->name, palette.text, 231, elapsed,
+                            !app->reduced_motion);
         draw_text(top, 10, 137, "Aa Bb Cc 0123 !? / .", palette.muted, 32);
     } else {
         draw_rectangle(top, 6, 28, 244, 20, palette.bg);
         draw_rectangle(top, 6, 89, 244, 54, palette.bg);
-        draw_text_clipped(top, 10, 32, package->name, palette.text, 33);
+        draw_text_scrolling(top, 10, 32, package->name, palette.text, 231, elapsed,
+                            !app->reduced_motion);
         draw_theme_selection(package, top, 10, 56, 236, 22);
         draw_theme_icon(package, top, 15, 59, 16, PLACEHOLDER_FOLDER, palette.accent);
         draw_text(top, 37, 61, "Nintendo DS / Sample", themes_selection_text(package), 27);
@@ -59,14 +62,17 @@ void themes_render(const App *app, uint16_t *top, uint16_t *bottom)
         int index = list.first + row;
         if (index >= state->count)
             break;
-        draw_text_clipped(
-            bottom, 14, draw_list_text_y(&list, index),
-            index ? state->ids[index] : ui_translate(&app->language, "dialog.builtin", "Built-in"),
-            index == state->selected ? themes_selection_text(package) : palette.text, 31);
+        bool selected = index == state->selected;
+        draw_text_scrolling(bottom, 14, draw_list_text_y(&list, index),
+                            index ? state->ids[index]
+                                  : ui_translate(&app->language, "dialog.builtin", "Built-in"),
+                            selected ? themes_selection_text(package) : palette.text, 227, elapsed,
+                            selected && !app->reduced_motion);
     }
     draw_clip_reset();
     draw_rectangle(bottom, 6, 160, 244, 16, palette.bg);
-    draw_text_clipped(bottom, 10, 162, state->status, palette.text, 33);
+    draw_text_scrolling(bottom, 10, 162, state->status, palette.text, 231, elapsed,
+                        !app->reduced_motion);
     bool plain_footer = package->minimal_chrome || !themes_component(package, THEME_FOOTER);
     if (plain_footer)
         draw_rectangle(bottom, 4, 176, 248, 16, palette.bg);

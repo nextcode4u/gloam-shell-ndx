@@ -601,6 +601,7 @@ static void preview_load(void *context)
 static void preview_complete(App *app)
 {
     ThemeState *state = &app->themes;
+    state->text_started_frame = app->frame_count;
     preview_visible = true;
     if (!state->ready && state->candidate.incompatible)
         snprintf(state->status, sizeof state->status, "Needs Gloam %.47s; current theme retained.",
@@ -617,6 +618,7 @@ static void preview_complete(App *app)
 static void select_preview(App *app)
 {
     ThemeState *state = &app->themes;
+    state->text_started_frame = app->frame_count;
     preview_stop(app);
     state->ready = state->pending = state->reuse_active = false;
     font_use(&state->active.font);
