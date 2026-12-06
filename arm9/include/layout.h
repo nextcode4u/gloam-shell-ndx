@@ -27,6 +27,12 @@ static inline int layout_list_top(int category)
 }
 
 #define UI_SHELF_CARD_HEIGHT 84
+#define UI_SHELF_CARD_WIDTH 62
+#define UI_SHELF_CARD_PITCH 80
+static inline int layout_shelf_card_x(const App *app, int cell)
+{
+    return 17 + cell * UI_SHELF_CARD_PITCH + app->shelf_offset_fixed / 256;
+}
 static inline int layout_shelf_icon_size(const App *app)
 {
     return app->icon_size == ICON_LARGE ? 48 : app->icon_size == ICON_MEDIUM ? 40 : 32;

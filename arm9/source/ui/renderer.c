@@ -994,24 +994,24 @@ static void draw_preview_icon(const App *app, uint16_t *pixels, int index, int x
 static void draw_shelf(const App *app, uint16_t *pixels, Palette colors)
 {
     const Location *location = &app->locations[app->category];
-    int offset = app->shelf_offset_fixed / 256;
     int top = layout_shelf_top(app), base = top + UI_SHELF_CARD_HEIGHT;
     draw_rectangle(pixels, 10, base, 236, 2, colors.line);
     for (int cell = 0; cell < 3; cell++) {
         int index = location->selected - 1 + cell;
         if (index < 0 || index >= app->entry_count)
             continue;
-        int x = 17 + cell * 80 + offset;
+        int x = layout_shelf_card_x(app, cell);
         bool selected = index == location->selected;
         const Artwork *art = artwork_shelf_for_entry(app, index);
         if (!draw_theme_component(&app->themes.active, pixels,
-                                  selected ? THEME_CARD_SELECTED : THEME_CARD, x, top, 62,
-                                  UI_SHELF_CARD_HEIGHT)) {
-            draw_rectangle(pixels, x, top, 62, UI_SHELF_CARD_HEIGHT, colors.surface);
-            draw_rectangle(pixels, x, top, 62, 1, colors.line);
+                                  selected ? THEME_CARD_SELECTED : THEME_CARD, x, top,
+                                  UI_SHELF_CARD_WIDTH, UI_SHELF_CARD_HEIGHT)) {
+            draw_rectangle(pixels, x, top, UI_SHELF_CARD_WIDTH, UI_SHELF_CARD_HEIGHT,
+                           colors.surface);
+            draw_rectangle(pixels, x, top, UI_SHELF_CARD_WIDTH, 1, colors.line);
         }
         if (selected)
-            draw_theme_focus(app, pixels, x, top, 62, UI_SHELF_CARD_HEIGHT,
+            draw_theme_focus(app, pixels, x, top, UI_SHELF_CARD_WIDTH, UI_SHELF_CARD_HEIGHT,
                              app->selection_idle_frames);
         if (app->show_covers && art && art->ready && strcmp(art->source, "NDS banner")) {
             int width = 56, height = art->height * width / art->width;
@@ -1027,12 +1027,12 @@ static void draw_shelf(const App *app, uint16_t *pixels, Palette colors)
             draw_artwork_scaled(pixels, art, left, y, width, height, true);
         } else {
             int size = layout_shelf_icon_size(app);
-            draw_browser_icon(app, pixels, index, x + (62 - size) / 2,
+            draw_browser_icon(app, pixels, index, x + (UI_SHELF_CARD_WIDTH - size) / 2,
                               top + (UI_SHELF_CARD_HEIGHT - size) / 2, size,
                               selected ? colors.accent : colors.muted);
         }
         if (selected)
-            draw_rectangle(pixels, x, base + 3, 62, 2, colors.accent);
+            draw_rectangle(pixels, x, base + 3, UI_SHELF_CARD_WIDTH, 2, colors.accent);
     }
     char name[256], position[24];
     snprintf(position, sizeof position, "%d / %d", location->selected + 1, app->entry_count);

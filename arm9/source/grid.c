@@ -42,14 +42,16 @@ int grid_touch_index(const App *app, int x, int y)
 {
     if (app->browser_style == BROWSER_SHELF) {
         int top = layout_shelf_top(app);
-        if (x < 8 || x >= 248 || y < top || y >= top + UI_SHELF_CARD_HEIGHT + 6)
+        if (y < top || y >= top + UI_SHELF_CARD_HEIGHT)
             return -1;
-        /* Hit-test the same moving row that is drawn, including partial edges. */
-        int shifted = x - 8 - app->shelf_offset_fixed / 256;
-        if (shifted < 0 || shifted >= 240)
-            return -1;
-        int index = app->locations[app->category].selected - 1 + shifted / 80;
-        return index >= 0 && index < app->entry_count ? index : -1;
+        for (int cell = 0; cell < 3; cell++) {
+            int left = layout_shelf_card_x(app, cell);
+            int index = app->locations[app->category].selected - 1 + cell;
+            if (index >= 0 && index < app->entry_count && x >= left &&
+                x < left + UI_SHELF_CARD_WIDTH)
+                return index;
+        }
+        return -1;
     }
     int top = layout_list_top(app->category);
     if (!layout_is_grid(app) || x < 6 || x >= 250 || y < top || y >= layout_list_bottom(app))

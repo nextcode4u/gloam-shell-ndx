@@ -215,6 +215,8 @@ int main(int argc, char **argv)
     assert(grid_touch_index(&app, 48, 90) == -1); /* No item before the first. */
     assert(grid_touch_index(&app, 128, 90) == 0);
     assert(grid_touch_index(&app, 208, 90) == 1);
+    assert(grid_touch_index(&app, 165, 90) == -1);  /* Gutter between the jackets. */
+    assert(grid_touch_index(&app, 128, 140) == -1); /* Selection underline. */
     assert(grid_touch_index(&app, 128, 154) == -1); /* Caption is not a cover. */
     /* A resolved DS banner must not enlarge the browser icon. */
     static uint16_t before_cover[62 * UI_SHELF_CARD_HEIGHT];
