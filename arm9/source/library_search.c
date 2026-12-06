@@ -525,13 +525,21 @@ void library_search_move(App *app, int dx, int dy)
         int row = s->cursor < 40 ? (int)s->cursor / 10 : 4;
         int column = row == 4 ? (int)s->cursor - 40 : (int)s->cursor % 10;
         int width = row == 4 ? 3 : 10;
-        column = (column + dx + width) % width;
+        column = (column + dx % width + width) % width;
         if (dy) {
-            if (row == 4)
-                column = column * 4 + 1;
-            row = (row + dy + 5) % 5;
-            if (row == 4)
-                column = column < 3 ? 0 : column < 7 ? 1 : 2;
+            SearchKeyBox key = library_search_key_box(row == 4 ? 40 + column : row * 10 + column);
+            int center = key.x + key.width / 2;
+            row = (row + dy % 5 + 5) % 5;
+            int candidates = row == 4 ? 3 : 10;
+            int distance = 256;
+            for (int i = 0; i < candidates; i++) {
+                SearchKeyBox target = library_search_key_box(row == 4 ? 40 + i : row * 10 + i);
+                int delta = abs(center - (target.x + target.width / 2));
+                if (delta < distance) {
+                    column = i;
+                    distance = delta;
+                }
+            }
         }
         s->cursor = row == 4 ? 40 + column : row * 10 + column;
     } else if (dx)

@@ -302,6 +302,14 @@ int main(int argc, char **argv)
                     bottom.pixels[y * 256 + xx] == themes_selection_text(&app.themes.active);
         assert(ink_pixels >= 20);
     }
+    app.search->cursor = 42;
+    library_search_move(&app, 0, -1);
+    assert(app.search->cursor == 38); /* The key above Search's center, not the far right. */
+    library_search_move(&app, 0, 1);
+    assert(app.search->cursor == 42);
+    app.search->cursor = 41;
+    library_search_move(&app, 0, 1);
+    assert(app.search->cursor == 4);
     app.search->cursor = 0;
     library_search_touch(&app, 31, 55);   /* Right-hand gutter. */
     library_search_touch(&app, 9, 73);    /* Between keyboard rows. */
