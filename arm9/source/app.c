@@ -762,6 +762,18 @@ void app_request_system_menu(App *app)
     app->system_menu_requested = true;
 }
 
+int app_panel_touch_index(const App *app, int x, int y)
+{
+    int top = layout_panel_list_top(app);
+    if ((app->panel != PANEL_QUICK && app->panel != PANEL_ACTIONS) || x < UI_PANEL_LIST_LEFT ||
+        x >= UI_PANEL_LIST_LEFT + UI_PANEL_LIST_WIDTH || y < top ||
+        y >= top + UI_PANEL_VISIBLE_ROWS * UI_PANEL_ROW_HEIGHT)
+        return -1;
+    int index = navigation_motion_index(app, app->panel_scroll, top, UI_PANEL_ROW_HEIGHT, y);
+    int count = app->panel == PANEL_QUICK ? QUICK_CONTROL_COUNT : ACTION_COUNT;
+    return index >= 0 && index < count ? index : -1;
+}
+
 void app_panel_activate(App *app)
 {
     if (app->panel == PANEL_QUICK) {

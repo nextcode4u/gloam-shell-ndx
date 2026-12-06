@@ -244,6 +244,24 @@ static void views(void)
     scrolling(&app.panel_selection, &app.panel_scroll, layout_panel_top(&app) + 27, 15,
               UI_PANEL_VISIBLE_ROWS);
 }
+static void action_touch_bounds(void)
+{
+    app = baseline;
+    app.panel = PANEL_ACTIONS;
+    for (int age = 0; age < 7; age++) {
+        app.panel_age = age;
+        int top = layout_panel_list_top(&app);
+        assert(app_panel_touch_index(&app, UI_PANEL_LIST_LEFT, top - 1) == -1);
+        assert(app_panel_touch_index(&app, UI_PANEL_LIST_LEFT - 1, top) == -1);
+        assert(app_panel_touch_index(&app, UI_PANEL_LIST_LEFT, top) == 0);
+        assert(app_panel_touch_index(&app, UI_PANEL_LIST_LEFT, top + 1) == 0);
+        assert(app_panel_touch_index(&app, UI_PANEL_LIST_LEFT, top + 7 * UI_PANEL_ROW_HEIGHT - 1) ==
+               6);
+        assert(app_panel_touch_index(&app, UI_PANEL_LIST_LEFT, top + 7 * UI_PANEL_ROW_HEIGHT) ==
+               -1);
+    }
+}
+
 static void immediate_input(void)
 {
     app = baseline;
@@ -352,6 +370,7 @@ int main(int argc, char **argv)
     tall_font_alignment();
     views();
     immediate_input();
+    action_touch_bounds();
     touched_rows_stay_visible();
     collapsed_cheat_group_fills_window();
     puts("PASS: shared list motion, clipping, reversal, scope resets, immediate input and touch");

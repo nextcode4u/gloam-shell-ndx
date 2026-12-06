@@ -841,10 +841,11 @@ static void draw_overlay(const App *app, uint16_t *pixels, Palette colors)
         ui_translate(&app->language, "dialog.clear_icon", "Clear browser icon"),
         ui_translate(&app->language, "dialog.search_library", "Search library")};
     int count = app->panel == PANEL_QUICK ? QUICK_CONTROL_COUNT : ACTION_COUNT;
-    DrawList list = draw_list_begin(app, app->panel_selection, app->panel_scroll, y + 27, 15,
-                                    UI_PANEL_VISIBLE_ROWS, true);
-    draw_list_paint(&list, &app->themes.active, pixels, app->panel_selection, count, 10, 236,
-                    false);
+    DrawList list =
+        draw_list_begin(app, app->panel_selection, app->panel_scroll, layout_panel_list_top(app),
+                        UI_PANEL_ROW_HEIGHT, UI_PANEL_VISIBLE_ROWS, true);
+    draw_list_paint(&list, &app->themes.active, pixels, app->panel_selection, count,
+                    UI_PANEL_LIST_LEFT, UI_PANEL_LIST_WIDTH, false);
     for (int visible = 0; visible < list.rows; visible++) {
         int i = list.first + visible;
         if (i >= count)

@@ -769,12 +769,8 @@ int main(int argc, char **argv)
             else if (app.settings.open)
                 settings_touch(&app, t.px, t.py);
             else if (app.panel == PANEL_QUICK || app.panel == PANEL_ACTIONS) {
-                int rows_top = layout_panel_top(&app) + 29;
-                int row = ((int)t.py - rows_top) / 15;
-                int index = navigation_motion_index(&app, app.panel_scroll, rows_top - 2, 15, t.py);
-                int count = app.panel == PANEL_QUICK ? QUICK_CONTROL_COUNT : ACTION_COUNT;
-                if (t.px >= 4 && t.px < 252 && t.py >= rows_top && row < UI_PANEL_VISIBLE_ROWS &&
-                    index < count) {
+                int index = app_panel_touch_index(&app, t.px, t.py);
+                if (index >= 0) {
                     app.panel_selection = index;
                     app_panel_activate(&app);
                 }
@@ -786,7 +782,9 @@ int main(int argc, char **argv)
                 app_back(&app);
             else if (t.py < 20 && t.px > 180)
                 settings_open(&app);
-            else if (t.py >= layout_list_top(app.category) && t.py < layout_list_bottom(&app)) {
+            else if (!app.rail_focus && t.px >= UI_BROWSER_LIST_LEFT &&
+                     t.px < UI_BROWSER_LIST_RIGHT && t.py >= layout_list_top(app.category) &&
+                     t.py < layout_list_bottom(&app)) {
                 Location *location = &app.locations[app.category];
                 int i = layout_is_grid(&app)
                             ? grid_touch_index(&app, t.px, t.py)

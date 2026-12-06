@@ -5,6 +5,12 @@
 #define SEARCH_QUERY_CAP 64
 #define SEARCH_FILTER_BYTES 256
 #define SEARCH_BLOCK_SIZE 276
+#define SEARCH_KEY_HEIGHT 20
+typedef struct {
+    int x, y, width;
+} SearchKeyBox;
+SearchKeyBox library_search_key_box(unsigned index);
+char library_search_key_letter(unsigned index);
 typedef struct LibrarySearch {
     void *file;
     char query[SEARCH_QUERY_CAP], scope[PATH_CAP], status[160], built[24];

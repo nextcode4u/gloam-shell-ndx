@@ -4,7 +4,6 @@
 #include <stdio.h>
 #include <string.h>
 
-static const char keyboard[] = "qwertyuiopasdfghjkl-zxcvbnm_./0123456789";
 enum KeySymbol { KEY_LETTER, KEY_SPACE, KEY_BACKSPACE, KEY_SEARCH };
 static void key_symbol(uint16_t *screen, int x, int y, enum KeySymbol symbol, uint16_t color)
 {
@@ -27,9 +26,9 @@ static void button(const App *app, uint16_t *screen, int x, int y, int width, co
     const ThemePackage *theme = &app->themes.active;
     ThemePalette p = themes_palette(app);
     if (selected)
-        draw_theme_selection(theme, screen, x, y, width, 20);
-    else if (!draw_theme_component(theme, screen, THEME_ROW, x, y, width, 20))
-        draw_rectangle(screen, x, y, width, 20, p.surface);
+        draw_theme_selection(theme, screen, x, y, width, SEARCH_KEY_HEIGHT);
+    else if (!draw_theme_component(theme, screen, THEME_ROW, x, y, width, SEARCH_KEY_HEIGHT))
+        draw_rectangle(screen, x, y, width, SEARCH_KEY_HEIGHT, p.surface);
     uint16_t ink = selected ? themes_selection_text(theme) : p.text;
     if (symbol != KEY_LETTER)
         key_symbol(screen, x + (width - 16) / 2, y + 2, symbol, ink);
@@ -75,14 +74,12 @@ void library_search_render(const App *app, uint16_t *top, uint16_t *bottom)
     draw_text_scrolling(bottom, 10, 29, *s->query ? s->query : "(all indexed files)", p.accent, 236,
                         s->idle, !app->reduced_motion);
     if (s->editing) {
-        for (unsigned i = 0; i < 40; i++) {
-            char letter[2] = {keyboard[i], 0};
-            button(app, bottom, 8 + (i % 10) * 24, 53 + (i / 10) * 22, 23, letter, KEY_LETTER,
-                   s->cursor == i);
+        for (unsigned i = 0; i < 43; i++) {
+            SearchKeyBox key = library_search_key_box(i);
+            char letter[2] = {library_search_key_letter(i), 0};
+            enum KeySymbol symbol = i < 40 ? KEY_LETTER : (enum KeySymbol)(KEY_SPACE + i - 40);
+            button(app, bottom, key.x, key.y, key.width, letter, symbol, s->cursor == i);
         }
-        button(app, bottom, 8, 145, 78, NULL, KEY_SPACE, s->cursor == 40);
-        button(app, bottom, 88, 145, 78, NULL, KEY_BACKSPACE, s->cursor == 41);
-        button(app, bottom, 168, 145, 80, NULL, KEY_SEARCH, s->cursor == 42);
     } else {
         DrawList list =
             draw_list_begin(app, s->selected, s->scroll, 48, 18, 6, app->panel == PANEL_NONE);

@@ -303,6 +303,11 @@ int main(int argc, char **argv)
         assert(ink_pixels >= 20);
     }
     app.search->cursor = 0;
+    library_search_touch(&app, 31, 55);   /* Right-hand gutter. */
+    library_search_touch(&app, 9, 73);    /* Between keyboard rows. */
+    library_search_touch(&app, 167, 150); /* Between Backspace and Search. */
+    library_search_touch(&app, 170, 165); /* Below Search. */
+    assert(app.search->editing && !*app.search->query);
     library_search_touch(&app, 9, 55); /* First key: q. */
     assert(!strcmp(app.search->query, "q"));
     library_search_touch(&app, 10, 150); /* Space. */

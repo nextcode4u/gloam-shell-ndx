@@ -19,6 +19,18 @@
 
 #define INDEX_LIMIT (64u * 1024 * 1024)
 static const char keyboard[] = "qwertyuiopasdfghjkl-zxcvbnm_./0123456789";
+SearchKeyBox library_search_key_box(unsigned index)
+{
+    if (index < 40)
+        return (SearchKeyBox){8 + (int)(index % 10) * 24, 53 + (int)(index / 10) * 22, 23};
+    return (SearchKeyBox){8 + (int)(index - 40) * 80, 145, index == 42 ? 80 : 78};
+}
+
+char library_search_key_letter(unsigned index)
+{
+    return index < sizeof keyboard - 1 ? keyboard[index] : 0;
+}
+
 static uint32_t le32(const unsigned char *p)
 {
     return p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
@@ -547,7 +559,7 @@ void library_search_activate(App *app)
             return;
         }
         size_t length = strlen(s->query);
-        char c = s->cursor == 40 ? ' ' : keyboard[s->cursor];
+        char c = s->cursor == 40 ? ' ' : library_search_key_letter(s->cursor);
         if (length + 1 < sizeof s->query && c) {
             s->query[length] = c;
             s->query[length + 1] = 0;
@@ -600,12 +612,14 @@ void library_search_touch(App *app, int x, int y)
         return;
     }
     if (s->editing) {
-        if (y >= 53 && y < 141) {
-            s->cursor = (unsigned)((y - 53) / 22 * 10 + (x - 8) / 24);
-            library_search_activate(app);
-        } else if (y >= 145 && y < 166) {
-            s->cursor = x < 88 ? 40 : x < 168 ? 41 : 42;
-            library_search_activate(app);
+        for (unsigned i = 0; i < 43; i++) {
+            SearchKeyBox key = library_search_key_box(i);
+            if (x >= key.x && x < key.x + key.width && y >= key.y &&
+                y < key.y + SEARCH_KEY_HEIGHT) {
+                s->cursor = i;
+                library_search_activate(app);
+                break;
+            }
         }
     } else if (y >= 48 && y < 156) {
         unsigned index = navigation_motion_index(app, s->scroll, 48, 18, y);

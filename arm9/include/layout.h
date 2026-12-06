@@ -6,6 +6,11 @@
 
 /* Shared by rendering, scrolling and touch input so their row bounds agree. */
 #define UI_PANEL_VISIBLE_ROWS 7
+#define UI_PANEL_ROW_HEIGHT 15
+#define UI_PANEL_LIST_LEFT 10
+#define UI_PANEL_LIST_WIDTH 236
+#define UI_BROWSER_LIST_LEFT 6
+#define UI_BROWSER_LIST_RIGHT 250
 #define UI_LIST_BOTTOM 169
 #define UI_BROWSE_IDLE_FRAMES 12
 #define UI_ARTWORK_IDLE_FRAMES 2
@@ -170,5 +175,9 @@ static inline int layout_panel_top(const App *app)
     int base = app->panel == PANEL_QUICK || app->panel == PANEL_ACTIONS ? 30 : 45;
     int offset = app->reduced_motion ? 0 : (app->panel_age < 5 ? (5 - app->panel_age) * 4 : 0);
     return base + offset;
+}
+static inline int layout_panel_list_top(const App *app)
+{
+    return layout_panel_top(app) + 27;
 }
 #endif
