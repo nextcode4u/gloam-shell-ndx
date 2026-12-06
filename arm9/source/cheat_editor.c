@@ -38,6 +38,7 @@ void cheats_open(App *app)
     cheats_load(state, app->root, entry->path);
     app->cheats = state;
     state->open = true;
+    state->text_started_frame = app->frame_count;
     if (app->panel != PANEL_ACTIONS)
         app->panel = PANEL_NONE;
 }
@@ -47,7 +48,11 @@ void cheats_move(App *app, int direction)
     int count = cheats_visible(state, NULL);
     if (!count)
         return;
-    state->selected = (state->selected + direction + count) % count;
+    int selected = (state->selected + direction % count + count) % count;
+    if (selected == state->selected)
+        return;
+    state->selected = selected;
+    state->text_started_frame = app->frame_count;
     if (state->selected < state->scroll)
         state->scroll = state->selected;
     if (state->selected >= state->scroll + 7)

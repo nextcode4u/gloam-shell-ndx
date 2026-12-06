@@ -55,9 +55,11 @@ void cheats_render(const App *app, uint16_t *top, uint16_t *bottom)
                 entry->folder ? (entry->expanded ? "-" : "+") : (entry->selected ? "[x]" : "[ ]"),
                 visible == state->selected ? themes_selection_text(&app->themes.active) : p.accent,
                 3);
-        draw_text_clipped(
-            bottom, 40, draw_list_text_y(&list, visible), entry->name,
-            visible == state->selected ? themes_selection_text(&app->themes.active) : p.text, 29);
+        bool selected = visible == state->selected;
+        draw_text_scrolling(bottom, 40, draw_list_text_y(&list, visible), entry->name,
+                            selected ? themes_selection_text(&app->themes.active) : p.text, 203,
+                            app->frame_count - state->text_started_frame,
+                            selected && !app->reduced_motion);
     }
     draw_clip_reset();
     draw_text_clipped(bottom, 10, 167,

@@ -387,6 +387,10 @@ static void collapsed_cheat_group_fills_window(void)
     cheats.entries[10].folder = cheats.entries[10].expanded = true;
     cheats.selected = cheats.scroll = 10;
     navigation_motion_tick(&app);
+    app.frame_count = 21;
+    cheats_move(&app, 1);
+    assert(cheats.text_started_frame == 21);
+    cheats_move(&app, -1);
     cheats_activate(&app);
     assert(cheats_visible(&cheats, NULL) == 11);
     assert(cheats.selected == 10 && cheats.scroll == 4);
