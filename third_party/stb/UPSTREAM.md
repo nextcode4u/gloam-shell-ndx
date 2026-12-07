@@ -1,6 +1,8 @@
 # stb_image provenance
 
-Based on stb_image.h from nothings/stb at 1da9ade1e66195252114f5da497f244704a6c58d (stb_image 2.34). Full MIT/public-domain notices are retained in the header. This build enables JPEG and fixed-output zlib decoding, disables stdio/HDR/linear conversion, and limits image dimensions to 512. The authored wrapper stays in arm9/source/image_decode.c. Splash frames use the fixed-output zlib API with an exact size limit and an additional Adler checksum check; this requires no changes to the upstream decoder.
+Based on stb_image.h from nothings/stb at 1da9ade1e66195252114f5da497f244704a6c58d (stb_image 2.34). Full MIT/public-domain notices are retained in the header. This build enables JPEG and fixed-output zlib decoding, disables stdio/HDR/linear conversion, and bounds image dimensions. The authored wrapper in arm9/source/image_decode.c
+limits ordinary images to 512 pixels and samples embedded baseline JPEGs up to
+768 pixels directly from the decoded component planes. Splash frames use the fixed-output zlib API with an exact size limit and an additional Adler checksum check; this requires no changes to the upstream decoder.
 
 Local changes (8 November 2026): optional STBI_JPEG_PROGRESS and
 STBI_JPEG_CANCELLED callbacks in baseline/progressive entropy block decoding,

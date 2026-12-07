@@ -161,6 +161,38 @@ static void large_audio_payload(const char *root)
     watched_path = NULL;
     assert(read_bytes == (size_t)status.st_size && !end_seeks);
 }
+static void check_album_thumbnails(const char *root)
+{
+    const char *names[] = {"odd-444", "odd-422", "odd-420", "gray"};
+    for (unsigned i = 0; i < sizeof names / sizeof *names; i++) {
+        char path[PATH_CAP], filename[40];
+        Artwork full;
+        snprintf(filename, sizeof filename, "%s.jpg", names[i]);
+        assert(path_join(path, root, filename));
+        assert(artwork_decode_image(&full, path));
+        snprintf(filename, sizeof filename, "%s.mp3", names[i]);
+        assert(path_join(path, root, filename));
+        assert(embedded_album_art(&output.image, path));
+        assert(full.width == output.image.width && full.height == output.image.height);
+        assert(!memcmp(full.pixels, output.image.pixels,
+                       (size_t)full.width * full.height * sizeof *full.pixels));
+    }
+
+    char path[PATH_CAP];
+    assert(path_join(path, root, "oversize.jpg"));
+    assert(!artwork_decode_image(&output.image, path));
+    assert(path_join(path, root, "oversize.mp3"));
+    assert(embedded_album_art(&output.image, path));
+    assert(output.image.ready && output.image.width == 96 && output.image.height == 95);
+    assert(output.image.pixels[0] != output.image.pixels[40]);
+
+    assert(path_join(path, root, "over-limit.mp3"));
+    assert(!embedded_album_art(&output.image, path));
+    assert(path_join(path, root, "progressive-over-limit.mp3"));
+    assert(!embedded_album_art(&output.image, path));
+    assert(output.before == 0xCAFE1234 && output.after == 0xCAFE1234);
+}
+
 int main(int argc, char **argv)
 {
     assert(argc == 2);
@@ -188,6 +220,7 @@ int main(int argc, char **argv)
         assert(!embedded_album_art(&output.image, path));
     }
     large_audio_payload(argv[1]);
+    check_album_thumbnails(argv[1]);
     reject_empty_jpeg("tests/fixtures/cover.jpg");
     reject_empty_jpeg("tests/fixtures/async-progressive.jpg");
     const unsigned char invalid[24] = {255, 216};

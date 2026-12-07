@@ -109,7 +109,8 @@ bool embedded_album_art(Artwork *artwork, const char *path)
         }
         start += 10 + length;
     }
-    bool decoded = candidate_size && image_decode(artwork, tag + candidate, candidate_size);
+    bool decoded =
+        candidate_size && image_decode_album_cover(artwork, tag + candidate, candidate_size);
     free(tag);
     return decoded;
 }
