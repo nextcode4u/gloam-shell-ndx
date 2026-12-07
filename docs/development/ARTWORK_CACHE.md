@@ -7,8 +7,10 @@ Icons remain separate. Drawing consumes prepared pixels and does no file I/O.
 
 Four prepared results, including decode failures, remain in RAM. A successful
 image can also populate `/_nds/dsi-frontend/cache/artwork/`. Sixty-four fixed
-`art-00.bin` through `art-3f.bin` slots hold thumbnails of at most 96×104 RGB555
-pixels. Source-path hashing chooses a slot; collisions replace disposable
+`art-00.bin` through `art-3f.bin` slots hold ordinary thumbnails. Embedded music
+has 512 separate slots in 16 small folders so music browsing cannot evict game
+covers. Both pools store at most 96×104 RGB555 pixels per thumbnail.
+Source-path hashing chooses a slot; collisions replace disposable
 thumbnails, never artwork originals. The full source path and embedded/external
 mode are checked when reading, so a hash collision cannot select another image.
 
@@ -18,10 +20,10 @@ its header, path and pixels. Truncated, corrupt, stale or unknown-format records
 fall back to the original decoder. A checksum detects accidental damage; it is
 not a cryptographic signature.
 
-The logical maximum per slot is 56 + 767 + 19,968 bytes. FAT allocation overhead
-depends on cluster size. Temporary writes use the same fixed 64 `.tmp` names;
-an interrupted temporary file is ignored and reused, so repeated interruptions
-cannot create an unbounded collection of filenames. Replacement is disposable
+The logical maximum per slot is 56 + 767 + 19,968 bytes. The full music pool uses
+at most 16 MiB for its `.bin` files on a card with 32 KiB clusters. Temporary
+writes use one fixed name per slot. Interrupted temporary files are ignored
+and reused, so failures cannot accumulate unbounded files. Replacement is disposable
 cache maintenance, not a power-loss-safe transaction for user data. No startup
 scan/index or full-library artwork pass is required.
 
@@ -64,6 +66,10 @@ untrusted cache record. Maintenance exports decode and disk-hit counters.
 Embedded ID3 artwork checks the tag's declared size against open-file metadata
 before allocating. Short reads or close errors discard the tag before decoding.
 Audio payloads stay unread, including for music files larger than the tag limit.
+Gloam prepares embedded baseline JPEG covers up to 768 pixels per side on the
+DSi. It samples the decoded image into the thumbnail without allocating a
+full-color output image. Progressive JPEG, PNG and other artwork keep the
+512-pixel source limit. No PC preparation or MP3 edits are required.
 
 The native frame loop now resumes a single cooperative decoder context.
 Source reads are in 4 KiB chunks; switching occurs after a filesystem call
@@ -76,8 +82,8 @@ Selection changes invalidate the job and stop further source reads. Existing
 read-only handles close during cleanup. Decoder cancellation follows existing
 error cleanup paths. Cache clears, navigation and SD loss advance a generation
 so old results cannot replace a new selection or write a stale disk thumbnail.
-Recovery still bypasses artwork. Four RAM slots and 64 optional disk slots
-remain unchanged. No background library scan or extra CPU thread is started.
+Recovery still bypasses artwork. No background library scan or extra CPU
+thread is started.
 
 Synchronous decoding remains available for tooling and explicit theme/bitmap
 operations. The host context suite tests ownership, pixel equivalence and

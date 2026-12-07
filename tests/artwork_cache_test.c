@@ -23,6 +23,34 @@ static void copy_file(const char *source, const char *destination)
     assert(!ferror(in));
     assert(!fclose(in) && !fclose(out));
 }
+static void test_music_pool(const char *cache_dir, const Artwork *thumbnail,
+                            const struct stat *status)
+{
+    char source[80];
+    for (unsigned i = 0; i < 800; i++) {
+        snprintf(source, sizeof source, "sd:/media/music/Track %u.mp3", i);
+        artwork_disk_cache_write(thumbnail, source, true, status);
+    }
+    unsigned retained = 0;
+    for (unsigned i = 0; i < 800; i++) {
+        Artwork actual;
+        snprintf(source, sizeof source, "sd:/media/music/Track %u.mp3", i);
+        if (artwork_disk_cache_read(&actual, source, true, status)) {
+            retained++;
+            assert(actual.width == thumbnail->width && actual.height == thumbnail->height);
+        }
+    }
+    assert(retained > 300 && retained <= 512);
+    char note[PATH_CAP];
+    assert(path_join(note, cache_dir, "mp3-00/keep.txt"));
+    FILE *file = fopen(note, "w");
+    assert(file && !fclose(file));
+    assert(artwork_disk_cache_clear());
+    Artwork discarded;
+    assert(!artwork_disk_cache_read(&discarded, source, true, status));
+    assert(!access(note, F_OK));
+}
+
 int main(int argc, char **argv)
 {
     assert(argc == 2);
@@ -155,6 +183,7 @@ int main(int argc, char **argv)
         if (strstr(record->d_name, ".bin"))
             thumbnails++;
     assert(!closedir(directory) && thumbnails > 0 && thumbnails <= 64);
+    test_music_pool(cache_dir, &image, &source_status);
     assert(artwork_disk_cache_clear());
     file = fopen(unrelated, "r");
     assert(file && !fclose(file)); /* Scoped clear preserves unknown files. */

@@ -1,4 +1,4 @@
-/* A fixed 64-slot cache bounds disk usage without a startup directory scan.
+/* Fixed, separate pools for ordinary artwork and embedded music thumbnails.
  * Collisions replace disposable thumbnails; full source identity is checked. */
 #include "artwork_disk_cache.h"
 #include "paths.h"
@@ -7,6 +7,8 @@
 #include <string.h>
 
 #define CACHE_SLOTS 64
+#define MUSIC_SHARDS 16
+#define MUSIC_SHARD_SLOTS 32
 #define HEADER_SIZE 56
 static char cache_directory[PATH_CAP];
 
@@ -29,15 +31,31 @@ static uint64_t get_value(const unsigned char *bytes, unsigned count)
         value |= (uint64_t)bytes[i] << (8 * i);
     return value;
 }
-static bool slot_path(char path[PATH_CAP], unsigned slot, bool temporary)
+static bool music_directory(char path[PATH_CAP], unsigned shard)
+{
+    char name[16];
+    snprintf(name, sizeof name, "mp3-%02x", shard);
+    return *cache_directory && path_join(path, cache_directory, name);
+}
+static bool slot_path(char path[PATH_CAP], const char *directory, unsigned slot, bool temporary)
 {
     char name[24];
     snprintf(name, sizeof name, "art-%02x.%s", slot, temporary ? "tmp" : "bin");
-    return *cache_directory && path_join(path, cache_directory, name);
+    return *directory && path_join(path, directory, name);
 }
 static unsigned source_slot(const char *source, bool embedded)
 {
-    return (checksum(2166136261U, source, strlen(source)) ^ (embedded ? 1U : 0U)) % CACHE_SLOTS;
+    uint32_t hash = checksum(2166136261U, source, strlen(source));
+    return hash % (embedded ? MUSIC_SHARDS * MUSIC_SHARD_SLOTS : CACHE_SLOTS);
+}
+static const char *source_directory(char music[PATH_CAP], unsigned *slot, bool embedded)
+{
+    if (!embedded)
+        return cache_directory;
+    if (!music_directory(music, *slot / MUSIC_SHARD_SLOTS))
+        return "";
+    *slot %= MUSIC_SHARD_SLOTS;
+    return music;
 }
 void artwork_disk_cache_configure(const char *root, bool enabled)
 {
@@ -49,8 +67,10 @@ void artwork_disk_cache_configure(const char *root, bool enabled)
 bool artwork_disk_cache_read(Artwork *artwork, const char *source, bool embedded,
                              const struct stat *status)
 {
-    char path[PATH_CAP], stored_source[PATH_CAP];
-    if (!slot_path(path, source_slot(source, embedded), false))
+    char path[PATH_CAP], stored_source[PATH_CAP], music[PATH_CAP];
+    unsigned slot = source_slot(source, embedded);
+    const char *directory = source_directory(music, &slot, embedded);
+    if (!slot_path(path, directory, slot, false))
         return false;
     FILE *file = fopen(path, "rb");
     if (!file)
@@ -102,16 +122,18 @@ bool artwork_disk_cache_read(Artwork *artwork, const char *source, bool embedded
 void artwork_disk_cache_write(const Artwork *artwork, const char *source, bool embedded,
                               const struct stat *status)
 {
-    char path[PATH_CAP], temporary[PATH_CAP];
+    char path[PATH_CAP], temporary[PATH_CAP], music[PATH_CAP];
     unsigned slot = source_slot(source, embedded);
     size_t length = strlen(source);
+    const char *directory = source_directory(music, &slot, embedded);
     if (!artwork->ready || artwork->width < 1 || artwork->width > 96 || artwork->height < 1 ||
-        artwork->height > 104 || length >= PATH_CAP || !slot_path(path, slot, false) ||
-        !slot_path(temporary, slot, true))
+        artwork->height > 104 || length >= PATH_CAP || !slot_path(path, directory, slot, false) ||
+        !slot_path(temporary, directory, slot, true))
         return;
     /* The existing private cache parent belongs to the frontend. On read-only
      * cards or missing parents this simply leaves the RAM cache operational. */
-    if (mkdir(cache_directory, 0777) && errno != EEXIST)
+    if ((mkdir(cache_directory, 0777) && errno != EEXIST) ||
+        (embedded && mkdir(music, 0777) && errno != EEXIST))
         return;
     unsigned char header[HEADER_SIZE] = {0};
     memcpy(header, "DFART001", 8);
@@ -160,18 +182,36 @@ void artwork_disk_cache_write(const Artwork *artwork, const char *source, bool e
     remove(temporary);
 }
 
+static bool clear_pool(const char *directory, unsigned slots)
+{
+    bool valid = true;
+    for (unsigned slot = 0; slot < slots; slot++) {
+        for (int temporary = 0; temporary < 2; temporary++) {
+            char path[PATH_CAP];
+            if (!slot_path(path, directory, slot, temporary))
+                return false;
+            if (remove(path) && errno != ENOENT)
+                valid = false;
+        }
+    }
+    return valid;
+}
 bool artwork_disk_cache_clear(void)
 {
     if (!*cache_directory)
         return false;
-    bool valid = true;
-    for (unsigned slot = 0; slot < CACHE_SLOTS; slot++) {
-        for (int temporary = 0; temporary < 2; temporary++) {
-            char path[PATH_CAP];
-            if (!slot_path(path, slot, temporary))
-                return false;
-            if (remove(path) && errno != ENOENT)
+    bool valid = clear_pool(cache_directory, CACHE_SLOTS);
+    for (unsigned shard = 0; shard < MUSIC_SHARDS; shard++) {
+        char path[PATH_CAP];
+        struct stat status;
+        if (!music_directory(path, shard))
+            return false;
+        /* Never scan or create an unused shard just to clear it. */
+        if (stat(path, &status)) {
+            if (errno != ENOENT)
                 valid = false;
+        } else if (!S_ISDIR(status.st_mode) || !clear_pool(path, MUSIC_SHARD_SLOTS)) {
+            valid = false;
         }
     }
     return valid;
