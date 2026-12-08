@@ -1105,6 +1105,7 @@
     "arm9/include/title_metadata.h",
     "arm9/include/top_content.h",
     "arm9/include/types.h",
+    "arm9/include/ui_motion.h",
     "arm9/include/ui_strings.h",
     "arm9/include/update_checker.h",
     "arm9/include/update_transport.h",
