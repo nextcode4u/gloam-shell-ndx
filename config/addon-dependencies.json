@@ -1,63 +1,63 @@
 {
   "format": 1,
-  "reviewed": "2026-12-05",
+  "reviewed": "2026-12-08",
   "default_policy": "bundle approved entries with confirmed coverage; --noncommercial adds permitted no-profit packages; unconfirmed entries are direct-download only",
   "application_directory": "_nds/dsi-frontend/plugins/apps",
   "applications": [
     {
       "id": "a5200ds",
       "repository": "https://github.com/wavemotion-dave/A5200DS",
-      "version": "3.9",
-      "commit": "b7bba6ca9ea2a4e411753ed2d54e33c8bc93fd1a",
-      "release": "https://github.com/wavemotion-dave/A5200DS/releases/tag/3.9",
+      "version": "4.0",
+      "commit": "a3a4cd31b7c11c2d3709d57d9702a102517dd1de",
+      "release": "https://github.com/wavemotion-dave/A5200DS/releases/tag/4.0",
       "release_assets": [
         {
           "name": "A5200DS.nds",
-          "url": "https://github.com/wavemotion-dave/A5200DS/releases/download/3.9/A5200DS.nds"
+          "url": "https://github.com/wavemotion-dave/A5200DS/releases/download/4.0/A5200DS.nds"
         },
         {
           "name": "readme.md",
-          "url": "https://github.com/wavemotion-dave/A5200DS/releases/download/3.9/readme.md"
+          "url": "https://github.com/wavemotion-dave/A5200DS/releases/download/4.0/readme.md"
         }
       ],
       "argv": "direct",
-      "argv_evidence": "https://github.com/wavemotion-dave/A5200DS/blob/b7bba6ca9ea2a4e411753ed2d54e33c8bc93fd1a/arm9/source/main.c",
+      "argv_evidence": "https://github.com/wavemotion-dave/A5200DS/blob/a3a4cd31b7c11c2d3709d57d9702a102517dd1de/arm9/source/main.c",
       "redistribution": "noncommercial",
       "license": "Custom noncommercial redistribution",
       "distribution_notes": "Distribution without profit is explicitly permitted with complete notice and thanks to Alekmaul and wavemotion-dave.",
       "bios": "Altirra 5200 replacement is already compiled in; some games need user-supplied original 5200.rom in /roms/bios or /data/bios.",
       "package": {
         "source": {
-          "asset": "a5200ds-source.tar.gz",
-          "url": "https://codeload.github.com/wavemotion-dave/A5200DS/tar.gz/b7bba6ca9ea2a4e411753ed2d54e33c8bc93fd1a",
-          "sha256": "a0675c9e56ae6543c47daf62ca27eefb47656fe1b79a5033e49ba8c62ab7e0b2"
+          "asset": "a5200ds-a3a4cd31b7c11c2d3709d57d9702a102517dd1de-source.tar.gz",
+          "url": "https://codeload.github.com/wavemotion-dave/A5200DS/tar.gz/a3a4cd31b7c11c2d3709d57d9702a102517dd1de",
+          "sha256": "a7af8c5ee26c7e51ad30f644dc0d9a0f234b67c54323d900a7f50774bf9e5177"
         },
         "files": [
           {
             "download": {
-              "asset": "a5200ds-A5200DS.nds",
-              "url": "https://github.com/wavemotion-dave/A5200DS/releases/download/3.9/A5200DS.nds",
-              "sha256": "9cc3859a34c1ebd6652cad864e5d9e18087321a64348baf531c4765a86346a81"
+              "asset": "a5200ds-e059298356839786-A5200DS.nds",
+              "url": "https://github.com/wavemotion-dave/A5200DS/releases/download/4.0/A5200DS.nds",
+              "sha256": "e05929835683978623ae32f1f5ac87298b9a638dc2e8b5d8fe01bb5793cfc865"
             },
             "format": "raw",
             "destination": "_nds/dsi-frontend/plugins/apps/A5200DS.nds",
-            "sha256": "9cc3859a34c1ebd6652cad864e5d9e18087321a64348baf531c4765a86346a81"
+            "sha256": "e05929835683978623ae32f1f5ac87298b9a638dc2e8b5d8fe01bb5793cfc865"
           }
         ],
         "notices": [
           {
-            "member": "A5200DS-b7bba6ca9ea2a4e411753ed2d54e33c8bc93fd1a/readme.md",
+            "member": "A5200DS-a3a4cd31b7c11c2d3709d57d9702a102517dd1de/readme.md",
             "destination": "readme.md"
           },
           {
-            "member": "A5200DS-b7bba6ca9ea2a4e411753ed2d54e33c8bc93fd1a/arm9/source/emu/altirra_5200_os.c",
+            "member": "A5200DS-a3a4cd31b7c11c2d3709d57d9702a102517dd1de/arm9/source/emu/altirra_5200_os.c",
             "destination": "arm9/source/emu/altirra_5200_os.c",
             "header_only": true
           }
         ]
       },
-      "bios_evidence": "https://github.com/wavemotion-dave/A5200DS/blob/b7bba6ca9ea2a4e411753ed2d54e33c8bc93fd1a/readme.md",
-      "license_evidence": "https://github.com/wavemotion-dave/A5200DS/tree/b7bba6ca9ea2a4e411753ed2d54e33c8bc93fd1a",
+      "bios_evidence": "https://github.com/wavemotion-dave/A5200DS/blob/a3a4cd31b7c11c2d3709d57d9702a102517dd1de/readme.md",
+      "license_evidence": "https://github.com/wavemotion-dave/A5200DS/tree/a3a4cd31b7c11c2d3709d57d9702a102517dd1de",
       "content_guidance": "roms/Atari/5200/: .a52",
       "bios_mode": "embedded"
     },

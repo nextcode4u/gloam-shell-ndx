@@ -15,7 +15,7 @@ user-supplied original 5200.rom in /roms/bios or /data/bios.
 Add-on package: available; terms: Custom noncommercial redistribution.
 
 Upstream: https://github.com/wavemotion-dave/A5200DS
-Release: https://github.com/wavemotion-dave/A5200DS/releases/tag/3.9
+Release: https://github.com/wavemotion-dave/A5200DS/releases/tag/4.0
 
 Keep required companion files and saves together. Other emulator-supported
 formats may need its own browser or a per-file application choice. Changing an

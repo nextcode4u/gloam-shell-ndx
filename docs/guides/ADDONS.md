@@ -252,7 +252,7 @@ The installer downloads the player directly; it is not embedded in `addons.zip`.
 
 | App / pinned version | Argv | Delivery / terms |
 | --- | --- | --- |
-| [a5200ds 3.9](https://github.com/wavemotion-dave/A5200DS/releases/tag/3.9) | [direct](https://github.com/wavemotion-dave/A5200DS/blob/b7bba6ca9ea2a4e411753ed2d54e33c8bc93fd1a/arm9/source/main.c) | Noncommercial opt-in; Custom noncommercial redistribution |
+| [a5200ds 4.0](https://github.com/wavemotion-dave/A5200DS/releases/tag/4.0) | [direct](https://github.com/wavemotion-dave/A5200DS/blob/a3a4cd31b7c11c2d3709d57d9702a102517dd1de/arm9/source/main.c) | Noncommercial opt-in; Custom noncommercial redistribution |
 | [a7800ds 5.3](https://github.com/wavemotion-dave/A7800DS/releases/tag/5.3) | [direct](https://github.com/wavemotion-dave/A7800DS/blob/32b68d7f83ee1256c8cefc7e27cbf0a8ed3c9fde/arm9/source/main.c) | Bundled when pinned; GPL-2.0-or-later |
 | [a8ds 4.2](https://github.com/wavemotion-dave/A8DS/releases/tag/4.2) | [direct](https://github.com/wavemotion-dave/A8DS/blob/b5718df173e0b4037bcb8414640af26458c0bade/arm9/source/main.c) | Bundled when pinned; GPL-2.0-or-later + Altirra notices |
 | [colecods 11.1](https://github.com/wavemotion-dave/ColecoDS/releases/tag/11.1) | [direct](https://github.com/wavemotion-dave/ColecoDS/blob/29596955995526a10c8a9ca8c17d39b642f54dbf/arm9/source/colecoDS.c) | Noncommercial opt-in; Noncommercial redistribution with retained author/component notices |
