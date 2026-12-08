@@ -239,10 +239,19 @@ static void views(void)
     navigation_motion_tick(&app);
     rendered();
     app = baseline;
-    app.panel = PANEL_ACTIONS;
+    app.panel = PANEL_QUICK;
     app.panel_age = 24;
     scrolling(&app.panel_selection, &app.panel_scroll, layout_panel_top(&app) + 27, 15,
               UI_PANEL_VISIBLE_ROWS);
+    app = baseline;
+    app_panel(&app, PANEL_ACTIONS);
+    navigation_motion_tick(&app);
+    app_panel_move(&app, 1);
+    navigation_motion_tick(&app);
+    assert(navigation_motion_active(&app));
+    app_action_turn_page(&app, 1);
+    navigation_motion_tick(&app);
+    assert(app_action_page(&app) == ACTION_PAGE_LAUNCH && !navigation_motion_active(&app));
 }
 static void scrollbar_tracks_viewport(void)
 {
@@ -279,10 +288,10 @@ static void action_touch_bounds(void)
         int top = layout_panel_list_top(&app);
         assert(app_panel_touch_index(&app, UI_PANEL_LIST_LEFT, top - 1) == -1);
         assert(app_panel_touch_index(&app, UI_PANEL_LIST_LEFT - 1, top) == -1);
-        assert(app_panel_touch_index(&app, UI_PANEL_LIST_LEFT, top) == 0);
-        assert(app_panel_touch_index(&app, UI_PANEL_LIST_LEFT, top + 1) == 0);
+        assert(app_panel_touch_index(&app, UI_PANEL_LIST_LEFT, top) == ACTION_OPEN);
+        assert(app_panel_touch_index(&app, UI_PANEL_LIST_LEFT, top + 1) == ACTION_OPEN);
         assert(app_panel_touch_index(&app, UI_PANEL_LIST_LEFT, top + 7 * UI_PANEL_ROW_HEIGHT - 1) ==
-               6);
+               ACTION_CLEAR_ICON);
         assert(app_panel_touch_index(&app, UI_PANEL_LIST_LEFT, top + 7 * UI_PANEL_ROW_HEIGHT) ==
                -1);
     }

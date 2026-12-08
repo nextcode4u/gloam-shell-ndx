@@ -792,15 +792,30 @@ static void draw_overlay(const App *app, uint16_t *pixels, Palette colors)
         draw_rectangle(pixels, 4, y, 248, height, colors.surface);
         draw_rectangle(pixels, 4, y, 248, 2, colors.accent);
     }
-    const char *title =
-        app->panel == PANEL_QUICK
-            ? ui_translate(&app->language, "dialog.quick_controls", "QUICK CONTROLS")
-        : app->panel == PANEL_ACTIONS
-            ? ui_translate(&app->language, "dialog.item_actions", "ITEM ACTIONS")
-        : app->panel == PANEL_INFO
-            ? ui_translate(&app->language, "dialog.item_details", "ITEM DETAILS")
-            : "GLOAM SHELL NDX";
-    draw_heading(&app->themes.active, pixels, 14, y + 9, title, colors.accent, 210);
+    bool paged = app->panel == PANEL_ACTIONS;
+    ItemActionPage page = paged ? app_action_page(app) : ACTION_PAGE_ITEM;
+    const char *title;
+    if (paged) {
+        const char *pages[ACTION_PAGE_COUNT] = {
+            [ACTION_PAGE_ITEM] =
+                ui_translate(&app->language, "dialog.actions_item", "Item & artwork"),
+            [ACTION_PAGE_LAUNCH] =
+                ui_translate(&app->language, "dialog.actions_launch", "Launch options"),
+            [ACTION_PAGE_BROWSE] =
+                ui_translate(&app->language, "dialog.actions_browse", "Browse & shortcuts"),
+        };
+        title = pages[page];
+        char counter[16];
+        snprintf(counter, sizeof counter, "%u/%u", (unsigned)page + 1, (unsigned)ACTION_PAGE_COUNT);
+        int width = (int)draw_text_width(counter);
+        draw_text(pixels, 242 - width, y + 10, counter, colors.muted, 7);
+    } else
+        title = app->panel == PANEL_QUICK
+                    ? ui_translate(&app->language, "dialog.quick_controls", "QUICK CONTROLS")
+                : app->panel == PANEL_INFO
+                    ? ui_translate(&app->language, "dialog.item_details", "ITEM DETAILS")
+                    : "GLOAM SHELL NDX";
+    draw_heading(&app->themes.active, pixels, 14, y + 9, title, colors.accent, paged ? 188 : 210);
     if (app->panel == PANEL_MESSAGE) {
         draw_text_block(pixels, 14, y + 29, app->message, colors.text, 228, footer - 3);
         draw_text(pixels, 14, footer,
@@ -859,19 +874,21 @@ static void draw_overlay(const App *app, uint16_t *pixels, Palette colors)
         ui_translate(&app->language, "dialog.clear_icon", "Clear browser icon"),
         [ACTION_SEARCH] = ui_translate(&app->language, "dialog.search_library", "Search library"),
         [ACTION_CHOOSE_TAB] = ui_translate(&app->language, "dialog.choose_tab", "Choose tab")};
-    int count = app->panel == PANEL_QUICK ? QUICK_CONTROL_COUNT : ACTION_COUNT;
-    DrawList list =
-        draw_list_begin(app, app->panel_selection, app->panel_scroll, layout_panel_list_top(app),
-                        UI_PANEL_ROW_HEIGHT, UI_PANEL_VISIBLE_ROWS, true);
-    draw_list_paint(&list, &app->themes.active, pixels, app->panel_selection, count,
-                    UI_PANEL_LIST_LEFT, UI_PANEL_LIST_WIDTH, false);
+    int count = paged ? app_action_count(page) : QUICK_CONTROL_COUNT;
+    int selected_row = paged ? app_action_row(app) : app->panel_selection;
+    int scroll = paged ? 0 : app->panel_scroll;
+    DrawList list = draw_list_begin(app, selected_row, scroll, layout_panel_list_top(app),
+                                    UI_PANEL_ROW_HEIGHT, UI_PANEL_VISIBLE_ROWS, true);
+    draw_list_paint(&list, &app->themes.active, pixels, selected_row, count, UI_PANEL_LIST_LEFT,
+                    UI_PANEL_LIST_WIDTH, false);
     for (int visible = 0; visible < list.rows; visible++) {
-        int i = list.first + visible;
-        if (i >= count)
+        int index = list.first + visible;
+        if (index >= count)
             break;
-        int row = draw_list_text_y(&list, i);
+        int i = paged ? (int)app_action_at(page, index) : index;
+        int row = draw_list_text_y(&list, index);
         bool enabled = app->panel == PANEL_QUICK || app->action_enabled[i];
-        bool selected = i == app->panel_selection;
+        bool selected = index == selected_row;
         bool has_value = app->panel == PANEL_QUICK && i <= QUICK_BROWSER_STYLE;
         uint16_t ink = selected  ? themes_selection_text(&app->themes.active)
                        : enabled ? colors.text
@@ -928,7 +945,7 @@ static void draw_overlay(const App *app, uint16_t *pixels, Palette colors)
         }
     }
     draw_clip_reset();
-    if (app->panel == PANEL_QUICK || app->panel == PANEL_ACTIONS) {
+    if (app->panel == PANEL_QUICK) {
         if (app->panel_scroll > 0)
             draw_theme_arrow(&app->themes.active, pixels, 232, y + 9, THEME_ARROW_UP, colors.muted);
         if (app->panel_scroll + UI_PANEL_VISIBLE_ROWS < count)
@@ -939,12 +956,13 @@ static void draw_overlay(const App *app, uint16_t *pixels, Palette colors)
         app->panel == PANEL_QUICK && app->panel_selection <= QUICK_BROWSER_STYLE
             ? ui_translate(&app->language, "dialog.settings_adjust", "< > change  A next  B close")
             : ui_translate(&app->language, "dialog.select_close", "A select   B close");
-    if (app->panel == PANEL_ACTIONS)
-        hint = "A select  B back  X search";
+    if (paged)
+        hint = ui_translate(&app->language, "dialog.actions_page_hint",
+                            "L/R Pages A OK B Back X Search");
     if (app->panel == PANEL_QUICK && app->panel_selection == QUICK_ICON_SIZE &&
         !layout_has_icons(app))
         hint = ui_translate(&app->language, "dialog.icons_hidden", "Icons hidden in List view");
-    draw_text(pixels, 14, footer, hint, colors.muted, 34);
+    draw_text_scrolling(pixels, 14, footer, hint, colors.muted, 228, 0, false);
 }
 static void draw_icon_image(const App *app, uint16_t *pixels, int index, int x, int y, int size,
                             uint16_t color)

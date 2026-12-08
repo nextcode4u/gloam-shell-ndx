@@ -17,9 +17,10 @@ static inline ScrollTiming navigation_scroll_timing(ScrollSpeed speed)
 /* Value editors and tab/letter navigation retain a controllable repeat rate. */
 static inline ScrollSpeed navigation_scroll_speed(const App *app, bool fine_control)
 {
-    return fine_control || app->panel != PANEL_NONE || app->settings.open ||
-                   app->game_editor.open || app->cheats || app->dashboard.open ||
-                   app->association_editor.open || app->rail_focus || app->search
+    return fine_control || (app->panel != PANEL_NONE && app->panel != PANEL_ACTIONS) ||
+                   app->settings.open || app->game_editor.open || app->cheats ||
+                   app->dashboard.open || app->association_editor.open || app->rail_focus ||
+                   app->search
                ? SCROLL_NORMAL
                : app->scroll_speed;
 }

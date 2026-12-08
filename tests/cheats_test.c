@@ -599,13 +599,15 @@ int main(int argc, char **argv)
     }
     assert(cheats_close(&app) && !app.cheats);
     app_panel(&app, PANEL_ACTIONS);
-    app_panel_move(&app, 9);
+    app_action_turn_page(&app, 1);
+    app_panel_move(&app, 1);
     int actions_scroll = app.panel_scroll;
     app_panel_activate(&app);
     assert(app.cheats && app.cheats->record);
     app_back(&app);
     assert(!app.cheats && app.panel == PANEL_ACTIONS);
-    assert(app.panel_selection == 9 && app.panel_scroll == actions_scroll);
+    assert(app_action_page(&app) == ACTION_PAGE_LAUNCH && app.panel_selection == ACTION_CHEATS &&
+           app.panel_scroll == actions_scroll);
     app_back(&app);
     assert(app.panel == PANEL_NONE);
     puts("PASS: revision-matched bounded cheat parsing, exclusive groups, read-only database, "

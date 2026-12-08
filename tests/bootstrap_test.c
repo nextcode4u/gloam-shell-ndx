@@ -577,7 +577,7 @@ int main(int argc, char **argv)
     assert(game_editor_close(&app) && !app.game_editor.open);
     /* SELECT submenus return to their original menu row and keep saved edits. */
     app_panel(&app, PANEL_ACTIONS);
-    app_panel_move(&app, 8);
+    app_action_turn_page(&app, 1);
     int actions_scroll = app.panel_scroll;
     app_panel_activate(&app);
     assert(app.game_editor.open);
@@ -585,7 +585,8 @@ int main(int argc, char **argv)
     GameOptions edited = app.game_editor.options;
     app_back(&app);
     assert(!app.game_editor.open && app.panel == PANEL_ACTIONS);
-    assert(app.panel_selection == 8 && app.panel_scroll == actions_scroll);
+    assert(app_action_page(&app) == ACTION_PAGE_LAUNCH &&
+           app.panel_selection == ACTION_TITLE_OPTIONS && app.panel_scroll == actions_scroll);
     GameOptions saved;
     assert(game_options_read(root, game, &saved) && !memcmp(&saved, &edited, sizeof saved));
     app_panel_activate(&app);

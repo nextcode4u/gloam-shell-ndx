@@ -1,5 +1,6 @@
 /* Shared, bounded visual tracking; never delays navigation or performs I/O. */
 #include "navigation_motion.h"
+#include "app.h"
 #include "cheats.h"
 #include "layout.h"
 #include "library_search.h"
@@ -11,17 +12,25 @@ static unsigned scope_path(unsigned scope, const char *path)
         scope = (scope ^ (unsigned char)*path++) * 16777619u;
     return scope;
 }
+static unsigned panel_target(const App *app, int *selected, int *scroll)
+{
+    if (app->panel == PANEL_ACTIONS) {
+        *selected = app_action_row(app);
+        return 110 + app_action_page(app);
+    }
+    *selected = app->panel_selection;
+    *scroll = app->panel_scroll;
+    return 100 + app->panel;
+}
+
 static unsigned target(const App *app, int *selected, int *scroll)
 {
     *selected = *scroll = 0;
     if (app->storage_lost)
         return 0;
     if (app->search && !app->picker.open) {
-        if (app->panel == PANEL_ACTIONS || app->panel == PANEL_QUICK) {
-            *selected = app->panel_selection;
-            *scroll = app->panel_scroll;
-            return 100 + app->panel;
-        }
+        if (app->panel == PANEL_ACTIONS || app->panel == PANEL_QUICK)
+            return panel_target(app, selected, scroll);
         *selected = app->search->selected;
         *scroll = app->search->scroll;
         return app->search->editing ? 0 : 200 + app->search->page;
@@ -61,11 +70,8 @@ static unsigned target(const App *app, int *selected, int *scroll)
         *scroll = app->settings.scroll;
         return 600 + app->settings.section + 32 * app->advanced_settings;
     }
-    if (app->panel != PANEL_NONE) {
-        *selected = app->panel_selection;
-        *scroll = app->panel_scroll;
-        return 100 + app->panel;
-    }
+    if (app->panel != PANEL_NONE)
+        return panel_target(app, selected, scroll);
     if (app->browser_style == BROWSER_SHELF || app->rail_focus)
         return 0; /* Shelf and the horizontal dock have their own tracking. */
     const Location *location = &app->locations[app->category];

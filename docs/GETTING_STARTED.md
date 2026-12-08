@@ -51,14 +51,16 @@ The legacy `dsi-frontend` asset namespace is intentional for compatibility.
 | --- | --- |
 | D-pad | Navigate; Left/Right adjusts settings |
 | A / B | Open or confirm / back |
-| L / R | Change tab or settings page |
+| L / R | Change tab, settings page or item-actions page |
 | START | Frontend settings |
 | SELECT | Item actions |
 | Y (release) | Overview / details |
 | Hold Y + Up / Down | Jump between initial-letter groups in the current folder batch |
 | X | Search the library |
 
-Use **SELECT → Choose tab** to pick a tab without cycling through the others.
+The SELECT menu has three pages for item and artwork actions, launch options,
+and browsing shortcuts. Hold Up or Down to move within a page at your chosen
+scroll speed. **Choose tab** is on the **Browse & shortcuts** page.
 Touch selects an entry; tap again to open. Overflow text loops while selected,
 unless Reduced motion is enabled. Lists, settings and tabs use short scrolling
 transitions; turn on **Reduced motion** for immediate visual changes.

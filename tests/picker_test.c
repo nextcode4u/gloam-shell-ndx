@@ -126,14 +126,42 @@ static void check_menu_cursor(void)
     /* Glacier intentionally shares its separator and surface colors. A disabled
      * action must still show focus without changing whether it can be invoked. */
     app.themes.active.palette.line = app.themes.active.palette.surface;
+    unsigned seen = 0;
+    app_panel(&app, PANEL_ACTIONS);
+    for (int page = 0; page < ACTION_PAGE_COUNT; page++) {
+        assert((int)app_action_page(&app) == page && app_action_row(&app) == 0);
+        int top_y = layout_panel_list_top(&app);
+        int count = app_action_count(page);
+        assert(count > 0 && count <= UI_PANEL_VISIBLE_ROWS);
+        for (int row = 0; row < count; row++) {
+            int action = app_action_at(page, row);
+            assert(action >= 0 && action < ACTION_COUNT && !(seen & (1u << action)));
+            seen |= 1u << action;
+            assert(app_panel_touch_index(&app, 10, top_y + row * UI_PANEL_ROW_HEIGHT) == action);
+            assert(app.panel_selection == action && app_action_row(&app) == row);
+            render_app(&app, top.pixels, bottom.pixels, "10:00");
+            int y = top_y + 2 + row * UI_PANEL_ROW_HEIGHT;
+            assert(bottom.pixels[y * 256 + 10] == app.themes.active.palette.accent);
+            app_panel_move(&app, 1);
+        }
+        assert(app_action_row(&app) == count - 1); /* Holding Down stops at the page edge. */
+        assert(app_panel_touch_index(&app, 10, top_y + count * UI_PANEL_ROW_HEIGHT) == -1);
+        app_action_turn_page(&app, 1);
+    }
+    assert(seen == (1u << ACTION_COUNT) - 1);
+    assert(app_action_page(&app) == ACTION_PAGE_ITEM);
+    app_action_turn_page(&app, -1);
+    assert(app_action_page(&app) == ACTION_PAGE_BROWSE);
+    app_back(&app);
     for (int panel = 0; panel < 2; panel++) {
         app_panel(&app, panel ? PANEL_QUICK : PANEL_ACTIONS);
-        int count = panel ? QUICK_CONTROL_COUNT : ACTION_COUNT;
+        int count = panel ? QUICK_CONTROL_COUNT : app_action_count(ACTION_PAGE_ITEM);
         for (int step = 0; step < count * 2; step++) {
             int selected = app.panel_selection;
             bool enabled = panel || app.action_enabled[selected];
             render_app(&app, top.pixels, bottom.pixels, "10:00");
-            int row = layout_panel_top(&app) + 29 + (selected - app.panel_scroll) * 15;
+            int index = panel ? selected - app.panel_scroll : app_action_row(&app);
+            int row = layout_panel_top(&app) + 29 + index * 15;
             assert(bottom.pixels[row * 256 + 10] == app.themes.active.palette.accent);
             if (!enabled) {
                 unsigned readable = 0;

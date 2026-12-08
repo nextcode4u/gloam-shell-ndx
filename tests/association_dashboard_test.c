@@ -513,7 +513,8 @@ int main(int argc, char **argv)
     assert(!strcmp(app_selected(&app)->path, content));
     Location origin = app.locations[app.category];
     app_panel(&app, PANEL_ACTIONS);
-    app_panel_move(&app, 7);
+    app_action_turn_page(&app, 1);
+    app_panel_move(&app, 4);
     app_panel_activate(&app);
     assert(app.association_editor.count == 1);
     association_editor_activate(&app);

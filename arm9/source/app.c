@@ -362,29 +362,31 @@ void app_panel(App *app, Panel p)
         ItemPreferences preferences = {0};
         if (item)
             item_preferences_load(app->root, entry->path, &preferences);
-        app->action_enabled[0] = entry != NULL;
-        app->action_enabled[1] =
+        app->action_enabled[ACTION_OPEN] = entry != NULL;
+        app->action_enabled[ACTION_FAVORITE] =
             item || (entry && entry->kind == ITEM_SYSTEM && system_destination(entry->path) >= 0 &&
                      app->storage_ready);
-        app->action_enabled[2] = entry != NULL;
-        app->action_enabled[3] = item;
-        app->action_enabled[4] = item && *preferences.cover;
-        app->action_enabled[5] = file;
-        app->action_enabled[6] = file && *preferences.application;
-        app->action_enabled[7] = app->storage_ready;
-        app->action_enabled[8] = file && icon_is_ds_title(entry->path);
-        app->action_enabled[9] = app->action_enabled[8];
-        app->action_enabled[14] = item;
-        app->action_enabled[15] = item && *preferences.icon;
+        app->action_enabled[ACTION_INSPECT] = entry != NULL;
+        app->action_enabled[ACTION_CHOOSE_COVER] = item;
+        app->action_enabled[ACTION_CLEAR_COVER] = item && *preferences.cover;
+        app->action_enabled[ACTION_CHOOSE_HANDLER] = file;
+        app->action_enabled[ACTION_CLEAR_HANDLER] = file && *preferences.application;
+        app->action_enabled[ACTION_ASSOCIATIONS] = app->storage_ready;
+        app->action_enabled[ACTION_TITLE_OPTIONS] = file && icon_is_ds_title(entry->path);
+        app->action_enabled[ACTION_CHEATS] = app->action_enabled[ACTION_TITLE_OPTIONS];
+        app->action_enabled[ACTION_CHOOSE_ICON] = item;
+        app->action_enabled[ACTION_CLEAR_ICON] = item && *preferences.icon;
         app->action_enabled[ACTION_SEARCH] = app->storage_ready && !app->storage_lost;
         app->action_enabled[ACTION_CHOOSE_TAB] = app->tab_count > 1;
-        app->action_enabled[12] = app->truncated && !app->scan_directory;
-        app->action_enabled[13] = app->category != CATEGORY_HOME &&
-                                  app->locations[app->category].batch && !app->scan_directory;
-        app->action_enabled[10] =
+        app->action_enabled[ACTION_NEXT_BATCH] = app->truncated && !app->scan_directory;
+        app->action_enabled[ACTION_PREVIOUS_BATCH] = app->category != CATEGORY_HOME &&
+                                                     app->locations[app->category].batch &&
+                                                     !app->scan_directory;
+        app->action_enabled[ACTION_LOCATE] =
             entry && entry->kind == ITEM_MISSING && app->storage_ready && app->collection_open < 0;
-        app->action_enabled[11] = entry && app->category == CATEGORY_HOME && *entry->path &&
-                                  app->storage_ready && app->collection_open < 0;
+        app->action_enabled[ACTION_REMOVE_SHORTCUT] = entry && app->category == CATEGORY_HOME &&
+                                                      *entry->path && app->storage_ready &&
+                                                      app->collection_open < 0;
     }
     app->panel = p;
     app->panel_selection = 0;
@@ -680,11 +682,91 @@ void app_toggle_favorite(App *app)
     app_mark_preferences_dirty(app);
 }
 
+static const struct {
+    int count;
+    ItemAction actions[UI_PANEL_VISIBLE_ROWS];
+} action_pages[ACTION_PAGE_COUNT] = {
+    [ACTION_PAGE_ITEM] = {7,
+                          {ACTION_OPEN, ACTION_INSPECT, ACTION_FAVORITE, ACTION_CHOOSE_COVER,
+                           ACTION_CLEAR_COVER, ACTION_CHOOSE_ICON, ACTION_CLEAR_ICON}},
+    [ACTION_PAGE_LAUNCH] = {5,
+                            {ACTION_TITLE_OPTIONS, ACTION_CHEATS, ACTION_CHOOSE_HANDLER,
+                             ACTION_CLEAR_HANDLER, ACTION_ASSOCIATIONS}},
+    [ACTION_PAGE_BROWSE] = {6,
+                            {ACTION_SEARCH, ACTION_CHOOSE_TAB, ACTION_NEXT_BATCH,
+                             ACTION_PREVIOUS_BATCH, ACTION_LOCATE, ACTION_REMOVE_SHORTCUT}},
+};
+
+int app_action_count(ItemActionPage page)
+{
+    return (unsigned)page < ACTION_PAGE_COUNT ? action_pages[page].count : 0;
+}
+
+ItemAction app_action_at(ItemActionPage page, int row)
+{
+    return row >= 0 && row < app_action_count(page) ? action_pages[page].actions[row]
+                                                    : ACTION_COUNT;
+}
+
+/* The selected action identifies its page, including when a child dialog closes. */
+static ItemActionPage action_position(int action, int *row)
+{
+    for (int page = 0; page < ACTION_PAGE_COUNT; page++) {
+        for (int i = 0; i < action_pages[page].count; i++) {
+            if ((int)action_pages[page].actions[i] == action) {
+                *row = i;
+                return page;
+            }
+        }
+    }
+    *row = 0;
+    return ACTION_PAGE_ITEM;
+}
+
+ItemActionPage app_action_page(const App *app)
+{
+    int row;
+    return action_position(app->panel_selection, &row);
+}
+
+int app_action_row(const App *app)
+{
+    int row;
+    action_position(app->panel_selection, &row);
+    return row;
+}
+
+void app_action_turn_page(App *app, int direction)
+{
+    if (app->panel != PANEL_ACTIONS || !direction)
+        return;
+    int page =
+        (app_action_page(app) + ACTION_PAGE_COUNT + (direction > 0 ? 1 : -1)) % ACTION_PAGE_COUNT;
+    app->panel_selection = app_action_at(page, 0);
+    app->panel_scroll = 0;
+    app->selection_idle_frames = 0;
+}
+
 void app_panel_move(App *app, int delta)
 {
-    if (app->panel != PANEL_QUICK && app->panel != PANEL_ACTIONS)
+    if (app->panel == PANEL_ACTIONS) {
+        int row;
+        ItemActionPage page = action_position(app->panel_selection, &row);
+        int count = app_action_count(page);
+        int next = row + delta;
+        if (next < 0)
+            next = 0;
+        if (next >= count)
+            next = count - 1;
+        if (next != row) {
+            app->panel_selection = app_action_at(page, next);
+            app->selection_idle_frames = 0;
+        }
+        return;
+    }
+    if (app->panel != PANEL_QUICK)
         return; /* Inspector pages belong to left/right, not list navigation. */
-    int count = app->panel == PANEL_QUICK ? QUICK_CONTROL_COUNT : ACTION_COUNT;
+    int count = QUICK_CONTROL_COUNT;
     app->panel_selection = (app->panel_selection + delta % count + count) % count;
     app->selection_idle_frames = 0;
     if (app->panel_selection < app->panel_scroll)
@@ -770,9 +852,12 @@ int app_panel_touch_index(const App *app, int x, int y)
         x >= UI_PANEL_LIST_LEFT + UI_PANEL_LIST_WIDTH || y < top ||
         y >= top + UI_PANEL_VISIBLE_ROWS * UI_PANEL_ROW_HEIGHT)
         return -1;
+    if (app->panel == PANEL_ACTIONS) {
+        ItemAction action = app_action_at(app_action_page(app), (y - top) / UI_PANEL_ROW_HEIGHT);
+        return action == ACTION_COUNT ? -1 : (int)action;
+    }
     int index = navigation_motion_index(app, app->panel_scroll, top, UI_PANEL_ROW_HEIGHT, y);
-    int count = app->panel == PANEL_QUICK ? QUICK_CONTROL_COUNT : ACTION_COUNT;
-    return index >= 0 && index < count ? index : -1;
+    return index >= 0 && index < QUICK_CONTROL_COUNT ? index : -1;
 }
 
 void app_panel_activate(App *app)
@@ -824,39 +909,39 @@ void app_panel_activate(App *app)
             app_panel_close(app);
             app_rail_toggle(app);
             break;
-        case 0:
+        case ACTION_OPEN:
             app->panel = PANEL_NONE;
             app_open(app);
             break;
-        case 1:
+        case ACTION_FAVORITE:
             app_toggle_favorite(app);
             if (app->panel == PANEL_ACTIONS)
                 app_panel_close(app);
             break;
-        case 2:
+        case ACTION_INSPECT:
             app_panel(app, PANEL_INFO);
             break;
-        case 14:
+        case ACTION_CHOOSE_ICON:
             if (!picker_open(app, PICKER_ICON))
                 app_show_message(app, "Choose a file or folder with SD access first.");
             break;
-        case 15:
+        case ACTION_CLEAR_ICON:
             if (picker_clear_icon(app))
                 app_show_message(app,
                                  "Custom browser icon cleared; original image stays in place.");
             else
                 app_show_message(app, "Could not clear icon; check SD access.");
             break;
-        case 12:
-        case 13:
+        case ACTION_NEXT_BATCH:
+        case ACTION_PREVIOUS_BATCH:
             app->panel = PANEL_NONE;
-            browser_batch(app, app->panel_selection == 12 ? 1 : -1);
+            browser_batch(app, app->panel_selection == ACTION_NEXT_BATCH ? 1 : -1);
             break;
-        case 10:
+        case ACTION_LOCATE:
             if (!picker_open(app, PICKER_REPAIR))
                 app_show_message(app, "Locate unavailable. Check SD access.");
             break;
-        case 11: {
+        case ACTION_REMOVE_SHORTCUT: {
             const Entry *entry = app_selected(app);
             char path[PATH_CAP];
             path_copy(path, entry->path, sizeof path);
@@ -868,25 +953,26 @@ void app_panel_activate(App *app)
                                  "Could not save shortcut removal; target files are unchanged.");
             break;
         }
-        case 9:
+        case ACTION_CHEATS:
             cheats_open(app);
             break;
-        case 8:
+        case ACTION_TITLE_OPTIONS:
             game_editor_open(app, false);
             break;
-        case 7:
+        case ACTION_ASSOCIATIONS:
             association_editor_open(app);
             break;
-        case 3:
-        case 5:
-            if (!picker_open(app, app->panel_selection == 3 ? PICKER_COVER : PICKER_APPLICATION))
+        case ACTION_CHOOSE_COVER:
+        case ACTION_CHOOSE_HANDLER:
+            if (!picker_open(app, app->panel_selection == ACTION_CHOOSE_COVER ? PICKER_COVER
+                                                                              : PICKER_APPLICATION))
                 app_show_message(
                     app,
                     "Choose a file or folder with SD access first. Applications require a file.");
             break;
-        case 4:
-        case 6:
-            if (picker_clear_assignment(app, app->panel_selection == 6))
+        case ACTION_CLEAR_COVER:
+        case ACTION_CLEAR_HANDLER:
+            if (picker_clear_assignment(app, app->panel_selection == ACTION_CLEAR_HANDLER))
                 app_show_message(app, "Assignment cleared. Automatic lookup is active; original "
                                       "files remain in place.");
             else

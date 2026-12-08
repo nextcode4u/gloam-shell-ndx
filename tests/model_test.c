@@ -95,6 +95,10 @@ int main(int argc, char **argv)
     restored.cheats = NULL;
     assert(navigation_scroll_speed(&restored, false) == SCROLL_FAST);
     restored.panel = PANEL_ACTIONS;
+    assert(navigation_scroll_speed(&restored, false) == SCROLL_FAST);
+    restored.scroll_speed = SCROLL_SLOW;
+    assert(navigation_scroll_speed(&restored, false) == SCROLL_SLOW);
+    restored.panel = PANEL_QUICK;
     assert(navigation_scroll_speed(&restored, false) == SCROLL_NORMAL);
     restored.panel = PANEL_NONE;
     /* Left/right must not invoke navigation, system-return or save actions. */

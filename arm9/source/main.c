@@ -704,9 +704,10 @@ int main(int argc, char **argv)
             if (down & KEY_A)
                 settings_activate(&app);
         } else if (app.panel != PANEL_NONE) {
-            if (repeat & KEY_UP)
+            unsigned vertical = app.panel == PANEL_ACTIONS ? down | repeat : repeat;
+            if (vertical & KEY_UP)
                 app_panel_move(&app, -1);
-            if (repeat & KEY_DOWN)
+            if (vertical & KEY_DOWN)
                 app_panel_move(&app, 1);
             if (repeat & KEY_LEFT)
                 app_panel_adjust(&app, -1);
@@ -714,6 +715,9 @@ int main(int argc, char **argv)
                 app_panel_adjust(&app, 1);
             if ((down & KEY_X) && app.panel == PANEL_ACTIONS) {
                 app_search_open(&app);
+                down = 0;
+            } else if (app.panel == PANEL_ACTIONS && (down & (KEY_L | KEY_R))) {
+                app_action_turn_page(&app, down & KEY_L ? -1 : 1);
                 down = 0;
             } else if (down & KEY_A)
                 app_panel_activate(&app);
