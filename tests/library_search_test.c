@@ -272,6 +272,11 @@ int main(int argc, char **argv)
     /* Locate a title in a later folder batch, retaining the normal browser/launch path. */
     library_search_close(&app);
     app_category(&app, CATEGORY_GAMES);
+    /* Game0012 may have landed in either batch on the host filesystem.
+     * Start from batch zero before asking the browser to advance. */
+    if (app.locations[app.category].batch)
+        browser_batch(&app, -1);
+    assert(!app.locations[app.category].batch && app.truncated);
     browser_batch(&app, 1);
     assert(app.locations[app.category].batch == 1 && app.entry_count);
     char later[PATH_CAP];
