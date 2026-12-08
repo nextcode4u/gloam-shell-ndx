@@ -42,9 +42,10 @@ int grid_touch_index(const App *app, int x, int y)
 {
     if (app->browser_style == BROWSER_SHELF) {
         int top = layout_shelf_top(app);
-        if (y < top || y >= top + UI_SHELF_CARD_HEIGHT)
+        if (x < UI_BROWSER_LIST_LEFT || x >= UI_BROWSER_LIST_RIGHT || y < top ||
+            y >= top + UI_SHELF_CARD_HEIGHT)
             return -1;
-        for (int cell = 0; cell < 3; cell++) {
+        for (int cell = layout_shelf_first_cell(app); cell < layout_shelf_end_cell(app); cell++) {
             int left = layout_shelf_card_x(app, cell);
             int index = app->locations[app->category].selected - 1 + cell;
             if (index >= 0 && index < app->entry_count && x >= left &&

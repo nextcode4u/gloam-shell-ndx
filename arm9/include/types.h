@@ -527,6 +527,7 @@ typedef struct {
     unsigned char artwork_stage, shelf_stage[3];
     char shelf_paths[3][PATH_CAP];
     int shelf_offset_fixed; /* Horizontal shelf motion in 24.8 pixels. */
+    bool shelf_motion_fresh;
     bool artwork_resolved, artwork_hint_safe;
     unsigned artwork_reads, artwork_source_generation;
 } App;

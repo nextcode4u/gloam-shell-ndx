@@ -33,6 +33,15 @@ static inline int layout_shelf_card_x(const App *app, int cell)
 {
     return 17 + cell * UI_SHELF_CARD_PITCH + app->shelf_offset_fixed / 256;
 }
+/* Keep the outgoing jacket on screen until it has actually left the viewport. */
+static inline int layout_shelf_first_cell(const App *app)
+{
+    return app->shelf_offset_fixed > 0 ? -1 : 0;
+}
+static inline int layout_shelf_end_cell(const App *app)
+{
+    return app->shelf_offset_fixed < 0 ? 4 : 3;
+}
 static inline int layout_shelf_icon_size(const App *app)
 {
     return app->icon_size == ICON_LARGE ? 48 : app->icon_size == ICON_MEDIUM ? 40 : 32;

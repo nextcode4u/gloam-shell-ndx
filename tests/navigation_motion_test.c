@@ -118,12 +118,12 @@ static void scrolling(int *selected, int *scroll, int list_top, int height, int 
     navigation_motion_tick(&app);
     *selected = 7;
     *scroll = 1;
-    navigation_motion_tick(&app);
+    navigation_motion_tick_elapsed(&app, 7);
     int position = navigation_motion_scroll(&app, 1);
     assert(navigation_motion_active(&app));
     /* Releasing the D-pad while artwork decodes must still present motion. */
     assert(frame_pacing_draw_due(100, 100, true, navigation_motion_active(&app)));
-    assert(position == 128);
+    assert(position == 160);
     assert(navigation_motion_index(&app, 1, list_top, height, list_top) == 0);
     assert(navigation_motion_index(&app, 1, list_top, height, list_top + height) == 1);
     rendered();
@@ -370,6 +370,32 @@ static void immediate_input(void)
     navigation_motion_tick(&app);
     assert(navigation_motion_focus(&app, 3) == 768);
 }
+
+static void fast_scroll_motion(void)
+{
+    app = baseline;
+    app.category = CATEGORY_GAMES;
+    app.scroll_speed = SCROLL_FAST;
+    app.navigation_held = true;
+    Location *location = &app.locations[app.category];
+    location->selected = location->scroll = 0;
+    navigation_motion_tick(&app);
+    for (int row = 1; row <= 10; row++) {
+        location->selected = location->scroll = row;
+        navigation_motion_tick(&app);
+        int lag = row * 256 - navigation_motion_scroll(&app, row);
+        assert(lag >= 0 && lag < 40);
+    }
+    int old_position = navigation_motion_scroll(&app, 10);
+    location->selected = location->scroll = 9;
+    navigation_motion_tick(&app);
+    assert(navigation_motion_scroll(&app, 9) < old_position);
+    assert(navigation_motion_scroll(&app, 9) >= 9 * 256);
+    app.navigation_held = false;
+    navigation_motion_tick_elapsed(&app, 4);
+    assert(!navigation_motion_active(&app));
+    rendered();
+}
 static void touched_rows_stay_visible(void)
 {
     app = baseline;
@@ -462,6 +488,7 @@ int main(int argc, char **argv)
     tall_font_alignment();
     views();
     immediate_input();
+    fast_scroll_motion();
     action_touch_bounds();
     action_entry_motion();
     scrollbar_tracks_viewport();

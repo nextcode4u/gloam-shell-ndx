@@ -12,7 +12,9 @@ void tabs_ensure_visible(App *app);
 enum { TAB_POSITION_SCALE = 256 };
 /* Controller-owned motion; the renderer only reads the bounded window start. */
 void tabs_motion_tick(App *app);
+void tabs_motion_tick_elapsed(App *app, unsigned vblanks);
 bool tabs_motion_active(const App *app);
+bool tabs_idle_for_discovery(const App *app);
 int tabs_visual_focus(const App *app);
 int tabs_visual_start(const App *app, int visible);
 /* Unsaved tabs inherit the legacy global display settings on first startup. */

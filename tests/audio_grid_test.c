@@ -248,11 +248,20 @@ int main(int argc, char **argv)
     assert(app.locations[1].selected == 4 && app.shelf_offset_fixed == -40 * 256);
     /* Item 5 stays at x=137, so its center remains touchable after reversal. */
     assert(grid_touch_index(&app, 168, 90) == 5);
+    assert(grid_touch_index(&app, 240, 90) == 6); /* Outgoing right jacket. */
     browser_direction(&app, 1, 0);
     assert(app.locations[1].selected == 5 && app.shelf_offset_fixed == 40 * 256);
     assert(grid_touch_index(&app, 168, 90) == 5);
+    assert(grid_touch_index(&app, 12, 90) == 3); /* Outgoing left jacket. */
+    assert(grid_touch_index(&app, 5, 90) == -1);
     browser_direction(&app, 1, 0);
     assert(app.shelf_offset_fixed == 80 * 256); /* Repeats never build a queue. */
+    app_tick_elapsed(&app, 2);
+    assert(app.shelf_offset_fixed == 40 * 256); /* New input moves on its first paint. */
+    app_tick_elapsed(&app, 2);
+    assert(app.shelf_offset_fixed == 10 * 256);
+    app_tick_elapsed(&app, 4);
+    assert(app.shelf_offset_fixed == 0);
     browser_direction(&app, 0, 1);
     assert(app.shelf_offset_fixed == 0); /* Page jumps remain immediate. */
     for (int i = 0; i < 36; i++) {

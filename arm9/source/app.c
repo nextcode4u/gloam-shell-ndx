@@ -38,6 +38,7 @@
 #include "themes.h"
 #include "title_metadata.h"
 #include "top_content.h"
+#include "ui_motion.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -299,12 +300,12 @@ void app_move(App *app, int delta)
         if (!app->reduced_motion && abs(step) == 1) {
             /* Keep cards in place when reversing an unfinished slide. Bound
              * rapid repeats to one card so visual lag cannot accumulate. */
-            int offset = app->shelf_offset_fixed + step * 80 * 256;
-            app->shelf_offset_fixed = offset > 80 * 256    ? 80 * 256
-                                      : offset < -80 * 256 ? -80 * 256
-                                                           : offset;
+            int pitch = UI_SHELF_CARD_PITCH * 256;
+            int offset = app->shelf_offset_fixed + step * pitch;
+            app->shelf_offset_fixed = offset > pitch ? pitch : offset < -pitch ? -pitch : offset;
         } else
             app->shelf_offset_fixed = 0;
+        app->shelf_motion_fresh = app->shelf_offset_fixed != 0;
         app->icons_idle_frames = 0;
         reset_selection_preview(app);
         app_mark_preferences_dirty(app);
@@ -1034,8 +1035,14 @@ void app_tick_elapsed(App *app, unsigned vblanks)
     if (app->navigation_held)
         app->selection_idle_frames = 0;
     app->frame_count++;
-    tabs_motion_tick(app);
-    navigation_motion_tick(app);
+    tabs_motion_tick_elapsed(app, vblanks);
+    navigation_motion_tick_elapsed(app, vblanks);
+    unsigned shelf_elapsed = app->shelf_motion_fresh ? 1 : vblanks;
+    app->shelf_motion_fresh = false;
+    app->shelf_offset_fixed =
+        app->reduced_motion
+            ? 0
+            : ui_motion_advance(app->shelf_offset_fixed, 0, shelf_elapsed, UI_MOTION_HALF, 255);
     bool quiet = layout_panel_quiet_frame(app);
     if (app->panel != PANEL_NONE && app->panel_age < UI_PANEL_ENTRY_FRAMES) {
         unsigned remaining = UI_PANEL_ENTRY_FRAMES - app->panel_age;
@@ -1103,13 +1110,6 @@ void app_tick_elapsed(App *app, unsigned vblanks)
     }
     if (app->browser_style == BROWSER_INDEX && app->library_index_dirty)
         browser_index_rebuild(app);
-    if (app->reduced_motion)
-        app->shelf_offset_fixed = 0;
-    else {
-        app->shelf_offset_fixed -= app->shelf_offset_fixed / 3;
-        if (abs(app->shelf_offset_fixed) < 256)
-            app->shelf_offset_fixed = 0;
-    }
     if (!app->navigation_held)
         app->selection_idle_frames++;
     bool preparing_artwork =

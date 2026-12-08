@@ -394,7 +394,14 @@ static void draw_side_tabs(const App *app, uint16_t *pixels, Palette colors, int
                        : tabs_visual_start(app, TAB_VISIBLE_COUNT);
     int start = position / TAB_POSITION_SCALE;
     int shift = (position % TAB_POSITION_SCALE) * 20 / TAB_POSITION_SCALE;
+    int visual = tabs_visual_focus(app);
+    int colored_focus = (visual + TAB_POSITION_SCALE / 2) / TAB_POSITION_SCALE;
     draw_clip_rows(36, 156);
+    uint16_t side_highlight = colors.accent;
+    if (theme->tab_style != 1)
+        side_highlight =
+            draw_tab_highlight(theme, pixels, colors, rail + 182,
+                               36 + (visual - position) * 20 / TAB_POSITION_SCALE, 65, 16);
     for (int row = 0; row < TAB_VISIBLE_COUNT + (shift != 0); row++) {
         int index = start + row;
         if (index >= app->tab_count)
@@ -407,9 +414,7 @@ static void draw_side_tabs(const App *app, uint16_t *pixels, Palette colors, int
             draw_tab_icon(theme, pixels, x + 6, y + 6, 20, index, color);
         } else {
             int y = 38 + row * 20 - shift;
-            uint16_t color =
-                focused ? draw_tab_highlight(theme, pixels, colors, rail + 182, y - 2, 65, 16)
-                        : colors.muted;
+            uint16_t color = index == colored_focus ? side_highlight : colors.muted;
             int inset = 188;
             if (theme->tab_style == 2) {
                 int number_width = draw_tab_number(pixels, rail + 185, y, index, color, 59);
@@ -1016,11 +1021,13 @@ static void draw_shelf(const App *app, uint16_t *pixels, Palette colors)
     const Location *location = &app->locations[app->category];
     int top = layout_shelf_top(app), base = top + UI_SHELF_CARD_HEIGHT;
     draw_rectangle(pixels, 10, base, 236, 2, colors.line);
-    for (int cell = 0; cell < 3; cell++) {
+    for (int cell = layout_shelf_first_cell(app); cell < layout_shelf_end_cell(app); cell++) {
         int index = location->selected - 1 + cell;
         if (index < 0 || index >= app->entry_count)
             continue;
         int x = layout_shelf_card_x(app, cell);
+        if (x + UI_SHELF_CARD_WIDTH <= 0 || x >= 256)
+            continue;
         bool selected = index == location->selected;
         const Artwork *art = artwork_shelf_for_entry(app, index);
         if (!draw_theme_component(&app->themes.active, pixels,

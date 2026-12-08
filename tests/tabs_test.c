@@ -138,6 +138,7 @@ static void check_dock_motion(const char *root)
     motion.frame_count = 100;
     motion.tab_text_started_frame = 100;
     assert(tabs_motion_active(&motion));
+    assert(!tabs_idle_for_discovery(&motion));
     assert(frame_pacing_draw_due(100, 100, true, tabs_motion_active(&motion)));
     assert(tabs_visual_start(&motion, 5) == 0);
     unsigned previous = 0;
@@ -147,13 +148,15 @@ static void check_dock_motion(const char *root)
         unsigned start = tabs_visual_start(&motion, 5);
         assert(start >= previous && start <= TAB_POSITION_SCALE);
         if (step == 0)
-            assert(start == 0);
-        if (step == 1)
-            assert(start == TAB_POSITION_SCALE / 2);
+            assert(start == 5 * TAB_POSITION_SCALE / 8);
         previous = start;
     }
     assert(motion.tab_focus_fixed == 3 * TAB_POSITION_SCALE);
     assert(!tabs_motion_active(&motion));
+    assert(tabs_idle_for_discovery(&motion));
+    motion.navigation_held = true;
+    assert(!tabs_idle_for_discovery(&motion));
+    motion.navigation_held = false;
     /* Reverse while the strip is moving; keep its current visual position. */
     motion.category = 4;
     motion.tab_text_started_frame = motion.frame_count;
@@ -167,7 +170,7 @@ static void check_dock_motion(const char *root)
     motion.tab_text_started_frame = motion.frame_count;
     motion.frame_count++;
     tabs_motion_tick(&motion);
-    assert(motion.tab_focus_fixed == halfway);
+    assert(motion.tab_focus_fixed < halfway && motion.tab_focus_fixed > 3 * TAB_POSITION_SCALE);
     for (int step = 0; step < 6; step++) {
         int before = motion.tab_focus_fixed;
         motion.frame_count++;
@@ -177,6 +180,8 @@ static void check_dock_motion(const char *root)
     assert(motion.tab_focus_fixed == 3 * TAB_POSITION_SCALE);
     motion.reduced_motion = true;
     motion.category = 4;
+    motion.tab_text_started_frame = motion.frame_count;
+    assert(!tabs_idle_for_discovery(&motion));
     assert(tabs_visual_start(&motion, 5) == 2 * TAB_POSITION_SCALE);
     assert(!tabs_motion_active(&motion));
     tabs_motion_tick(&motion);
@@ -189,16 +194,16 @@ static void check_dock_motion(const char *root)
     assert(tabs_visual_start(&motion, 5) == 0);
     tabs_motion_tick(&motion);
     assert(motion.tab_focus_fixed == 0);
-    /* Frame counter wrap retains the initial hold and then advances normally. */
+    /* Motion no longer depends on the text marquee clock or its wrap. */
     motion.category = 3;
     motion.tab_focus_fixed = 2 * TAB_POSITION_SCALE;
     motion.frame_count = motion.tab_text_started_frame = UINT_MAX;
     motion.frame_count++;
-    tabs_motion_tick(&motion);
-    assert(motion.tab_focus_fixed == 2 * TAB_POSITION_SCALE);
+    tabs_motion_tick_elapsed(&motion, 8);
+    assert(motion.tab_focus_fixed == 2 * TAB_POSITION_SCALE + 5 * TAB_POSITION_SCALE / 8);
     motion.frame_count++;
-    tabs_motion_tick(&motion);
-    assert(motion.tab_focus_fixed > 2 * TAB_POSITION_SCALE);
+    tabs_motion_tick_elapsed(&motion, 4);
+    assert(motion.tab_focus_fixed == 3 * TAB_POSITION_SCALE && !tabs_motion_active(&motion));
     /* Partial cells remain inside the dock, including text, numbered and icon
      * styles with maximum font height, gaps and either dock position. */
     motion.themes.active.top_layout = TOP_DOSSIER;

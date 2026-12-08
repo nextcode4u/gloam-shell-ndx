@@ -1,6 +1,7 @@
 /* User folder tabs. Configuration is bounded and loaded before saved navigation. */
 #include "tabs.h"
 #include "paths.h"
+#include "ui_motion.h"
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -256,18 +257,26 @@ bool tabs_motion_active(const App *app)
     return tabs_visual_focus(app) != focus * TAB_POSITION_SCALE;
 }
 
+bool tabs_idle_for_discovery(const App *app)
+{
+    /* Even an instant switch must have a chance to paint before NAND I/O. */
+    return !app->navigation_held && app->frame_count - app->tab_text_started_frame >= 2 &&
+           !tabs_motion_active(app);
+}
+
+void tabs_motion_tick_elapsed(App *app, unsigned vblanks)
+{
+    /* Start moving on the first paint without charging older frames to the input. */
+    if (app->frame_count - app->tab_text_started_frame == 1)
+        vblanks = 1;
+    int focus = app->rail_focus ? app->rail_selected : app->category;
+    app->tab_focus_fixed = ui_motion_advance(tabs_visual_focus(app), focus * TAB_POSITION_SCALE,
+                                             vblanks, UI_MOTION_QUICK, 8);
+}
+
 void tabs_motion_tick(App *app)
 {
-    app->tab_focus_fixed = tabs_visual_focus(app);
-    int focus = app->rail_focus ? app->rail_selected : app->category;
-    int distance = focus * TAB_POSITION_SCALE - app->tab_focus_fixed;
-    /* Present the outgoing window once before easing toward the new one. */
-    if (app->reduced_motion || app->frame_count - app->tab_text_started_frame <= 1)
-        return;
-    if (abs(distance) <= 4)
-        app->tab_focus_fixed += distance;
-    else
-        app->tab_focus_fixed += distance / 2;
+    tabs_motion_tick_elapsed(app, 1);
 }
 
 int tabs_visual_start(const App *app, int visible)

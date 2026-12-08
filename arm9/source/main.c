@@ -187,6 +187,12 @@ static unsigned artwork_clock(void)
     return REG_VCOUNT;
 }
 
+static bool browser_visual_motion(void)
+{
+    return navigation_motion_active(&app) || tabs_motion_active(&app) ||
+           (!app.reduced_motion && app.shelf_offset_fixed != 0);
+}
+
 static void stop_launcher_audio(void)
 {
     bool active = music_channel >= 0 || effect_channel >= 0;
@@ -856,7 +862,12 @@ int main(int argc, char **argv)
                 app_panel(&app, PANEL_MESSAGE);
             }
         }
-        if (app.system_discovery_requested) {
+        bool discover_after_draw =
+            (app.system_discovery_requested || app.installed_discovery_requested) &&
+            tabs_idle_for_discovery(&app) && !layout_panel_quiet_frame(&app);
+        /* Explicit launches still resolve their available titles before handoff. */
+        if (app.system_discovery_requested &&
+            (discover_after_draw || app.system_title_requested >= 0 || app.system_menu_requested)) {
             app.system_discovery_requested = false;
             errno = 0;
             bool nand_ready = app.dsi_mode && nandInit(true);
@@ -873,7 +884,7 @@ int main(int argc, char **argv)
             }
             icons_reset(&app);
         }
-        if (app.installed_discovery_requested) {
+        if (app.installed_discovery_requested && discover_after_draw) {
             app.installed_discovery_requested = false;
             errno = 0;
             if (app.dsi_mode && nandInit(true))
@@ -1012,6 +1023,7 @@ int main(int argc, char **argv)
         if (first_scan)
             boot_profile_enter(BOOT_FOLDER);
         unsigned previous_yields = image_job_yields();
+        bool was_moving = artwork_cache_pending() && browser_visual_motion();
         unsigned now_vblank = splash_clock;
         app_tick_elapsed(&app, now_vblank - last_tick);
         last_tick = now_vblank;
@@ -1023,9 +1035,8 @@ int main(int argc, char **argv)
                         !app.picker.open && !app.settings.open;
         bool decoder_progress = boot_finished && browsing && artwork_cache_pending() &&
                                 !image_job_task_pending() && image_job_yields() != previous_yields;
-        bool moving =
-            decoder_progress && (navigation_motion_active(&app) || tabs_motion_active(&app) ||
-                                 (!app.reduced_motion && app.shelf_offset_fixed != 0));
+        /* A decoder slice must not defer the paint that completes a slide. */
+        bool moving = decoder_progress && (was_moving || browser_visual_motion());
         if (!frame_pacing_draw_due(splash_clock, last_presented, decoder_progress,
                                    down || repeat || keysHeld() || moving)) {
             diagnostics_observe_frame(splash_clock, app.frame_count, artwork_cache_pending());

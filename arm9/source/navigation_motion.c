@@ -4,6 +4,8 @@
 #include "cheats.h"
 #include "layout.h"
 #include "library_search.h"
+#include "navigation.h"
+#include "ui_motion.h"
 #include <stdlib.h>
 
 static unsigned scope_path(unsigned scope, const char *path)
@@ -87,29 +89,36 @@ static unsigned target(const App *app, int *selected, int *scroll)
     return scope ^ ((unsigned)(app->collection_open + 1) << 16) ^
            ((unsigned)app->installed_open << 24);
 }
-static int approach(int current, int desired)
-{
-    int distance = desired - current;
-    /* Leave enough intermediate positions to see the movement at 60 Hz.
-     * Fixed-point rounding still settles, and input never waits for motion. */
-    return abs(distance) <= 4 ? desired : current + distance / 2;
-}
-void navigation_motion_tick(App *app)
+void navigation_motion_tick_elapsed(App *app, unsigned vblanks)
 {
     int selected, scroll;
     unsigned scope = target(app, &selected, &scroll);
+    /* Elapsed time before this input belongs to the previous target. */
+    if (selected != app->navigation_motion.selected || scroll != app->navigation_motion.scroll)
+        vblanks = 1;
     bool snap = !scope || !app->navigation_motion.ready || app->reduced_motion ||
                 app->navigation_motion.scope != scope ||
                 abs(selected - app->navigation_motion.selected) > 1 ||
                 abs(scroll - app->navigation_motion.scroll) > 1;
-    app->navigation_motion.focus_fixed =
-        snap ? selected * 256 : approach(app->navigation_motion.focus_fixed, selected * 256);
+    int gain = app->navigation_held && navigation_scroll_speed(app, false) == SCROLL_FAST
+                   ? UI_MOTION_HELD
+                   : UI_MOTION_QUICK;
+    app->navigation_motion.focus_fixed = snap
+                                             ? selected * 256
+                                             : ui_motion_advance(app->navigation_motion.focus_fixed,
+                                                                 selected * 256, vblanks, gain, 8);
     app->navigation_motion.scroll_fixed =
-        snap ? scroll * 256 : approach(app->navigation_motion.scroll_fixed, scroll * 256);
+        snap ? scroll * 256
+             : ui_motion_advance(app->navigation_motion.scroll_fixed, scroll * 256, vblanks, gain,
+                                 8);
     app->navigation_motion.scope = scope;
     app->navigation_motion.selected = selected;
     app->navigation_motion.scroll = scroll;
     app->navigation_motion.ready = scope != 0;
+}
+void navigation_motion_tick(App *app)
+{
+    navigation_motion_tick_elapsed(app, 1);
 }
 static bool current(const App *app)
 {
