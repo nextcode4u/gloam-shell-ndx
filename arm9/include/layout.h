@@ -176,11 +176,26 @@ static inline int layout_list_bottom(const App *app)
     int rows = layout_visible_rows(app) / (layout_is_grid(app) ? layout_grid_columns(app) : 1);
     return layout_list_top(app->category) + rows * layout_row_height(app);
 }
+enum { UI_PANEL_ENTRY_FRAMES = 5 };
+
+static inline bool layout_panel_entering(const App *app)
+{
+    return app->panel != PANEL_NONE && !app->reduced_motion &&
+           (unsigned)app->panel_age < UI_PANEL_ENTRY_FRAMES;
+}
+
+static inline bool layout_panel_quiet_frame(const App *app)
+{
+    /* Reduced motion also gets one paint before any optional work. */
+    return app->panel != PANEL_NONE && (app->panel_age == 0 || layout_panel_entering(app));
+}
+
 static inline int layout_panel_top(const App *app)
 {
+    /* The first presented frame (age 1) shows the full, shallow offset. */
+    static const int slide[UI_PANEL_ENTRY_FRAMES] = {10, 10, 6, 3, 1};
     int base = app->panel == PANEL_QUICK || app->panel == PANEL_ACTIONS ? 30 : 45;
-    int offset = app->reduced_motion ? 0 : (app->panel_age < 5 ? (5 - app->panel_age) * 4 : 0);
-    return base + offset;
+    return base + (layout_panel_entering(app) ? slide[app->panel_age] : 0);
 }
 static inline int layout_panel_list_top(const App *app)
 {

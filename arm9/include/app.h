@@ -35,6 +35,7 @@ int app_panel_touch_index(const App *app, int x, int y);
 void app_panel_adjust(App *app, int direction);
 bool app_adjust_control(App *app, QuickControl control, int direction);
 void app_tick(App *app);
+void app_tick_elapsed(App *app, unsigned vblanks);
 bool app_is_favorite(const App *app, const char *path);
 void app_toggle_favorite(App *app);
 void app_mark_preferences_dirty(App *app);

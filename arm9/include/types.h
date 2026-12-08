@@ -452,6 +452,7 @@ typedef struct {
     struct LibrarySearch *search;  /* On-demand PC index, never opened at startup. */
     int panel_parent_selection, panel_parent_scroll;
     bool action_enabled[ACTION_COUNT];
+    bool action_assignments_pending;
     int panel_selection, panel_scroll, accent_index, detail_tab;
     TopContentMode top_content;
     TopContentState top;

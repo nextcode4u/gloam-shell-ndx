@@ -499,6 +499,7 @@ int main(int argc, char **argv)
     bool library_jump_used = false, details_pending = false;
     bool boot_finished = false;
     unsigned last_presented = splash_clock;
+    unsigned last_tick = last_presented;
     unsigned menu_button_held = 0;
     while (1) {
         /* L/R and Y-modified letter jumps use Normal repeat, as do value editors. */
@@ -725,6 +726,11 @@ int main(int argc, char **argv)
             app_search_open(&app);
             down = 0;
             details_pending = false;
+        } else if (down & KEY_SELECT) {
+            app_panel(&app, PANEL_ACTIONS);
+            /* Do not forward a simultaneous touch or launch to either screen. */
+            down = 0;
+            details_pending = false;
         } else {
             if (down & KEY_Y)
                 details_pending = true;
@@ -746,8 +752,6 @@ int main(int argc, char **argv)
             }
             if (down & KEY_A)
                 app_open(&app);
-            if (down & KEY_SELECT)
-                app_panel(&app, PANEL_ACTIONS);
             if (keysUp() & KEY_Y) {
                 if (details_pending && !library_jump_used && !app.launch_requested)
                     app_toggle_details(&app);
@@ -995,8 +999,10 @@ int main(int argc, char **argv)
             }
         }
         update_console_status();
-        update_checker_tick();
-        slot1_tick(&app, &slot1_probe, &slot1_operations);
+        if (!layout_panel_quiet_frame(&app)) {
+            update_checker_tick();
+            slot1_tick(&app, &slot1_probe, &slot1_operations);
+        }
         if (!boot_finished)
             boot_profile_enter(BOOT_AUDIO);
         update_launcher_audio();
@@ -1006,7 +1012,9 @@ int main(int argc, char **argv)
         if (first_scan)
             boot_profile_enter(BOOT_FOLDER);
         unsigned previous_yields = image_job_yields();
-        app_tick(&app);
+        unsigned now_vblank = splash_clock;
+        app_tick_elapsed(&app, now_vblank - last_tick);
+        last_tick = now_vblank;
         if (first_scan)
             boot_profile_leave(BOOT_FOLDER);
         bool browsing = app.panel == PANEL_NONE && !app.search && !app.storage_lost &&

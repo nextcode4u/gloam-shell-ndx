@@ -350,7 +350,9 @@ int main(int argc, char **argv)
     assert(!app.picker.open && app.panel == PANEL_MESSAGE);
     app_back(&app); /* Assignment confirmation -> SELECT menu, not browser. */
     assert(app.panel == PANEL_ACTIONS && app.panel_selection == 3);
-    assert(app.action_enabled[4]); /* Clear cover is refreshed after assigning one. */
+    for (int i = 0; i < 30 && app.action_assignments_pending; i++)
+        app_tick(&app);
+    assert(app.action_enabled[ACTION_CLEAR_COVER]); /* Refreshed after assigning one. */
     app.panel_selection = 2;
     app_panel_activate(&app);
     assert(app.panel == PANEL_INFO);

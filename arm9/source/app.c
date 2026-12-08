@@ -342,6 +342,7 @@ void app_page(App *app, int direction)
 
 void app_panel(App *app, Panel p)
 {
+    Panel previous = app->panel;
     inspection_close(app);
     /* Editors/pickers retain their underlying menu. Info and message overlays
      * replace it, so remember the item-menu row until that overlay is dismissed. */
@@ -354,28 +355,28 @@ void app_panel(App *app, Panel p)
             app->panel_parent = PANEL_NONE;
     } else
         app->panel_parent = PANEL_NONE;
+    app->action_assignments_pending = false;
     if (p == PANEL_ACTIONS) {
         const Entry *entry = app_selected(app);
-        bool item = entry && *entry->path && app->storage_ready &&
+        bool item = entry && *entry->path && app->storage_ready && !app->storage_lost &&
                     entry->kind != ITEM_INSTALLED_TITLE && entry->kind != ITEM_INSTALLED_LIBRARY;
         bool file = item && entry->kind == ITEM_FILE;
-        ItemPreferences preferences = {0};
-        if (item)
-            item_preferences_load(app->root, entry->path, &preferences);
+        /* Show the menu first. Only the three Clear actions need to read a record. */
+        app->action_assignments_pending = item;
         app->action_enabled[ACTION_OPEN] = entry != NULL;
         app->action_enabled[ACTION_FAVORITE] =
             item || (entry && entry->kind == ITEM_SYSTEM && system_destination(entry->path) >= 0 &&
                      app->storage_ready);
         app->action_enabled[ACTION_INSPECT] = entry != NULL;
         app->action_enabled[ACTION_CHOOSE_COVER] = item;
-        app->action_enabled[ACTION_CLEAR_COVER] = item && *preferences.cover;
+        app->action_enabled[ACTION_CLEAR_COVER] = false;
         app->action_enabled[ACTION_CHOOSE_HANDLER] = file;
-        app->action_enabled[ACTION_CLEAR_HANDLER] = file && *preferences.application;
+        app->action_enabled[ACTION_CLEAR_HANDLER] = false;
         app->action_enabled[ACTION_ASSOCIATIONS] = app->storage_ready;
         app->action_enabled[ACTION_TITLE_OPTIONS] = file && icon_is_ds_title(entry->path);
         app->action_enabled[ACTION_CHEATS] = app->action_enabled[ACTION_TITLE_OPTIONS];
         app->action_enabled[ACTION_CHOOSE_ICON] = item;
-        app->action_enabled[ACTION_CLEAR_ICON] = item && *preferences.icon;
+        app->action_enabled[ACTION_CLEAR_ICON] = false;
         app->action_enabled[ACTION_SEARCH] = app->storage_ready && !app->storage_lost;
         app->action_enabled[ACTION_CHOOSE_TAB] = app->tab_count > 1;
         app->action_enabled[ACTION_NEXT_BATCH] = app->truncated && !app->scan_directory;
@@ -391,7 +392,7 @@ void app_panel(App *app, Panel p)
     app->panel = p;
     app->panel_selection = 0;
     app->panel_scroll = 0;
-    app->panel_age = 0;
+    app->panel_age = previous == PANEL_NONE ? 0 : UI_PANEL_ENTRY_FRAMES;
     app->panel_text_started_frame = app->frame_count;
     app->selection_idle_frames = 0;
 }
@@ -402,10 +403,12 @@ void app_panel_close(App *app)
     bool return_to_actions = app->panel != PANEL_NONE && app->panel_parent == PANEL_ACTIONS;
     int selected = app->panel_parent_selection, scroll = app->panel_parent_scroll;
     app->panel = app->panel_parent = PANEL_NONE;
+    app->action_assignments_pending = false;
     if (return_to_actions) {
         app_panel(app, PANEL_ACTIONS); /* Recheck assignments changed by a picker. */
         app->panel_selection = selected;
         app->panel_scroll = scroll;
+        app->panel_age = UI_PANEL_ENTRY_FRAMES;
     }
 }
 
@@ -828,7 +831,6 @@ void app_panel_adjust(App *app, int direction)
             app->panel_selection ^= 1;
         else
             app_show_message(app, "Launch inspection needs SD access and free memory.");
-        app->panel_age = 0;
         app->panel_text_started_frame = app->frame_count;
         return;
     }
@@ -858,6 +860,24 @@ int app_panel_touch_index(const App *app, int x, int y)
     }
     int index = navigation_motion_index(app, app->panel_scroll, top, UI_PANEL_ROW_HEIGHT, y);
     return index >= 0 && index < QUICK_CONTROL_COUNT ? index : -1;
+}
+
+static void action_load_assignments(App *app)
+{
+    if (!app->action_assignments_pending)
+        return;
+    app->action_assignments_pending = false;
+    const Entry *entry = app_selected(app);
+    if (!entry || !*entry->path || !app->storage_ready || app->storage_lost ||
+        entry->kind == ITEM_INSTALLED_TITLE || entry->kind == ITEM_INSTALLED_LIBRARY)
+        return;
+    ItemPreferences preferences;
+    if (!item_preferences_load(app->root, entry->path, &preferences))
+        return;
+    app->action_enabled[ACTION_CLEAR_COVER] = *preferences.cover != 0;
+    app->action_enabled[ACTION_CLEAR_ICON] = *preferences.icon != 0;
+    app->action_enabled[ACTION_CLEAR_HANDLER] =
+        entry->kind == ITEM_FILE && *preferences.application;
 }
 
 void app_panel_activate(App *app)
@@ -895,6 +915,10 @@ void app_panel_activate(App *app)
             break;
         }
     } else if (app->panel == PANEL_ACTIONS) {
+        if (app->panel_selection == ACTION_CLEAR_COVER ||
+            app->panel_selection == ACTION_CLEAR_ICON ||
+            app->panel_selection == ACTION_CLEAR_HANDLER)
+            action_load_assignments(app);
         if (!app->action_enabled[app->panel_selection]) {
             app_show_message(
                 app,
@@ -1005,21 +1029,35 @@ static void prepare_script_fonts(const App *app)
         for (int i = app->picker.scroll; i < app->picker.count && i < app->picker.scroll + 7; i++)
             script_fonts_prepare_text(app->picker.entries[i].name);
 }
-void app_tick(App *app)
+void app_tick_elapsed(App *app, unsigned vblanks)
 {
     if (app->navigation_held)
         app->selection_idle_frames = 0;
     app->frame_count++;
     tabs_motion_tick(app);
     navigation_motion_tick(app);
+    bool quiet = layout_panel_quiet_frame(app);
+    if (app->panel != PANEL_NONE && app->panel_age < UI_PANEL_ENTRY_FRAMES) {
+        unsigned remaining = UI_PANEL_ENTRY_FRAMES - app->panel_age;
+        unsigned elapsed = app->panel_age == 0 || !vblanks ? 1 : vblanks;
+        app->panel_age += elapsed < remaining ? elapsed : remaining;
+    }
+    /* Entering panels are usable immediately. Don't compete with their first
+     * paints for the SD card or let an unfinished folder scan stall the slide. */
+    if (quiet && !app->search && !app->picker.open && !app->settings.open && !app->themes.open &&
+        !app->cheats && !app->game_editor.open && !app->dashboard.open &&
+        !app->association_editor.open && !app->storage_lost)
+        return;
     bool browsing = !app->search && !app->storage_lost && !app->scan_directory && !app->cheats &&
                     !app->game_editor.open && !app->themes.open && !app->dashboard.open &&
-                    !app->association_editor.open && !app->picker.open && !app->settings.open;
+                    !app->association_editor.open && !app->picker.open && !app->settings.open &&
+                    (app->panel == PANEL_NONE || app->panel == PANEL_INFO);
     bool icon_work = browsing && icons_tick(app);
     const Entry *artwork_entry = app_selected(app);
     unsigned artwork_idle =
         artwork_entry && artwork_entry->artwork_hint ? 1 : UI_ARTWORK_IDLE_FRAMES;
-    if (!icon_work && !app->navigation_held && app->selection_idle_frames >= (int)artwork_idle)
+    if (browsing && !icon_work && !app->navigation_held &&
+        app->selection_idle_frames >= (int)artwork_idle)
         artwork_cache_update();
     if (!icon_work && !app->navigation_held &&
         app->selection_idle_frames >= UI_BROWSE_IDLE_FRAMES) {
@@ -1051,6 +1089,9 @@ void app_tick(App *app)
         browser_scan_step(app);
         return;
     }
+    if (app->panel == PANEL_ACTIONS && !app->navigation_held &&
+        app->selection_idle_frames >= UI_BROWSE_IDLE_FRAMES)
+        action_load_assignments(app);
     if (!app->settings.open) {
         if (!icon_work && !app->navigation_held &&
             app->selection_idle_frames >= UI_BROWSE_IDLE_FRAMES) {
@@ -1071,11 +1112,9 @@ void app_tick(App *app)
     }
     if (!app->navigation_held)
         app->selection_idle_frames++;
-    if (app->panel_age < 24)
-        app->panel_age++;
     bool preparing_artwork =
         (app->browser_style != BROWSER_INDEX || top_content_mode(app) != TOP_CONTENT_THEME) &&
-        !app->settings.open && app->show_covers && !app->artwork.ready && !app->artwork_resolved &&
+        browsing && app->show_covers && !app->artwork.ready && !app->artwork_resolved &&
         !icon_work && !app->navigation_held && app->selection_idle_frames >= (int)artwork_idle;
     if (preparing_artwork)
         artwork_step(app);
@@ -1090,6 +1129,11 @@ void app_tick(App *app)
         app_save(app);
         app->preferences_idle_frames = 0;
     }
+}
+
+void app_tick(App *app)
+{
+    app_tick_elapsed(app, 1);
 }
 
 void app_search_open(App *app)

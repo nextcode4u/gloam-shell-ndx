@@ -4,6 +4,7 @@
 #include "browser.h"
 #include "icons.h"
 #include "item_preferences.h"
+#include "layout.h"
 #include "paths.h"
 #include <assert.h>
 #include <errno.h>
@@ -285,6 +286,29 @@ int main(int argc, char **argv)
     for (unsigned i = 0; i < 30; i++)
         app_tick(&app);
     assert(all_opens && !app.preferences_dirty);
+    /* Cold SELECT entry and held menu navigation can't start background reads. */
+    app_reset_preview(&app);
+    all_opens = all_stats = record_opens = 0;
+    app_panel(&app, PANEL_ACTIONS);
+    assert(app.action_assignments_pending && !all_opens && !all_stats);
+    for (int i = 0; i < UI_PANEL_ENTRY_FRAMES; i++)
+        app_tick(&app);
+    assert(!all_opens && !all_stats && !app.artwork.ready);
+    app.navigation_held = true;
+    for (int i = 0; i < 15; i++) {
+        app_panel_move(&app, 1);
+        app_tick(&app);
+    }
+    assert(!all_opens && !all_stats && app.action_assignments_pending);
+    app.navigation_held = false;
+    for (int i = 0; i < 30 && app.action_assignments_pending; i++)
+        app_tick(&app);
+    assert(record_opens && !app.action_assignments_pending &&
+           app.action_enabled[ACTION_CLEAR_COVER] && !app.artwork.ready);
+    app_back(&app);
+    for (int i = 0; i < 15 && !app.artwork.ready; i++)
+        app_tick(&app);
+    assert(app.artwork.ready);
     /* A missing launch target can still have deliberately assigned artwork. */
     app.entries[1].kind = ITEM_MISSING;
     app_reset_preview(&app);

@@ -787,9 +787,10 @@ static void draw_overlay(const App *app, uint16_t *pixels, Palette colors)
     int y = layout_panel_top(app);
     int height = app->panel == PANEL_QUICK || app->panel == PANEL_ACTIONS ? 156 : 141;
     int footer = y + height - 20;
-    if (!draw_theme_component(&app->themes.active, pixels, THEME_PANEL, 4, y, 248, height)) {
-        draw_rectangle(pixels, 4, y + 3, 248, height, draw_rgb555(5, 8, 13));
-        draw_rectangle(pixels, 4, y, 248, height, colors.surface);
+    int visible = height < 192 - y ? height : 192 - y;
+    if (!draw_theme_component(&app->themes.active, pixels, THEME_PANEL, 4, y, 248, visible)) {
+        draw_rectangle(pixels, 4, y + 3, 248, visible, draw_rgb555(5, 8, 13));
+        draw_rectangle(pixels, 4, y, 248, visible, colors.surface);
         draw_rectangle(pixels, 4, y, 248, 2, colors.accent);
     }
     bool paged = app->panel == PANEL_ACTIONS;

@@ -297,6 +297,37 @@ static void action_touch_bounds(void)
     }
 }
 
+static void action_entry_motion(void)
+{
+    app = baseline;
+    app.reduced_motion = false;
+    app_panel(&app, PANEL_ACTIONS);
+    app_tick_elapsed(&app, 8); /* Opening still gets a first paint after a slow frame. */
+    assert(app.panel_age == 1 && layout_panel_top(&app) == 40);
+    app_panel_move(&app, 1);
+    assert(app.panel_selection == ACTION_INSPECT);
+    app_tick_elapsed(&app, 2);
+    assert(app.panel_age == 3 && layout_panel_top(&app) == 33);
+    for (int i = 3; i < UI_PANEL_ENTRY_FRAMES; i++) {
+        int old_y = layout_panel_top(&app);
+        app_tick(&app);
+        assert(layout_panel_top(&app) < old_y);
+        rendered();
+    }
+    assert(layout_panel_top(&app) == 30 && !layout_panel_entering(&app));
+    app_panel_activate(&app);
+    assert(app.panel == PANEL_INFO && !layout_panel_entering(&app));
+    app_back(&app);
+    assert(app.panel == PANEL_ACTIONS && app.panel_selection == ACTION_INSPECT &&
+           !layout_panel_entering(&app));
+    app_back(&app);
+    app.reduced_motion = true;
+    app_panel(&app, PANEL_ACTIONS);
+    assert(layout_panel_top(&app) == 30 && !layout_panel_entering(&app));
+    app_tick(&app);
+    assert(layout_panel_top(&app) == 30);
+}
+
 static void modal_controls_replace_browser_legend(void)
 {
     app = baseline;
@@ -432,6 +463,7 @@ int main(int argc, char **argv)
     views();
     immediate_input();
     action_touch_bounds();
+    action_entry_motion();
     scrollbar_tracks_viewport();
     modal_controls_replace_browser_legend();
     touched_rows_stay_visible();
