@@ -16,7 +16,7 @@ Optional expansions require a user-supplied mcx128.bin or mcx32-sd.bin in
 Add-on package: available; terms: MIT base + README noncommercial condition.
 
 Upstream: https://github.com/wavemotion-dave/MicroDS
-Release: https://github.com/wavemotion-dave/MicroDS/releases/tag/1.2a
+Release: https://github.com/wavemotion-dave/MicroDS/releases/tag/1.3
 
 Select the appropriate machine in MicroDS. .k7 is for compatible Alice tapes,
 not a generic tape format.
