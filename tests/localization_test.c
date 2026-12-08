@@ -27,9 +27,10 @@ int main(int argc, char **argv)
     app_init(&app, argv[1], true, true);
     assert(!strcmp(app.interface_language, "auto") && !strcmp(tabs_label(&app, 0), "Legacy home"));
     settings_open(&app);
+    assert(app.settings.locale_count == 0);
+    localization_adjust(&app, 1);
     assert(app.settings.locale_count == 4);
     assert(!strcmp(app.settings.locales[2], "bad") && !strcmp(app.settings.locales[3], "sample"));
-    localization_adjust(&app, 1);
     assert(!strcmp(app.interface_language, "en") && !strcmp(tabs_label(&app, 0), "Home"));
     localization_adjust(&app, 1);
     assert(!strcmp(app.interface_language, "bad") && !app.language.loaded);

@@ -207,7 +207,7 @@ ASAN_OPTIONS=detect_leaks=1 build/host/artwork-cache-test "$fixture/artwork-cach
 
 cc "${common_flags[@]}" -O1 -g -fsanitize=address,undefined \
     "${model_objects[@]}" tests/browser_io_test.c \
-    -Wl,--wrap=fopen,--wrap=stat -o build/host/browser-io-test
+    -Wl,--wrap=fopen,--wrap=stat,--wrap=opendir -o build/host/browser-io-test
 mkdir -p "$fixture/browser-io/roms"
 ASAN_OPTIONS=detect_leaks=1 build/host/browser-io-test "$fixture/browser-io"
 

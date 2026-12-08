@@ -134,7 +134,7 @@ void browser_scan_begin(App *app)
         path_copy(location->path, root, PATH_CAP);
         location->selected = location->scroll = 0;
         location->batch = 0;
-        app_mark_preferences_dirty(app);
+        app_mark_navigation_dirty(app);
     }
     app->scan_directory = app->storage_ready ? directory_scan_open(location->path) : NULL;
     app->directory_error = !app->scan_directory;
@@ -164,7 +164,7 @@ static void finish_scan(App *app)
         location->selected = location->scroll = 0;
         browser_scan_begin(app);
         path_copy(app->scan_restore_path, target, sizeof app->scan_restore_path);
-        app_mark_preferences_dirty(app);
+        app_mark_navigation_dirty(app);
         return;
     }
     app->entry_count = app->scan_count;
@@ -382,7 +382,7 @@ void browser_batch(App *app, int direction)
         return;
     location->selected = location->scroll = 0;
     app_scan(app);
-    app_mark_preferences_dirty(app);
+    app_mark_navigation_dirty(app);
 }
 
 void browser_ensure_visible(App *app)
@@ -499,6 +499,6 @@ bool browser_reveal_file(App *app, const char *path)
     while (app->scan_directory)
         browser_scan_step(app);
 #endif
-    app_mark_preferences_dirty(app);
+    app_mark_navigation_dirty(app);
     return true;
 }

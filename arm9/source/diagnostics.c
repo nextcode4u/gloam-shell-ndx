@@ -132,7 +132,7 @@ bool diagnostics_export(const App *app)
             "Gloam Shell NDX diagnostics v1\n"
             "This file describes observed frontend state, not backend compatibility.\n"
             "frames=%u\ndsi_mode=%d\nrecovery=%d\nsd_ready=%d\nsd_lost=%d\n"
-            "battery_raw=%d\nbrightness=%d\npreferences_unsaved=%d\n"
+            "battery_raw=%d\nbrightness=%d\npreferences_unsaved=%d\nnavigation_unsaved=%d\n"
             "tabs=%d\nactive_tab=%s\nentries=%d\nfolder_batch=%u\ntruncated=%d\n"
             "scan_active=%d\nscan_records=%u\nicons_ready=%u\n"
             "artwork_ready=%d\nartwork_source=%s\ntheme=%s\nfont_glyphs=%u\n"
@@ -143,7 +143,7 @@ bool diagnostics_export(const App *app)
             "sizeof_app=%lu\n",
             app->frame_count, app->dsi_mode, app->recovery_mode, app->storage_ready,
             app->storage_lost, app->battery_level, app->brightness, app->preferences_dirty,
-            app->tab_count, app->tabs[app->category].id, app->entry_count,
+            app->navigation_dirty, app->tab_count, app->tabs[app->category].id, app->entry_count,
             app->locations[app->category].batch, app->truncated, app->scan_directory != NULL,
             app->scan_visited, icons, app->artwork.ready, app->artwork.source, app->theme_id,
             app->themes.active.font.glyph_count, app->browser_style, app->icon_size,

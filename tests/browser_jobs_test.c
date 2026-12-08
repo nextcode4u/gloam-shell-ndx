@@ -66,7 +66,7 @@ static void read_failures(void)
             location->batch = batch;
             location->selected = 7;
             location->scroll = 3;
-            app.preferences_dirty = false;
+            app.preferences_dirty = app.navigation_dirty = false;
             app.panel = PANEL_NONE;
             browser_scan_begin(&app);
             app.scan_seek_all = true;
@@ -77,7 +77,8 @@ static void read_failures(void)
             fail_after = -1;
             assert(app.directory_error && !app.entry_count && !app.scan_count);
             assert(!app.scan_directory && !app.scan_seek_all && !*app.scan_restore_path);
-            assert(!app.truncated && app.panel == PANEL_NONE && !app.preferences_dirty);
+            assert(!app.truncated && app.panel == PANEL_NONE && !app.preferences_dirty &&
+                   !app.navigation_dirty);
             assert(location->batch == batch && location->selected == 7 && location->scroll == 3);
             browser_scan_begin(&app);
             drain();
@@ -109,13 +110,13 @@ static void metadata_failures(void)
     for (unsigned i = 0; i < sizeof errors / sizeof *errors; i++) {
         location->selected = 7;
         location->scroll = 3;
-        app.preferences_dirty = false;
+        app.preferences_dirty = app.navigation_dirty = false;
         browser_scan_begin(&app);
         metadata_error = errors[i];
         drain();
         metadata_error = 0;
         assert(app.directory_error && !app.entry_count && !app.scan_count && !app.scan_directory &&
-               !app.truncated && !app.preferences_dirty);
+               !app.truncated && !app.preferences_dirty && !app.navigation_dirty);
         assert(location->selected == 7 && location->scroll == 3 && !location->batch);
         browser_scan_begin(&app);
         drain();

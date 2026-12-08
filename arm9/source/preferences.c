@@ -63,7 +63,7 @@ static void read_location(App *app, const char *line, bool reset_locations[TAB_C
     /* Old unrestricted locations must not escape a newly assigned library. */
     if (strlen(path) >= PATH_CAP || !path_is_within_root(path, tabs_browse_root(app, category))) {
         reset_locations[category] = true;
-        app->preferences_dirty = true;
+        app->navigation_dirty = true;
         return;
     }
     Location *location = &app->locations[category];
@@ -86,7 +86,7 @@ static void read_tab_location(App *app, const char *line, bool reset_locations[T
     /* A changed folder assignment must not reopen the previous folder tree. */
     if (strlen(path) >= PATH_CAP || !path_is_within_root(path, tabs_browse_root(app, index))) {
         reset_locations[index] = true;
-        app->preferences_dirty = true;
+        app->navigation_dirty = true;
         return;
     }
     path_copy(app->locations[index].path, path, PATH_CAP);
@@ -345,7 +345,8 @@ static bool save_failed(App *app, const char *operation, int error)
         error = EIO;
     snprintf(app->preferences_error, sizeof app->preferences_error, "Save failed: %s. %s (%d).",
              operation, strerror(error), error);
-    app->preferences_dirty = true;
+    if (!app->navigation_dirty)
+        app->preferences_dirty = true;
     errno = error;
     return false;
 }
@@ -528,7 +529,7 @@ bool app_save(App *app)
         free(contents);
         if (comparison == STATE_UNREADABLE)
             return save_failed(app, "read state.ini", errno);
-        app->preferences_dirty = false;
+        app->preferences_dirty = app->navigation_dirty = false;
         return true;
     }
     if (!path_prepare_preferences_directory(app->root)) {
@@ -560,6 +561,6 @@ bool app_save(App *app)
                                        "install state.ini; old settings kept in state.bak"};
     if (result != FILE_COMMIT_OK)
         return save_failed(app, operations[result], errno);
-    app->preferences_dirty = false;
+    app->preferences_dirty = app->navigation_dirty = false;
     return true;
 }

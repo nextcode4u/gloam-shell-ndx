@@ -456,7 +456,7 @@ typedef struct {
     int panel_selection, panel_scroll, accent_index, detail_tab;
     TopContentMode top_content;
     TopContentState top;
-    bool reduced_motion, preferences_dirty;
+    bool reduced_motion, preferences_dirty, navigation_dirty;
     char preferences_error[160];
     ScrollSpeed scroll_speed;
     SortMode sort_mode;

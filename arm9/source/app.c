@@ -63,6 +63,12 @@ void app_mark_preferences_dirty(App *app)
     app->preferences_idle_frames = 0;
 }
 
+void app_mark_navigation_dirty(App *app)
+{
+    app->navigation_dirty = true;
+    app->preferences_idle_frames = 0;
+}
+
 static void reset_selection_preview(App *app)
 {
     artwork_cache_cancel_pending();
@@ -237,14 +243,14 @@ void app_category(App *app, int c)
     tabs_ensure_visible(app);
     app->panel = PANEL_NONE;
     app_scan(app);
-    app_mark_preferences_dirty(app);
+    app_mark_navigation_dirty(app);
 }
 
 void app_toggle_details(App *app)
 {
     app->detail_tab ^= 1;
     app->tab_details[app->category] = app->detail_tab;
-    app_mark_preferences_dirty(app);
+    app_mark_navigation_dirty(app);
 }
 
 void app_rail_toggle(App *app)
@@ -308,14 +314,14 @@ void app_move(App *app, int delta)
         app->shelf_motion_fresh = app->shelf_offset_fixed != 0;
         app->icons_idle_frames = 0;
         reset_selection_preview(app);
-        app_mark_preferences_dirty(app);
+        app_mark_navigation_dirty(app);
         return;
     }
     if (layout_is_grid(app)) {
         browser_ensure_visible(app);
         app->icons_idle_frames = 0;
         reset_selection_preview(app);
-        app_mark_preferences_dirty(app);
+        app_mark_navigation_dirty(app);
         return;
     }
     if (location->selected < location->scroll)
@@ -324,7 +330,7 @@ void app_move(App *app, int delta)
         location->scroll = location->selected - layout_visible_rows(app) + 1;
     app->icons_idle_frames = 0;
     reset_selection_preview(app);
-    app_mark_preferences_dirty(app);
+    app_mark_navigation_dirty(app);
 }
 
 void app_page(App *app, int direction)
@@ -454,7 +460,7 @@ void app_open(App *app)
         app->installed_open = true;
         app->locations[CATEGORY_SYSTEM].selected = app->locations[CATEGORY_SYSTEM].scroll = 0;
         app_scan(app);
-        app_mark_preferences_dirty(app);
+        app_mark_navigation_dirty(app);
         return;
     }
     if (entry->kind == ITEM_INSTALLED_TITLE) {
@@ -512,7 +518,7 @@ void app_open(App *app)
         path_copy(location->path, path, PATH_CAP);
         recall_folder(app);
         app_scan(app);
-        app_mark_preferences_dirty(app);
+        app_mark_navigation_dirty(app);
         return;
     }
     if (entry->kind == ITEM_SYSTEM && entry->target == 6) {
@@ -630,7 +636,7 @@ void app_back(App *app)
         location->selected = 7;
         location->scroll = 0;
         app_scan(app);
-        app_mark_preferences_dirty(app);
+        app_mark_navigation_dirty(app);
         return;
     }
     if (app->category == CATEGORY_SYSTEM) {
@@ -661,7 +667,7 @@ void app_back(App *app)
     recall_folder(app);
     app_scan(app);
     browser_restore_selection(app, child);
-    app_mark_preferences_dirty(app);
+    app_mark_navigation_dirty(app);
 }
 
 void app_toggle_favorite(App *app)
@@ -1066,7 +1072,7 @@ void app_tick_elapsed(App *app, unsigned vblanks)
     if (browsing && !icon_work && !app->navigation_held &&
         app->selection_idle_frames >= (int)artwork_idle)
         artwork_cache_update();
-    if (!icon_work && !app->navigation_held &&
+    if (!app->settings.open && !icon_work && !app->navigation_held &&
         app->selection_idle_frames >= UI_BROWSE_IDLE_FRAMES) {
         prepare_script_fonts(app);
     }
@@ -1080,7 +1086,7 @@ void app_tick_elapsed(App *app, unsigned vblanks)
             library_search_step(app);
         return;
     }
-    if (!app->storage_lost && app->installed_catalog.scanning &&
+    if (!app->settings.open && !app->storage_lost && app->installed_catalog.scanning &&
         installed_catalog_step(&app->installed_catalog) && app->category == CATEGORY_SYSTEM &&
         app->installed_open)
         app_scan(app);
@@ -1092,6 +1098,13 @@ void app_tick_elapsed(App *app, unsigned vblanks)
         prepare_script_fonts(app);
         return;
     }
+    if (app->settings.open) {
+        /* Keep explicit settings work available. The browser's scans and
+         * idle saves can wait until its screen is visible again. */
+        if (!app->navigation_held)
+            app->selection_idle_frames++;
+        return;
+    }
     if (app->scan_directory) {
         browser_scan_step(app);
         return;
@@ -1099,14 +1112,12 @@ void app_tick_elapsed(App *app, unsigned vblanks)
     if (app->panel == PANEL_ACTIONS && !app->navigation_held &&
         app->selection_idle_frames >= UI_BROWSE_IDLE_FRAMES)
         action_load_assignments(app);
-    if (!app->settings.open) {
-        if (!icon_work && !app->navigation_held &&
-            app->selection_idle_frames >= UI_BROWSE_IDLE_FRAMES) {
-            title_metadata_tick(app);
-            if (app->panel == PANEL_NONE)
-                top_content_tick(app);
-            prepare_script_fonts(app);
-        }
+    if (!icon_work && !app->navigation_held &&
+        app->selection_idle_frames >= UI_BROWSE_IDLE_FRAMES) {
+        title_metadata_tick(app);
+        if (app->panel == PANEL_NONE)
+            top_content_tick(app);
+        prepare_script_fonts(app);
     }
     if (app->browser_style == BROWSER_INDEX && app->library_index_dirty)
         browser_index_rebuild(app);
@@ -1118,12 +1129,12 @@ void app_tick_elapsed(App *app, unsigned vblanks)
         !icon_work && !app->navigation_held && app->selection_idle_frames >= (int)artwork_idle;
     if (preparing_artwork)
         artwork_step(app);
-    else if (!icon_work && !app->settings.open && app->panel == PANEL_NONE)
+    else if (!icon_work && app->panel == PANEL_NONE)
         artwork_shelf_tick(app);
     const Entry *selected_entry = app_selected(app);
     if (app->internal_titles && selected_entry && *selected_entry->internal_title)
         path_copy(app->title, selected_entry->internal_title, sizeof app->title);
-    if (!icon_work && !app->navigation_held && app->preferences_dirty &&
+    if (!icon_work && !app->navigation_held && (app->preferences_dirty || app->navigation_dirty) &&
         ++app->preferences_idle_frames > 90 &&
         app->selection_idle_frames >= UI_BROWSE_IDLE_FRAMES) {
         app_save(app);

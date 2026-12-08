@@ -39,5 +39,6 @@ void app_tick_elapsed(App *app, unsigned vblanks);
 bool app_is_favorite(const App *app, const char *path);
 void app_toggle_favorite(App *app);
 void app_mark_preferences_dirty(App *app);
+void app_mark_navigation_dirty(App *app);
 void app_reset_preview(App *app);
 #endif

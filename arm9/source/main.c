@@ -158,7 +158,8 @@ static void update_checker_tick(void)
     if (update_thread >= 0)
         return;
     if (app.recovery_mode || !app.dsi_mode || !app.storage_ready || app.storage_lost ||
-        !app.updates.enabled || app.frame_count < 1800)
+        !app.updates.enabled || app.frame_count < 1800 ||
+        (app.settings.open && !app.updates.requested))
         return;
     if (!app.updates.cache_loaded)
         update_cache_load(&app.updates, app.root);
@@ -862,9 +863,11 @@ int main(int argc, char **argv)
                 app_panel(&app, PANEL_MESSAGE);
             }
         }
+        bool settings_entering =
+            app.settings.open && app.settings.text_started_frame == app.frame_count;
         bool discover_after_draw =
             (app.system_discovery_requested || app.installed_discovery_requested) &&
-            tabs_idle_for_discovery(&app) && !layout_panel_quiet_frame(&app);
+            tabs_idle_for_discovery(&app) && !layout_panel_quiet_frame(&app) && !settings_entering;
         /* Explicit launches still resolve their available titles before handoff. */
         if (app.system_discovery_requested &&
             (discover_after_draw || app.system_title_requested >= 0 || app.system_menu_requested)) {
@@ -1010,9 +1013,10 @@ int main(int argc, char **argv)
             }
         }
         update_console_status();
-        if (!layout_panel_quiet_frame(&app)) {
+        if (!layout_panel_quiet_frame(&app) && !settings_entering) {
             update_checker_tick();
-            slot1_tick(&app, &slot1_probe, &slot1_operations);
+            if (!app.settings.open)
+                slot1_tick(&app, &slot1_probe, &slot1_operations);
         }
         if (!boot_finished)
             boot_profile_enter(BOOT_AUDIO);

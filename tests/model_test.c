@@ -231,7 +231,7 @@ int main(int argc, char **argv)
     put(root, "_nds/dsi-frontend/state.ini", old_apps_state);
     app_init(&restored, root, true, true);
     assert(strcmp(restored.locations[CATEGORY_APPS].path, apps_path) == 0);
-    assert(restored.locations[CATEGORY_APPS].selected == 0 && restored.preferences_dirty);
+    assert(restored.locations[CATEGORY_APPS].selected == 0 && restored.navigation_dirty);
     snprintf(old_apps_state, sizeof old_apps_state, "version=1\nlocation=2,0,0,%s/custom-apps\n",
              root);
     put(root, "_nds/dsi-frontend/state.ini", old_apps_state);

@@ -397,6 +397,12 @@ int main(int argc, char **argv)
     deny_close = false;
     assert(state_writers == writers && state_renames == renames && state_removes == removes);
     assert(app_save(&app));
+    app.navigation_dirty = true;
+    deny_state_open = true;
+    assert(!app_save(&app) && app.navigation_dirty && !app.preferences_dirty);
+    assert(strstr(app.preferences_error, "read state.ini"));
+    deny_state_open = false;
+    assert(app_save(&app) && !app.navigation_dirty && !app.preferences_dirty);
     /* Same-sized external edits must be checked, regardless of FAT timestamps. */
     FILE *edited = __real_fopen(current, "r+");
     assert(edited && fputc('X', edited) != EOF && !__real_fclose(edited));

@@ -39,9 +39,10 @@ void settings_render(const App *app, uint16_t *top, uint16_t *bottom)
     draw_text_block(top, 14, 80, settings_option_text(app, option, true), palette.text, 228, 157);
     draw_text_scrolling(
         top, 14, 160,
-        app->recovery_mode ? ui_translate(&app->language, "dialog.recovery_appearance",
-                                          "Recovery: appearance is session-only")
-        : state->status[0] ? state->status
+        app->recovery_mode          ? ui_translate(&app->language, "dialog.recovery_appearance",
+                                                   "Recovery: appearance is session-only")
+        : state->status[0]          ? state->status
+        : app->preferences_error[0] ? app->preferences_error
         : app->preferences_dirty
             ? ui_translate(&app->language, "dialog.pending_save", "Changes waiting to save")
             : ui_translate(&app->language, "dialog.saved", "Preferences saved"),

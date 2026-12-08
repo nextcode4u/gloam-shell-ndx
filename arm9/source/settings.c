@@ -632,17 +632,16 @@ void settings_open(App *app)
     app->settings.open = true;
     app->settings.section = 0;
     app->settings.text_started_frame = app->frame_count;
-    localization_scan(app);
 }
 void settings_close(App *app)
 {
     app->settings.reset_confirm = false;
     app->settings.open = false;
-    app_reset_preview(app);
     if (app->preferences_dirty && !app_save(app)) {
         path_copy(app->message, app->preferences_error, sizeof app->message);
         app_panel(app, PANEL_MESSAGE);
-    }
+    } else if (app->navigation_dirty)
+        app->preferences_idle_frames = 0;
 }
 void settings_back(App *app)
 {

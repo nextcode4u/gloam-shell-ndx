@@ -6,19 +6,29 @@
 #include "item_preferences.h"
 #include "layout.h"
 #include "paths.h"
+#include "settings.h"
 #include <assert.h>
+#include <dirent.h>
 #include <errno.h>
 #include <inttypes.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
-static unsigned record_opens, cover_stats, all_opens, all_stats;
+static unsigned record_opens, cover_stats, all_opens, all_stats, dir_opens, state_opens;
 static bool fail_records;
+DIR *__real_opendir(const char *);
+DIR *__wrap_opendir(const char *path)
+{
+    dir_opens++;
+    return __real_opendir(path);
+}
 FILE *__real_fopen(const char *, const char *);
 FILE *__wrap_fopen(const char *path, const char *mode)
 {
     all_opens++;
+    if (strstr(path, "/state."))
+        state_opens++;
     if (strstr(path, "/items/") && !strcmp(mode, "rb")) {
         record_opens++;
         if (fail_records) {
@@ -309,6 +319,28 @@ int main(int argc, char **argv)
     for (int i = 0; i < 15 && !app.artwork.ready; i++)
         app_tick(&app);
     assert(app.artwork.ready);
+    /* A bookmark-only change neither blocks Settings nor looks like an edit. */
+    app_mark_navigation_dirty(&app);
+    app.preferences_idle_frames = 100;
+    all_opens = all_stats = dir_opens = state_opens = 0;
+    settings_open(&app);
+    assert(!app.preferences_dirty && app.navigation_dirty && !app.settings.locale_count);
+    for (int i = 0; i < 150; i++)
+        app_tick(&app);
+    settings_close(&app);
+    assert(!all_opens && !all_stats && !dir_opens && app.artwork.ready && app.navigation_dirty);
+    app_tick(&app);
+    assert(!state_opens && app.navigation_dirty);
+    for (int i = 0; i < 100 && app.navigation_dirty; i++)
+        app_tick(&app);
+    assert(state_opens && !app.navigation_dirty && !app.preferences_dirty);
+    /* Real edits still save on close, including the latest bookmark. */
+    settings_open(&app);
+    app.clock_12_hour = !app.clock_12_hour;
+    app_mark_preferences_dirty(&app);
+    app_mark_navigation_dirty(&app);
+    settings_close(&app);
+    assert(!app.navigation_dirty && !app.preferences_dirty && !*app.preferences_error);
     /* A missing launch target can still have deliberately assigned artwork. */
     app.entries[1].kind = ITEM_MISSING;
     app_reset_preview(&app);

@@ -338,7 +338,8 @@ int main(int argc, char **argv)
              root, root, root);
     write_file(root, "_nds/dsi-frontend/state.ini", state);
     app_init(&restored, root, true, true);
-    assert(restored.category == CATEGORY_GAMES && restored.preferences_dirty);
+    assert(restored.category == CATEGORY_GAMES && restored.navigation_dirty &&
+           !restored.preferences_dirty);
     assert(restored.locations[CATEGORY_GAMES].batch == 0);
     assert(!strcmp(restored.locations[1].path, restored.tabs[1].home));
     assert(strstr(restored.tabs[1].home, "/roms/A"));
