@@ -854,7 +854,7 @@ Artwork keeps its aspect ratio. Native banners use the themed card, including
 while cover metadata resolves. The renderer reserves heading, frame and navigation
 bounds for both 12–16-pixel heading faces and every tab style. Item details replace
 only the content area with a themed panel. Turning covers off or using Library
-Index still uses the sidebar workspace. L/R and X keep their usual behavior.
+Index still uses the sidebar workspace. L/R cycle tabs and X opens Search.
 
 `tabs_position` applies only to these six presets; it rejects incompatible
 combinations rather than silently ignoring them. Existing `sidebar`,

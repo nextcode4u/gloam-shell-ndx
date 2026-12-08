@@ -56,8 +56,9 @@ The legacy `dsi-frontend` asset namespace is intentional for compatibility.
 | SELECT | Item actions |
 | Y (release) | Overview / details |
 | Hold Y + Up / Down | Jump between initial-letter groups in the current folder batch |
-| X | Focus the tab rail |
+| X | Search the library |
 
+Use **SELECT → Choose tab** to pick a tab without cycling through the others.
 Touch selects an entry; tap again to open. Overflow text loops while selected,
 unless Reduced motion is enabled. Lists, settings and tabs use short scrolling
 transitions; turn on **Reduced motion** for immediate visual changes.

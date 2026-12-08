@@ -714,9 +714,13 @@ int main(int argc, char **argv)
                 app_panel_adjust(&app, 1);
             if ((down & KEY_X) && app.panel == PANEL_ACTIONS) {
                 app_search_open(&app);
-            }
-            if (down & KEY_A)
+                down = 0;
+            } else if (down & KEY_A)
                 app_panel_activate(&app);
+        } else if (down & KEY_X) {
+            app_search_open(&app);
+            down = 0;
+            details_pending = false;
         } else {
             if (down & KEY_Y)
                 details_pending = true;
@@ -740,8 +744,6 @@ int main(int argc, char **argv)
                 app_open(&app);
             if (down & KEY_SELECT)
                 app_panel(&app, PANEL_ACTIONS);
-            if (down & KEY_X)
-                app_rail_toggle(&app);
             if (keysUp() & KEY_Y) {
                 if (details_pending && !library_jump_used && !app.launch_requested)
                     app_toggle_details(&app);

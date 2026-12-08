@@ -149,7 +149,8 @@ def audit(path, keys, shared, themes):
     help_overflow = []
     font_warnings = []
     # These controls have bounded widths. Overflow is advisory: some regions loop.
-    regions = {'settings': 58, 'browser_hint': 236, 'tab_hint': 154}
+    regions = {'settings': 58, 'dialog.browser_search_hint': 236,
+               'dialog.index_search_hint': 236, 'tab_hint': 154}
     for theme in sorted(themes.glob('*/theme.ini')):
         config = configparser.ConfigParser(interpolation=None)
         config.read(theme, encoding='utf-8')

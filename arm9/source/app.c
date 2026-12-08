@@ -376,7 +376,8 @@ void app_panel(App *app, Panel p)
         app->action_enabled[9] = app->action_enabled[8];
         app->action_enabled[14] = item;
         app->action_enabled[15] = item && *preferences.icon;
-        app->action_enabled[16] = app->storage_ready && !app->storage_lost;
+        app->action_enabled[ACTION_SEARCH] = app->storage_ready && !app->storage_lost;
+        app->action_enabled[ACTION_CHOOSE_TAB] = app->tab_count > 1;
         app->action_enabled[12] = app->truncated && !app->scan_directory;
         app->action_enabled[13] = app->category != CATEGORY_HOME &&
                                   app->locations[app->category].batch && !app->scan_directory;
@@ -816,8 +817,12 @@ void app_panel_activate(App *app)
             return;
         }
         switch (app->panel_selection) {
-        case 16:
+        case ACTION_SEARCH:
             app_search_open(app);
+            break;
+        case ACTION_CHOOSE_TAB:
+            app_panel_close(app);
+            app_rail_toggle(app);
             break;
         case 0:
             app->panel = PANEL_NONE;

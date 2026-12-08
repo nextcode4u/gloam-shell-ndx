@@ -334,6 +334,13 @@ int main(int argc, char **argv)
     draw();
     library_search_touch(&app, 10, 180);
     assert(!app.search);
+    int previous_tab = app.category;
+    Location previous_location = app.locations[previous_tab];
+    app_search_open(&app); /* X in the browser opens search without changing tabs. */
+    assert(app.search && app.search->editing && app.panel == PANEL_NONE);
+    app_back(&app);
+    assert(!app.search && app.panel == PANEL_NONE && app.category == previous_tab);
+    assert(!memcmp(&previous_location, &app.locations[previous_tab], sizeof previous_location));
     app_panel(&app, PANEL_ACTIONS);
     app.panel_selection = 2;
     app_search_open(&app); /* Same entry point as X in the item menu. */

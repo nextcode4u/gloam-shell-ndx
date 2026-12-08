@@ -40,8 +40,8 @@ Close Gloam before editing its card on the PC, then restart it after reinsertion
 
 ## Search on the console
 
-Open **SELECT → Search library**, press **X** in the SELECT menu, or choose it
-in Quick controls. Games, Apps,
+Press **X** while browsing to open Search. **SELECT → Search library** and
+Quick controls still open it too. Games, Apps,
 Media and custom tabs initially search their assigned library; Home, Files and
 System initially search all configured libraries.
 

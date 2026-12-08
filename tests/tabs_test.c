@@ -388,7 +388,11 @@ int main(int argc, char **argv)
     Location origin = app.locations[2];
     int scroll = app.tab_scroll;
     app.frame_count = 123;
-    app_rail_toggle(&app);
+    app_panel(&app, PANEL_ACTIONS);
+    assert(app.action_enabled[ACTION_CHOOSE_TAB]);
+    app.panel_selection = ACTION_CHOOSE_TAB;
+    app_panel_activate(&app);
+    assert(app.panel == PANEL_NONE);
     assert(app.tab_text_started_frame == 123);
     assert(app.rail_focus && app.rail_selected == 2);
     for (int i = 0; i < 20; i++)

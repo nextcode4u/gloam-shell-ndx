@@ -857,7 +857,8 @@ static void draw_overlay(const App *app, uint16_t *pixels, Palette colors)
         ui_translate(&app->language, "dialog.previous_batch", "Previous folder batch"),
         ui_translate(&app->language, "dialog.choose_icon", "Choose browser icon"),
         ui_translate(&app->language, "dialog.clear_icon", "Clear browser icon"),
-        ui_translate(&app->language, "dialog.search_library", "Search library")};
+        [ACTION_SEARCH] = ui_translate(&app->language, "dialog.search_library", "Search library"),
+        [ACTION_CHOOSE_TAB] = ui_translate(&app->language, "dialog.choose_tab", "Choose tab")};
     int count = app->panel == PANEL_QUICK ? QUICK_CONTROL_COUNT : ACTION_COUNT;
     DrawList list =
         draw_list_begin(app, app->panel_selection, app->panel_scroll, layout_panel_list_top(app),
@@ -1268,12 +1269,15 @@ static void render_content(const App *app, uint16_t *top, uint16_t *bottom, cons
      * the browser legend, which otherwise ghosts through the modal footer. */
     if (app->panel == PANEL_NONE) {
         draw_rectangle(bottom, 10, 176, 236, 1, colors.line);
-        draw_text_scrolling(bottom, 10, 179,
-                            app->library_jump_held ? "Y + Up/Down: jump initials"
-                            : app->rail_focus      ? "Up/Down tabs  A choose  B/X back"
-                            : app->browser_style == BROWSER_INDEX
-                                ? "< > groups  A open  Y info  X tabs"
-                                : ui_text(&app->language, UI_BROWSER_HINT),
+        /* Older catalogs' browser_hint describes the original X binding. */
+        const char *hint = app->library_jump_held ? "Y + Up/Down: jump initials"
+                           : app->rail_focus      ? "Up/Down tabs  A choose  B/X back"
+                           : app->browser_style == BROWSER_INDEX
+                               ? ui_translate(&app->language, "dialog.index_search_hint",
+                                              "< > Groups A Open X Search")
+                               : ui_translate(&app->language, "dialog.browser_search_hint",
+                                              "A Open B Back X Search Y Info SEL");
+        draw_text_scrolling(bottom, 10, 179, hint,
                             themes_footer_color(&app->themes.active, colors.muted), 236,
                             app->frame_count, !app->reduced_motion);
     }

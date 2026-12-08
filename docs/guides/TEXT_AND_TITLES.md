@@ -99,6 +99,8 @@ settings=Réglages
 Stable keys are `home`, `games`, `apps`, `media`, `system`, `files`, `settings`,
 `reading_folder`, `browser_hint`, `tab_hint`, `installed_titles`, `empty_folder`.
 Unspecified keys use English. User-defined tab labels remain user content.
+The legacy `browser_hint` key still loads for compatibility. Use
+`dialog.browser_search_hint` and `dialog.index_search_hint` for current browser controls.
 Files are bounded to 32 KiB. Navigation and label values allow 95 UTF-8 bytes (63 for tab labels); setting help allows 255. Invalid UTF-8, unknown navigation keys, invalid translation
 namespaces, duplicate keys, control characters and unsupported versions discard the whole
 catalog. Early recovery bypasses it. Configuration export/import includes the

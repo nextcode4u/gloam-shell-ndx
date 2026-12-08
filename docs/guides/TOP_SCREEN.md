@@ -16,7 +16,7 @@ any theme-defined presets. A named layout doesn't modify the theme, and switchin
 themes keeps your choice. Scene uses the theme's dedicated backdrop when available.
 
 Y switches to a themed item details panel and back without moving the tabs.
-L/R and X still navigate tabs. Neighbors
+L/R cycle tabs. Use **SELECT → Choose tab** for the tab picker. Neighbors
 and Smart put tabs along the bottom of the top screen. Named layouts can put them
 at the side, above or below the artwork. The bottom browser and touch targets
 stay the same. Cover preview Off avoids image loading, and Reduced motion keeps
