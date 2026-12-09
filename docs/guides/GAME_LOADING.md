@@ -53,6 +53,13 @@ stops preparation without replacing the backend INI. This does not affect native
 homebrew routes or add a document viewer to Gloam; text display and encoding
 support belong to nds-bootstrap.
 
+**Game region** can use the ROM's region, the console's region, or a region
+you choose. It does not change the console or the game's language setting.
+**Sound frequency** requests 32 kHz or 48 kHz for sound and microphone where
+the backend supports it. Both apply to retail DS and SD DSiWare, not the
+homebrew backend. **Keep INI** leaves shared settings in effect and restores
+them after a Gloam title override. A title can inherit the global default.
+
 A correct quit target does not guarantee a successful backend handoff. If
 confirming Quit Game resumes the game or leaves black screens, record the
 backend version and title, and distinguish that failure from a missing

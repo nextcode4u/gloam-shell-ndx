@@ -515,6 +515,35 @@ int main(int argc, char **argv)
     read_text(ini, text);
     assert(strstr(text, "logging=1\nLOGGING=9\n") && !strstr(text, "Gloam saved") &&
            !strstr(text, "Gloam one-launch"));
+    /* Region and frequency overrides cannot leak to a title using the shared settings. */
+    const char *shared_av = "[NDS-BOOTSTRAP]\nregion=1\nUSE_ROM_REGION=0\nSOUND_FREQ=0\n"
+                            "[OTHER]\nREGION=5\nSOUND_FREQ=9\n";
+    write_file(ini, shared_av, strlen(shared_av));
+    plan.options.values[GAME_REGION] = GAME_REGION_JAPAN;
+    plan.options.values[GAME_SOUND_FREQ] = 1;
+    assert(bootstrap_commit(root, &plan, error));
+    read_text(ini, text);
+    assert(strstr(text, "REGION=0 ; Gloam title override\n") &&
+           strstr(text, "USE_ROM_REGION=0 ; Gloam title override\n") &&
+           strstr(text, "SOUND_FREQ=1 ; Gloam title override\n") &&
+           strstr(text, "[OTHER]\nREGION=5\nSOUND_FREQ=9\n"));
+    char av_snapshot[4096];
+    strcpy(av_snapshot, text);
+    assert(bootstrap_commit(root, &plan, error));
+    read_text(ini, text);
+    assert(!strcmp(text, av_snapshot));
+    plan.options.values[GAME_REGION] = GAME_REGION_ROM;
+    plan.options.values[GAME_SOUND_FREQ] = -1;
+    assert(bootstrap_commit(root, &plan, error));
+    read_text(ini, text);
+    assert(strstr(text, "REGION=-1 ; Gloam title override\n") &&
+           strstr(text, "USE_ROM_REGION=1 ; Gloam title override\n") &&
+           strstr(text, "SOUND_FREQ=0\n") && !strstr(text, "SOUND_FREQ=1 ;"));
+    assert(launch_prepare(&app, game, &plan, error));
+    assert(bootstrap_commit(root, &plan, error));
+    read_text(ini, text);
+    assert(strstr(text, "region=1\nUSE_ROM_REGION=0\nSOUND_FREQ=0\n") &&
+           strstr(text, "[OTHER]\nREGION=5\nSOUND_FREQ=9\n") && !strstr(text, "; Gloam"));
     /* Optional overlay controls replace duplicate backend keys only when selected. */
     const char *custom_overlay = "[NDS-BOOTSTRAP]\nGUI_LANGUAGE=fr\nSCREEN_SWAP_HOTKEY=123\n";
     write_file(ini, custom_overlay, strlen(custom_overlay));
@@ -579,9 +608,11 @@ int main(int argc, char **argv)
     defaults.values[GAME_OVERLAY_LANGUAGE] = 30;
     defaults.values[GAME_SCREEN_SWAP] = 2;
     defaults.values[GAME_MANUAL] = 1;
+    defaults.values[GAME_SOUND_FREQ] = 1;
     assert(game_options_write(root, "", &defaults));
     game_options_defaults(&item, true);
     item.values[GAME_CPU] = 0;
+    item.values[GAME_REGION] = GAME_REGION_CONSOLE;
     item.values[GAME_SLOT] = 2;
     assert(game_options_write(root, game, &item));
     game_options_effective(root, game, &effective);
@@ -626,6 +657,10 @@ int main(int argc, char **argv)
     assert(app.panel == PANEL_LAUNCH_SUMMARY && app.inspection && !app.launch_requested);
     assert(!strcmp(app.inspection->version, "Release fixture"));
     assert(app.inspection->title_overrides & (1u << GAME_CPU));
+    assert(app.inspection->options.values[GAME_REGION] == GAME_REGION_CONSOLE &&
+           (app.inspection->title_overrides & (1u << GAME_REGION)));
+    assert(app.inspection->options.values[GAME_SOUND_FREQ] == 1 &&
+           !(app.inspection->title_overrides & (1u << GAME_SOUND_FREQ)));
     render_app(&app, top, bottom, "12:00");
     app_back(&app);
     assert(app.panel == PANEL_ACTIONS && app.panel_selection == ACTION_LAUNCH_SUMMARY);

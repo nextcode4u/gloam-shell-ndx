@@ -74,7 +74,8 @@ void inspection_summary_render(const App *app, uint16_t *top, uint16_t *bottom)
     field(app, top, 123, "Private save", details->private_save);
     draw_heading(theme, bottom, 10, 7, "Requested settings", themes_header_color(theme, p.text),
                  234);
-    const int rows[] = {GAME_MODE, GAME_CPU, GAME_DMA, GAME_ASYNC, GAME_SLOT};
+    const int rows[] = {GAME_MODE, GAME_CPU,    GAME_DMA,       GAME_ASYNC,
+                        GAME_SLOT, GAME_REGION, GAME_SOUND_FREQ};
     for (unsigned i = 0; i < sizeof rows / sizeof *rows; i++) {
         char value[48], tagged[64];
         int option = rows[i];
@@ -84,10 +85,11 @@ void inspection_summary_render(const App *app, uint16_t *top, uint16_t *bottom)
                              : details->title_overrides & (1u << option) ? "title"
                                                                          : "default";
         snprintf(tagged, sizeof tagged, "%s (%s)", value, origin);
-        launch_value(app, bottom, 31 + 17 * i, game_option_label(option), tagged);
+        const char *label = option == GAME_SOUND_FREQ ? "Sound rate" : game_option_label(option);
+        launch_value(app, bottom, 31 + 17 * i, label, tagged);
     }
-    launch_value(app, bottom, 116, "Cheats", details->cheat_summary);
-    launch_value(app, bottom, 133, "Logging",
+    launch_value(app, bottom, 150, "Cheats", details->cheat_summary);
+    launch_value(app, top, 155, "Logging",
                  details->logging == BOOTSTRAP_LOG_ON    ? "On"
                  : details->logging == BOOTSTRAP_LOG_OFF ? "Off"
                                                          : "Keep INI");

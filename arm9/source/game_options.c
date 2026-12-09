@@ -8,11 +8,11 @@
 #include <string.h>
 #include <sys/stat.h>
 
-static const char *keys[] = {"mode",        "cpu",   "vram",      "dma",    "async",
-                             "language",    "slot",  "save_size", "hotkey", "overlay_language",
-                             "screen_swap", "manual"};
-static const int minimum[] = {-1, -1, -1, -1, -1, -1, 0, -1, 0, -1, -1, -1};
-static const int maximum[] = {1, 1, 1, 1, 1, 7, 9, 10, 5, 30, 2, 1};
+static const char *keys[] = {"mode",        "cpu",    "vram",      "dma",       "async",
+                             "language",    "slot",   "save_size", "hotkey",    "overlay_language",
+                             "screen_swap", "manual", "region",    "sound_freq"};
+static const int minimum[] = {-1, -1, -1, -1, -1, -1, 0, -1, 0, -1, -1, -1, -1, -1};
+static const int maximum[] = {1, 1, 1, 1, 1, 7, 9, 10, 5, 30, 2, 1, GAME_REGION_KOREA, 1};
 void game_options_defaults(GameOptions *options, bool inherit)
 {
     for (int i = 0; i < GAME_OPTION_COUNT; i++)
@@ -280,9 +280,10 @@ const char *game_option_overlay_language(int choice)
 }
 const char *game_option_label(int option)
 {
-    static const char *labels[] = {"Run mode",     "CPU boost",     "VRAM boost",  "Card DMA",
-                                   "Async reads",  "Language",      "Save slot",   "Save size",
-                                   "In-game menu", "Menu language", "Screen swap", "Game manual"};
+    static const char *labels[] = {"Run mode",     "CPU boost",      "VRAM boost",  "Card DMA",
+                                   "Async reads",  "Language",       "Save slot",   "Save size",
+                                   "In-game menu", "Menu language",  "Screen swap", "Game manual",
+                                   "Game region",  "Sound frequency"};
     return option >= 0 && option < GAME_OPTION_COUNT ? labels[option] : "";
 }
 void game_option_value(const GameOptions *options, int option, char output[48])
@@ -328,6 +329,12 @@ void game_option_value(const GameOptions *options, int option, char output[48])
         text = hotkeys[value];
     } else if (option == GAME_MANUAL) {
         text = value ? "Sidecar .txt" : "Off";
+    } else if (option == GAME_REGION) {
+        static const char *regions[] = {"ROM region", "Console region", "Japan", "USA",
+                                        "Europe",     "Australia",      "China", "Korea"};
+        text = regions[value];
+    } else if (option == GAME_SOUND_FREQ) {
+        text = value ? "48 kHz" : "32 kHz";
     } else {
         snprintf(output, 48, "%d", value);
         return;

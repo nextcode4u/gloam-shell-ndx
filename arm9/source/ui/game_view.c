@@ -44,14 +44,19 @@ void game_editor_render(const App *app, uint16_t *top, uint16_t *bottom)
         "Hold this combination to swap screens through nds-bootstrap. Keep INI preserves "
         "the configured combination or the backend default L+R+Up+X.",
         "Sidecar .txt uses Game.txt beside Game.nds in the backend menu. Missing or empty "
-        "manuals clear the previous title's path. Off clears it; Keep INI leaves it unchanged."};
+        "manuals clear the previous title's path. Off clears it; Keep INI leaves it unchanged.",
+        "Set the region requested by nds-bootstrap. Separate from game language and does not "
+        "change the console's region. Keep INI uses the shared setting.",
+        "Request 32 kHz or 48 kHz sound and microphone frequency where supported. "
+        "Keep INI uses the shared setting."};
     static const char *help_keys[] = {
         "dialog.game_mode.help",        "dialog.game_cpu.help",
         "dialog.game_vram.help",        "dialog.game_dma.help",
         "dialog.game_async.help",       "dialog.game_language.help",
         "dialog.game_slot.help",        "dialog.game_size.help",
         "dialog.game_hotkey.help",      "dialog.game_overlay_language.help",
-        "dialog.game_screen_swap.help", "dialog.game_manual.help"};
+        "dialog.game_screen_swap.help", "dialog.game_manual.help",
+        "dialog.game_region.help",      "dialog.game_sound_freq.help"};
     draw_text_wrapped(
         top, 10, 77,
         ui_translate(&app->language, help_keys[editor->selected], help[editor->selected]), p.text,
@@ -78,7 +83,8 @@ void game_editor_render(const App *app, uint16_t *top, uint16_t *bottom)
         "dialog.game_async_label",       "dialog.game_language_label",
         "dialog.game_slot_label",        "dialog.game_size_label",
         "dialog.game_hotkey_label",      "dialog.game_overlay_language_label",
-        "dialog.game_screen_swap_label", "dialog.game_manual_label"};
+        "dialog.game_screen_swap_label", "dialog.game_manual_label",
+        "dialog.game_region_label",      "dialog.game_sound_freq_label"};
     DrawList list = draw_list_begin(app, editor->selected, editor->scroll, 41, 18, 7, true);
     draw_list_paint(&list, &app->themes.active, bottom, editor->selected, GAME_OPTION_COUNT, 6, 244,
                     false);

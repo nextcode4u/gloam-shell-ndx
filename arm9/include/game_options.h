@@ -2,6 +2,7 @@
 #define FRONTEND_GAME_OPTIONS_H
 #include "types.h"
 #define GAME_INHERIT (-2)
+enum { GAME_REGION_ROM, GAME_REGION_CONSOLE, GAME_REGION_JAPAN, GAME_REGION_KOREA = 7 };
 void game_options_defaults(GameOptions *options, bool inherit);
 bool game_options_read(const char *root, const char *path, GameOptions *options);
 /* Edit snapshot: missing records inherit; an unreadable primary stops editing.

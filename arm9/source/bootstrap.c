@@ -329,6 +329,36 @@ static bool valid_ini_text(FILE *file)
  * logging lines so Auto can restore them on the next Gloam handoff. */
 static const char once_key[] = "LOGGING=1 ; Gloam one-launch capture";
 static const char saved_log_key[] = "; Gloam saved logging: ";
+static const char saved_title_key[] = "; Gloam saved title value: ";
+static const char title_key_suffix[] = " ; Gloam title override";
+
+static int title_ini_option(const char *key)
+{
+    if (!strcasecmp(key, "REGION") || !strcasecmp(key, "USE_ROM_REGION"))
+        return GAME_REGION;
+    if (!strcasecmp(key, "SOUND_FREQ"))
+        return GAME_SOUND_FREQ;
+    return -1;
+}
+static bool overrides_title_option(const LaunchPlan *plan, int option)
+{
+    return option >= 0 && plan->route != LAUNCH_BOOTSTRAP_HB && plan->options.values[option] >= 0;
+}
+static bool has_suffix(const char *text, const char *suffix)
+{
+    size_t length = strlen(text), suffix_length = strlen(suffix);
+    return length >= suffix_length && !strcmp(text + length - suffix_length, suffix);
+}
+/* Only mark a line when its original text can be kept intact. */
+static bool prefix_ini_line(char line[2048], const char *prefix)
+{
+    size_t length = strlen(line), prefix_length = strlen(prefix);
+    if (length + prefix_length + 1 >= 2048)
+        return false;
+    memmove(line + prefix_length, line, length + 1);
+    memcpy(line, prefix, prefix_length);
+    return true;
+}
 
 static bool archive_root_log(const char *root)
 {
@@ -507,18 +537,37 @@ bool bootstrap_commit(const char *root, const LaunchPlan *plan, char error[160])
                 memmove(line, line + sizeof saved_log_key - 1,
                         strlen(line + sizeof saved_log_key - 1) + 1);
             }
+        } else if (in_section && !strncmp(line, saved_title_key, sizeof saved_title_key - 1)) {
+            char *saved = text + sizeof saved_title_key - 1;
+            char *equals = strchr(saved, '=');
+            if (!equals) {
+                valid = false;
+                break;
+            }
+            *equals = 0;
+            int option = title_ini_option(trim(saved));
+            if (option >= 0 && !overrides_title_option(plan, option))
+                memmove(line, line + sizeof saved_title_key - 1,
+                        strlen(line + sizeof saved_title_key - 1) + 1);
         } else if (in_section && *text != ';' && *text != '#') {
             char *equals = strchr(text, '=');
             if (equals) {
+                bool generated_title = has_suffix(equals + 1, title_key_suffix);
                 *equals = 0;
-                if (!strcasecmp(trim(text), "LOGGING") && plan->log_once) {
-                    size_t length = strlen(line);
-                    if (length + sizeof saved_log_key >= sizeof line) {
+                const char *key = trim(text);
+                int title_option = title_ini_option(key);
+                if (title_option >= 0 && generated_title)
+                    continue;
+                if (overrides_title_option(plan, title_option)) {
+                    if (!prefix_ini_line(line, saved_title_key)) {
                         valid = false;
                         break;
                     }
-                    memmove(line + sizeof saved_log_key - 1, line, length + 1);
-                    memcpy(line, saved_log_key, sizeof saved_log_key - 1);
+                } else if (!strcasecmp(key, "LOGGING") && plan->log_once) {
+                    if (!prefix_ini_line(line, saved_log_key)) {
+                        valid = false;
+                        break;
+                    }
                 } else if (owned_key(trim(text), plan))
                     continue;
             }
@@ -566,6 +615,13 @@ bool bootstrap_commit(const char *root, const LaunchPlan *plan, char error[160])
             o->values[GAME_LANGUAGE], o->values[GAME_DMA], o->values[GAME_ASYNC],
             game_option_hotkey(o->values[GAME_HOTKEY]));
     if (plan->route != LAUNCH_BOOTSTRAP_HB) {
+        int region = o->values[GAME_REGION];
+        if (region >= 0)
+            fprintf(output, "REGION=%d%s\nUSE_ROM_REGION=%d%s\n",
+                    region >= GAME_REGION_JAPAN ? region - GAME_REGION_JAPAN : -1, title_key_suffix,
+                    region == GAME_REGION_ROM, title_key_suffix);
+        if (o->values[GAME_SOUND_FREQ] >= 0)
+            fprintf(output, "SOUND_FREQ=%d%s\n", o->values[GAME_SOUND_FREQ], title_key_suffix);
         if (o->values[GAME_OVERLAY_LANGUAGE] >= 0)
             fprintf(output, "GUI_LANGUAGE=%s\n",
                     game_option_overlay_language(o->values[GAME_OVERLAY_LANGUAGE]));
