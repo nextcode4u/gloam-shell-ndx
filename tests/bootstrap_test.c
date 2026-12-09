@@ -489,6 +489,32 @@ int main(int argc, char **argv)
     }
     app.bootstrap_logging = BOOTSTRAP_LOG_KEEP;
     assert(launch_prepare(&app, game, &plan, error));
+    /* Capture keeps an existing root log, saves the new one, and restores Auto on retry. */
+    char root_log[PATH_CAP], archive[PATH_CAP], archived_previous[PATH_CAP], marker[PATH_CAP];
+    assert(path_join(root_log, root, "NDSBTSRP.LOG"));
+    assert(path_preferences_file(archive, root, "last-bootstrap.log"));
+    assert(path_preferences_file(archived_previous, root, "previous-bootstrap.log"));
+    assert(path_preferences_file(marker, root, "bootstrap-log.pending"));
+    write_file(root_log, "old log", 7);
+    write_file(ini, custom_logging, strlen(custom_logging));
+    plan.log_once = true;
+    assert(bootstrap_commit(root, &plan, error));
+    assert(stat(root_log, &status) && !stat(marker, &status));
+    read_text(ini, text);
+    assert(strstr(text, "LOGGING=1 ; Gloam one-launch capture") &&
+           strstr(text, "; Gloam saved logging: logging=1"));
+    write_file(root_log, "new log", 7);
+    assert(bootstrap_collect_log(root));
+    assert(stat(marker, &status) && stat(root_log, &status));
+    read_text(archive, text);
+    assert(!strcmp(text, "new log"));
+    read_text(archived_previous, text);
+    assert(!strcmp(text, "old log"));
+    assert(launch_prepare(&app, game, &plan, error) && !plan.log_once);
+    assert(bootstrap_commit(root, &plan, error));
+    read_text(ini, text);
+    assert(strstr(text, "logging=1\nLOGGING=9\n") && !strstr(text, "Gloam saved") &&
+           !strstr(text, "Gloam one-launch"));
     /* Optional overlay controls replace duplicate backend keys only when selected. */
     const char *custom_overlay = "[NDS-BOOTSTRAP]\nGUI_LANGUAGE=fr\nSCREEN_SWAP_HOTKEY=123\n";
     write_file(ini, custom_overlay, strlen(custom_overlay));
@@ -590,6 +616,27 @@ int main(int argc, char **argv)
     for (int i = 0; i < app.entry_count; i++)
         if (!strcmp(app.entries[i].path, game))
             app.locations[1].selected = i;
+    char pre_summary_ini[4096];
+    read_text(ini, pre_summary_ini);
+    assert(path_join(path, root, "_nds/release-bootstrap.ver"));
+    write_file(path, "Release fixture\n", strlen("Release fixture\n"));
+    app_panel(&app, PANEL_ACTIONS);
+    app.panel_selection = ACTION_LAUNCH_SUMMARY;
+    app_panel_activate(&app);
+    assert(app.panel == PANEL_LAUNCH_SUMMARY && app.inspection && !app.launch_requested);
+    assert(!strcmp(app.inspection->version, "Release fixture"));
+    assert(app.inspection->title_overrides & (1u << GAME_CPU));
+    render_app(&app, top, bottom, "12:00");
+    app_back(&app);
+    assert(app.panel == PANEL_ACTIONS && app.panel_selection == ACTION_LAUNCH_SUMMARY);
+    app.panel_selection = ACTION_LAUNCH_LOGGED;
+    app_panel_activate(&app);
+    assert(app.launch_requested && app.launch.log_once &&
+           app.bootstrap_logging == BOOTSTRAP_LOG_KEEP);
+    app.launch_requested = false;
+    app_back(&app);
+    read_text(ini, text);
+    assert(!strcmp(text, pre_summary_ini)); /* Neither action commits until launch. */
     editor_read_failures(root, game);
     game_editor_open(&app, false);
     assert(app.game_editor.open);

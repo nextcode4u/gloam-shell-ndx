@@ -879,7 +879,11 @@ static void draw_overlay(const App *app, uint16_t *pixels, Palette colors)
         ui_translate(&app->language, "dialog.choose_icon", "Choose browser icon"),
         ui_translate(&app->language, "dialog.clear_icon", "Clear browser icon"),
         [ACTION_SEARCH] = ui_translate(&app->language, "dialog.search_library", "Search library"),
-        [ACTION_CHOOSE_TAB] = ui_translate(&app->language, "dialog.choose_tab", "Choose tab")};
+        [ACTION_CHOOSE_TAB] = ui_translate(&app->language, "dialog.choose_tab", "Choose tab"),
+        [ACTION_LAUNCH_SUMMARY] =
+            ui_translate(&app->language, "dialog.launch_summary", "Launch settings"),
+        [ACTION_LAUNCH_LOGGED] =
+            ui_translate(&app->language, "dialog.launch_logged", "Launch once with logging")};
     int count = paged ? app_action_count(page) : QUICK_CONTROL_COUNT;
     int selected_row = paged ? app_action_row(app) : app->panel_selection;
     int scroll = paged ? 0 : app->panel_scroll;
@@ -1160,6 +1164,10 @@ static void render_content(const App *app, uint16_t *top, uint16_t *bottom, cons
     }
     if (app->settings.open) {
         settings_render(app, top, bottom);
+        return;
+    }
+    if (app->panel == PANEL_LAUNCH_SUMMARY && app->inspection) {
+        inspection_summary_render(app, top, bottom);
         return;
     }
     if (app->panel == PANEL_INFO && app->panel_selection && app->inspection) {

@@ -58,6 +58,21 @@ confirming Quit Game resumes the game or leaves black screens, record the
 backend version and title, and distinguish that failure from a missing
 `BOOT.NDS`.
 
+## Troubleshoot one title
+
+Under **SELECT → Launch options**, **Launch settings** shows the preflight result,
+requested settings, save paths, selected cheats and the installed version file.
+Title options are marked separately from inherited defaults. The backend can
+still choose its own values for automatic settings; a request is not proof of
+how the game ran.
+
+**Launch once with logging** is available for retail DS and SD DSiWare. On return
+to Gloam, the root log is moved to `/_nds/dsi-frontend/last-bootstrap.log` after
+browsing settles, or before the next bootstrap launch. An older log is kept as
+`previous-bootstrap.log`. If the game never reaches the backend logger, no new
+log is created. The next Gloam bootstrap launch restores normal logging, including
+the previous INI setting when **Auto** is selected. No preference is changed.
+
 ## Capture an nds-bootstrap log
 
 1. In Advanced settings, open **START → Games & Apps → Bootstrap logging** and

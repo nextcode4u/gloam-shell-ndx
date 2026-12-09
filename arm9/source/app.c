@@ -353,12 +353,13 @@ void app_panel(App *app, Panel p)
     inspection_close(app);
     /* Editors/pickers retain their underlying menu. Info and message overlays
      * replace it, so remember the item-menu row until that overlay is dismissed. */
-    if (p == PANEL_INFO || p == PANEL_MESSAGE) {
+    if (p == PANEL_INFO || p == PANEL_MESSAGE || p == PANEL_LAUNCH_SUMMARY) {
         if (app->panel == PANEL_ACTIONS) {
             app->panel_parent = PANEL_ACTIONS;
             app->panel_parent_selection = app->panel_selection;
             app->panel_parent_scroll = app->panel_scroll;
-        } else if (app->panel != PANEL_INFO && app->panel != PANEL_MESSAGE)
+        } else if (app->panel != PANEL_INFO && app->panel != PANEL_MESSAGE &&
+                   app->panel != PANEL_LAUNCH_SUMMARY)
             app->panel_parent = PANEL_NONE;
     } else
         app->panel_parent = PANEL_NONE;
@@ -382,6 +383,8 @@ void app_panel(App *app, Panel p)
         app->action_enabled[ACTION_ASSOCIATIONS] = app->storage_ready;
         app->action_enabled[ACTION_TITLE_OPTIONS] = file && icon_is_ds_title(entry->path);
         app->action_enabled[ACTION_CHEATS] = app->action_enabled[ACTION_TITLE_OPTIONS];
+        app->action_enabled[ACTION_LAUNCH_SUMMARY] = app->action_enabled[ACTION_TITLE_OPTIONS];
+        app->action_enabled[ACTION_LAUNCH_LOGGED] = app->action_enabled[ACTION_TITLE_OPTIONS];
         app->action_enabled[ACTION_CHOOSE_ICON] = item;
         app->action_enabled[ACTION_CLEAR_ICON] = false;
         app->action_enabled[ACTION_SEARCH] = app->storage_ready && !app->storage_lost;
@@ -699,9 +702,10 @@ static const struct {
     [ACTION_PAGE_ITEM] = {7,
                           {ACTION_OPEN, ACTION_INSPECT, ACTION_FAVORITE, ACTION_CHOOSE_COVER,
                            ACTION_CLEAR_COVER, ACTION_CHOOSE_ICON, ACTION_CLEAR_ICON}},
-    [ACTION_PAGE_LAUNCH] = {5,
+    [ACTION_PAGE_LAUNCH] = {7,
                             {ACTION_TITLE_OPTIONS, ACTION_CHEATS, ACTION_CHOOSE_HANDLER,
-                             ACTION_CLEAR_HANDLER, ACTION_ASSOCIATIONS}},
+                             ACTION_CLEAR_HANDLER, ACTION_ASSOCIATIONS, ACTION_LAUNCH_SUMMARY,
+                             ACTION_LAUNCH_LOGGED}},
     [ACTION_PAGE_BROWSE] = {6,
                             {ACTION_SEARCH, ACTION_CHOOSE_TAB, ACTION_NEXT_BATCH,
                              ACTION_PREVIOUS_BATCH, ACTION_LOCATE, ACTION_REMOVE_SHORTCUT}},
@@ -987,6 +991,25 @@ void app_panel_activate(App *app)
         case ACTION_CHEATS:
             cheats_open(app);
             break;
+        case ACTION_LAUNCH_SUMMARY: {
+            const Entry *entry = app_selected(app);
+            app_panel(app, PANEL_LAUNCH_SUMMARY);
+            if (!inspection_launch_summary(app, entry->path))
+                app_panel(app, PANEL_MESSAGE);
+            break;
+        }
+        case ACTION_LAUNCH_LOGGED: {
+            const Entry *entry = app_selected(app);
+            app->launch_requested = app->startup_due = false;
+            if (inspection_bootstrap_plan(app, entry->path, &app->launch, app->message)) {
+                app->launch.log_once = true;
+                app->launch_requested = true;
+            } else {
+                diagnostics_record_launch(app, LAUNCH_REPORT_REJECTED, app->message);
+                app_panel(app, PANEL_MESSAGE);
+            }
+            break;
+        }
         case ACTION_TITLE_OPTIONS:
             game_editor_open(app, false);
             break;

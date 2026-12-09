@@ -504,7 +504,7 @@ int main(int argc, char **argv)
                                  CP15_GetInstructionCachable(), app.dsi_mode ? REG_SCFG_CLK : 0);
     int applied_scroll_speed = -1;
     bool library_jump_used = false, details_pending = false;
-    bool boot_finished = false;
+    bool boot_finished = false, bootstrap_log_checked = false;
     unsigned last_presented = splash_clock;
     unsigned last_tick = last_presented;
     unsigned menu_button_held = 0;
@@ -1037,6 +1037,11 @@ int main(int argc, char **argv)
                         !app.scan_directory && !app.cheats && !app.game_editor.open &&
                         !app.themes.open && !app.dashboard.open && !app.association_editor.open &&
                         !app.picker.open && !app.settings.open;
+        if (boot_finished && browsing && !bootstrap_log_checked && app.storage_ready &&
+            !app.recovery_mode && !keysHeld() && app.selection_idle_frames >= 30) {
+            bootstrap_log_checked = true;
+            bootstrap_collect_log(app.root);
+        }
         bool decoder_progress = boot_finished && browsing && artwork_cache_pending() &&
                                 !image_job_task_pending() && image_job_yields() != previous_yields;
         /* A decoder slice must not defer the paint that completes a slide. */

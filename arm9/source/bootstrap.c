@@ -147,7 +147,7 @@ bool bootstrap_prepare(const App *app, const char *target, LaunchPlan *plan, cha
     plan->route = LAUNCH_BOOTSTRAP;
     plan->bootstrap_logging = app->bootstrap_logging;
     path_copy(plan->target, target, PATH_CAP);
-    if (!game_options_resolve(app->root, target, &plan->options)) {
+    if (!game_options_for_launch(app->root, target, &plan->options, &plan->title_overrides)) {
         snprintf(error, 160,
                  "Could not read title options or their backup. Check SD access or restore the "
                  "affected options before launching.");
@@ -236,7 +236,7 @@ bool bootstrap_prepare_homebrew(const App *app, const char *target, const char *
     plan->bootstrap_logging = app->bootstrap_logging;
     path_copy(plan->target, target, PATH_CAP);
     path_copy(plan->homebrew_argument, argument, PATH_CAP);
-    if (!game_options_resolve(app->root, target, &plan->options)) {
+    if (!game_options_for_launch(app->root, target, &plan->options, &plan->title_overrides)) {
         snprintf(error, 160,
                  "Could not read title options or their backup. Check SD access or restore the "
                  "affected options before launching.");
@@ -325,6 +325,50 @@ static bool valid_ini_text(FILE *file)
     }
     return feof(file) && !ferror(file) && fseek(file, 0, SEEK_SET) == 0;
 }
+/* Prefix-owned INI entries are inert to the backend. Retain the actual previous
+ * logging lines so Auto can restore them on the next Gloam handoff. */
+static const char once_key[] = "LOGGING=1 ; Gloam one-launch capture";
+static const char saved_log_key[] = "; Gloam saved logging: ";
+
+static bool archive_root_log(const char *root)
+{
+    char source[PATH_CAP], saved[PATH_CAP], backup[PATH_CAP];
+    if (!path_join(source, root, "NDSBTSRP.LOG") ||
+        !path_preferences_file(saved, root, "last-bootstrap.log") ||
+        !path_preferences_file(backup, root, "previous-bootstrap.log"))
+        return false;
+    struct stat info;
+    if (stat(source, &info))
+        return errno == ENOENT;
+    return S_ISREG(info.st_mode) && path_commit_file(source, saved, backup) == FILE_COMMIT_OK;
+}
+
+bool bootstrap_collect_log(const char *root)
+{
+    char pending[PATH_CAP];
+    if (!path_preferences_file(pending, root, "bootstrap-log.pending"))
+        return false;
+    struct stat info;
+    if (stat(pending, &info))
+        return errno == ENOENT;
+    return S_ISREG(info.st_mode) && !info.st_size && archive_root_log(root) &&
+           (remove(pending) == 0 || errno == ENOENT);
+}
+
+static bool arm_log_capture(const char *root, char pending[PATH_CAP])
+{
+    if (!path_preferences_file(pending, root, "bootstrap-log.pending") || !archive_root_log(root))
+        return false;
+    FILE *file = fopen(pending, "wbx");
+    if (!file)
+        return false;
+    if (fclose(file)) {
+        remove(pending);
+        return false;
+    }
+    return true;
+}
+
 static bool overrides_logging(const LaunchPlan *plan)
 {
     return plan->bootstrap_logging == BOOTSTRAP_LOG_ON ||
@@ -379,6 +423,8 @@ bool bootstrap_commit(const char *root, const LaunchPlan *plan, char error[160])
     if (plan->route == LAUNCH_DIRECT)
         return true;
     error[0] = 0;
+    char pending_log[PATH_CAP] = "";
+    bool log_armed = false;
     char target[PATH_CAP], save[PATH_CAP] = "", manual[PATH_CAP], current[PATH_CAP],
                            temporary[PATH_CAP], backup[PATH_CAP];
     if (!sd_path(target, root, plan->target) || (*plan->save && !sd_path(save, root, plan->save)) ||
@@ -387,6 +433,10 @@ bool bootstrap_commit(const char *root, const LaunchPlan *plan, char error[160])
         !path_preferences_file(temporary, root, "bootstrap-next.ini") ||
         !path_preferences_file(backup, root, "bootstrap-previous.ini"))
         goto failure;
+    if (!bootstrap_collect_log(root)) {
+        snprintf(error, 160, "Could not preserve the previous bootstrap log. Check SD access.");
+        return false;
+    }
     if (!manual_path(root, plan, manual)) {
         snprintf(error, 160, "Could not check the title manual. Check its path and SD card.");
         return false;
@@ -443,11 +493,33 @@ bool bootstrap_commit(const char *root, const LaunchPlan *plan, char error[160])
             if (in_section)
                 continue;
             output_in_section = false;
+        } else if (in_section && !strcmp(text, once_key)) {
+            continue;
+        } else if (in_section && !strncmp(text, saved_log_key, sizeof saved_log_key - 1)) {
+            if (!plan->log_once) {
+                if (overrides_logging(plan))
+                    continue;
+                /* The prefix always starts in column zero in our own writes. */
+                if (strncmp(line, saved_log_key, sizeof saved_log_key - 1)) {
+                    valid = false;
+                    break;
+                }
+                memmove(line, line + sizeof saved_log_key - 1,
+                        strlen(line + sizeof saved_log_key - 1) + 1);
+            }
         } else if (in_section && *text != ';' && *text != '#') {
             char *equals = strchr(text, '=');
             if (equals) {
                 *equals = 0;
-                if (owned_key(trim(text), plan))
+                if (!strcasecmp(trim(text), "LOGGING") && plan->log_once) {
+                    size_t length = strlen(line);
+                    if (length + sizeof saved_log_key >= sizeof line) {
+                        valid = false;
+                        break;
+                    }
+                    memmove(line + sizeof saved_log_key - 1, line, length + 1);
+                    memcpy(line, saved_log_key, sizeof saved_log_key - 1);
+                } else if (owned_key(trim(text), plan))
                     continue;
             }
         }
@@ -477,7 +549,9 @@ bool bootstrap_commit(const char *root, const LaunchPlan *plan, char error[160])
             plan->route == LAUNCH_DSIWARE ? public_alias
             : plan->save_bytes            ? save
                                           : "");
-    if (overrides_logging(plan))
+    if (plan->log_once)
+        fprintf(output, "%s\n", once_key);
+    else if (overrides_logging(plan))
         fprintf(output, "LOGGING=%d\n", plan->bootstrap_logging == BOOTSTRAP_LOG_ON);
     const GameOptions *o = &plan->options;
     fprintf(output, "DSI_MODE=%d\nBOOST_CPU=%d\n",
@@ -530,6 +604,14 @@ bool bootstrap_commit(const char *root, const LaunchPlan *plan, char error[160])
         remove(temporary);
         goto failure;
     }
+    if (plan->log_once) {
+        if (!arm_log_capture(root, pending_log)) {
+            remove(temporary);
+            snprintf(error, 160, "Could not arm a one-launch bootstrap log. Check SD access.");
+            goto failure;
+        }
+        log_armed = true;
+    }
     if (had_current) {
         if (remove(backup) && errno != ENOENT)
             goto failure;
@@ -543,6 +625,8 @@ bool bootstrap_commit(const char *root, const LaunchPlan *plan, char error[160])
     }
     return true;
 failure:
+    if (log_armed)
+        remove(pending_log);
     if (!*error)
         snprintf(
             error, 160,

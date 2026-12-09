@@ -39,6 +39,8 @@ typedef enum {
     ACTION_CLEAR_ICON,
     ACTION_SEARCH,
     ACTION_CHOOSE_TAB,
+    ACTION_LAUNCH_SUMMARY,
+    ACTION_LAUNCH_LOGGED,
     ACTION_COUNT,
 } ItemAction;
 typedef enum {
@@ -219,10 +221,17 @@ typedef struct {
     char homebrew_argument[PATH_CAP];
     GameOptions options;
     uint32_t save_bytes, private_bytes;
+    unsigned title_overrides;
+    bool log_once;
 } LaunchPlan;
 typedef struct {
     char reason[160], rule[PATH_CAP], application[PATH_CAP], backend[80];
     char save[PATH_CAP], private_save[PATH_CAP], status[160];
+    char version[48], cheat_summary[48];
+    GameOptions options;
+    unsigned title_overrides;
+    bool dsiware;
+    BootstrapLogging logging;
 } LaunchExplanation;
 typedef enum {
     PICKER_COVER,
@@ -274,7 +283,14 @@ typedef struct {
     char locales[UI_LOCALE_CAP][32];
     unsigned locale_count;
 } SettingsState;
-typedef enum { PANEL_NONE, PANEL_QUICK, PANEL_ACTIONS, PANEL_INFO, PANEL_MESSAGE } Panel;
+typedef enum {
+    PANEL_NONE,
+    PANEL_QUICK,
+    PANEL_ACTIONS,
+    PANEL_INFO,
+    PANEL_MESSAGE,
+    PANEL_LAUNCH_SUMMARY
+} Panel;
 typedef enum { SCROLL_SLOW, SCROLL_NORMAL, SCROLL_FAST, SCROLL_SPEED_COUNT } ScrollSpeed;
 typedef enum {
     QUICK_ACCENT,

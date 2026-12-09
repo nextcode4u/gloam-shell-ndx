@@ -2,6 +2,8 @@
 #include "inspection.h"
 #include "associations.h"
 #include "browser.h"
+#include "cheats.h"
+#include "game_options.h"
 #include "icons.h"
 #include "item_preferences.h"
 #include "launch.h"
@@ -119,4 +121,82 @@ finished:
     script_fonts_prepare_text(details->save);
     script_fonts_prepare_text(details->private_save);
     app->inspection = details;
+}
+
+bool inspection_bootstrap_plan(const App *app, const char *path, LaunchPlan *plan, char error[160])
+{
+    if (!launch_prepare(app, path, plan, error)) {
+        if (!*error)
+            snprintf(error, 160, "Could not prepare this title.");
+        return false;
+    }
+    if (plan->route == LAUNCH_BOOTSTRAP || plan->route == LAUNCH_DSIWARE)
+        return true;
+    snprintf(error, 160, "This action needs a retail DS or SD DSiWare title using nds-bootstrap.");
+    return false;
+}
+
+static void read_backend_version(const char *root, char version[48])
+{
+    char path[PATH_CAP];
+    path_copy(version, "Version file unavailable", 48);
+    if (!path_join(path, root, "_nds/release-bootstrap.ver"))
+        return;
+    FILE *file = fopen(path, "r");
+    if (!file)
+        return;
+    char line[48];
+    bool valid = fgets(line, sizeof line, file) && !ferror(file);
+    if (fclose(file) || !valid)
+        return;
+    line[strcspn(line, "\r\n")] = 0;
+    if (line[0] &&
+        strspn(line, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.-_ ") ==
+            strlen(line))
+        path_copy(version, line, 48);
+}
+
+bool inspection_launch_summary(App *app, const char *path)
+{
+    LaunchPlan *plan = calloc(1, sizeof *plan);
+    LaunchExplanation *details = calloc(1, sizeof *details);
+    if (!plan || !details) {
+        path_copy(app->message, "Not enough memory for launch settings.", sizeof app->message);
+        free(plan);
+        free(details);
+        return false;
+    }
+    if (!inspection_bootstrap_plan(app, path, plan, app->message)) {
+        free(plan);
+        free(details);
+        return false;
+    }
+    details->options = plan->options;
+    details->dsiware = plan->route == LAUNCH_DSIWARE;
+    details->title_overrides = plan->title_overrides;
+    details->logging = plan->bootstrap_logging;
+    if (details->options.values[GAME_MODE] < 0)
+        details->options.values[GAME_MODE] = 1; /* Matches retail commit's DSi request. */
+    read_backend_version(app->root, details->version);
+    path_copy(details->save, plan->save, PATH_CAP);
+    path_copy(details->private_save, plan->private_save, PATH_CAP);
+    path_copy(details->cheat_summary, "Not verified", sizeof details->cheat_summary);
+    CheatState *cheats = calloc(1, sizeof *cheats);
+    if (cheats) {
+        if (cheats_load(cheats, app->root, plan->target)) {
+            unsigned selected = 0;
+            for (int i = 0; i < cheats->count; i++)
+                selected += !cheats->entries[i].folder && cheats->entries[i].selected;
+            snprintf(details->cheat_summary, sizeof details->cheat_summary, "%u selected",
+                     selected);
+        }
+        cheats_free(cheats);
+        free(cheats);
+    }
+    script_fonts_prepare_text(details->save);
+    script_fonts_prepare_text(details->private_save);
+    free(plan);
+    inspection_close(app);
+    app->inspection = details;
+    return true;
 }

@@ -12,6 +12,8 @@ void game_options_effective(const char *root, const char *path, GameOptions *opt
 /* Launch requires readable settings or genuinely absent optional records.
  * A valid recovery copy is accepted; failure leaves the output unchanged. */
 bool game_options_resolve(const char *root, const char *path, GameOptions *options);
+bool game_options_for_launch(const char *root, const char *path, GameOptions *options,
+                             unsigned *title_overrides);
 bool game_options_summary(const char *root, const char *path, GameOptions *options,
                           unsigned *override_count);
 uint32_t game_save_size(uint32_t code, bool *known);

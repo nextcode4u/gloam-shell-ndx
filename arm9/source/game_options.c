@@ -214,10 +214,11 @@ bool game_options_write(const char *root, const char *path, const GameOptions *o
     return true;
 }
 static bool effective_options(const char *root, const char *path, GameOptions *options,
-                              bool require_readable, unsigned *override_count)
+                              bool require_readable, unsigned *override_count,
+                              unsigned *override_mask)
 {
     GameOptions effective;
-    unsigned count = 0;
+    unsigned count = 0, mask = 0;
     game_options_defaults(&effective, false);
     for (unsigned layer = 0; layer < (*path ? 2u : 1u); layer++) {
         GameOptions record;
@@ -228,26 +229,36 @@ static bool effective_options(const char *root, const char *path, GameOptions *o
             for (int i = 0; i < GAME_OPTION_COUNT; i++)
                 if (record.values[i] != GAME_INHERIT) {
                     effective.values[i] = record.values[i];
-                    count += layer != 0;
+                    if (layer) {
+                        count++;
+                        mask |= 1u << i;
+                    }
                 }
     }
     *options = effective;
     if (override_count)
         *override_count = count;
+    if (override_mask)
+        *override_mask = mask;
     return true;
 }
 void game_options_effective(const char *root, const char *path, GameOptions *options)
 {
-    effective_options(root, path, options, false, NULL);
+    effective_options(root, path, options, false, NULL, NULL);
 }
 bool game_options_resolve(const char *root, const char *path, GameOptions *options)
 {
-    return effective_options(root, path, options, true, NULL);
+    return effective_options(root, path, options, true, NULL, NULL);
+}
+bool game_options_for_launch(const char *root, const char *path, GameOptions *options,
+                             unsigned *title_overrides)
+{
+    return effective_options(root, path, options, true, NULL, title_overrides);
 }
 bool game_options_summary(const char *root, const char *path, GameOptions *options,
                           unsigned *override_count)
 {
-    return effective_options(root, path, options, true, override_count);
+    return effective_options(root, path, options, true, override_count, NULL);
 }
 unsigned game_option_hotkey(int choice)
 {
