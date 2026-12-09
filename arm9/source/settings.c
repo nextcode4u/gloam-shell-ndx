@@ -75,6 +75,7 @@ enum {
     OPT_PROFILES,
     OPT_LAUNCH,
     OPT_LOADERS,
+    OPT_BOOTSTRAP_LOGGING,
     OPT_CHEATS,
     OPT_SYSTEM,
     OPT_SYSTEM_MENU,
@@ -158,6 +159,7 @@ static const char *option_keys[] = {
     [OPT_PROFILES] = "profiles",
     [OPT_LAUNCH] = "launch",
     [OPT_LOADERS] = "loaders",
+    [OPT_BOOTSTRAP_LOGGING] = "bootstrap_logging",
     [OPT_CHEATS] = "cheats",
     [OPT_SYSTEM] = "system",
     [OPT_SYSTEM_MENU] = "system_menu",
@@ -371,6 +373,10 @@ static const SettingsOption games[] = {
      "Default nds-bootstrap options, save slots and in-game menu keys. Retail DS launch, "
      "saves and return are tested on DSi; compatibility varies by title.",
      false, OPT_LOADERS},
+    {"Bootstrap logging",
+     "Turn On and relaunch to write NDSBTSRP.LOG at the SD root. Copy it before launching again. "
+     "Auto keeps the current backend setting.",
+     true, OPT_BOOTSTRAP_LOGGING},
     {"Title cheats",
      "Read revision-matched usrcheat.dat entries for the selected title. Selection is separate "
      "from the database. Effects depend on the code and title; see the cheat guide.",
@@ -698,6 +704,11 @@ void settings_adjust(App *app, int direction)
         break;
     case OPT_SPLASH_SOUND:
         app->splash_sound = !app->splash_sound;
+        break;
+    case OPT_BOOTSTRAP_LOGGING:
+        app->bootstrap_logging =
+            (app->bootstrap_logging + (direction < 0 ? BOOTSTRAP_LOG_COUNT - 1 : 1)) %
+            BOOTSTRAP_LOG_COUNT;
         break;
     case OPT_BACKGROUND_UPDATES:
         app->updates.enabled = !app->updates.enabled;
@@ -1438,6 +1449,11 @@ void settings_value(const App *app, const SettingsOption *option, char *out, siz
         break;
     case OPT_SAVE:
         value = app->preferences_dirty ? "Unsaved" : "Saved";
+        break;
+    case OPT_BOOTSTRAP_LOGGING:
+        value = app->bootstrap_logging == BOOTSTRAP_LOG_ON    ? "On"
+                : app->bootstrap_logging == BOOTSTRAP_LOG_OFF ? "Off"
+                                                              : "Auto";
         break;
     case OPT_BACKGROUND_UPDATES:
         value = app->updates.enabled ? "On" : "Off";

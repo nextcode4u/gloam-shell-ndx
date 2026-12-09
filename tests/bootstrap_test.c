@@ -443,6 +443,7 @@ int main(int argc, char **argv)
     assert(strstr(text, "[OTHER]\nNDS_PATH=other") &&
            strstr(text, "NDS_PATH=sd:/roms/Game with spaces.nds") &&
            strstr(text, "QUIT_PATH=sd:/BOOT.NDS") && !strstr(text, "stale.app"));
+    assert(!strstr(text, "LOGGING="));
     ini_publish_failures(root, ini, &plan);
     /* Relaunching must not accumulate empty sections or blank lines. */
     char stable_ini[sizeof text];
@@ -465,6 +466,29 @@ int main(int argc, char **argv)
     assert(bootstrap_commit(root, &plan, error));
     read_text(ini, text);
     assert(!strstr(text, "BOOST_VRAM="));
+    /* Auto preserves the shared logging value; explicit choices replace only backend keys. */
+    const char *custom_logging = "[NDS-BOOTSTRAP]\nlogging=1\nLOGGING=9\n"
+                                 "[OTHER]\nLOGGING=7\n";
+    write_file(ini, custom_logging, strlen(custom_logging));
+    assert(launch_prepare(&app, game, &plan, error) &&
+           plan.bootstrap_logging == BOOTSTRAP_LOG_KEEP);
+    assert(bootstrap_commit(root, &plan, error));
+    read_text(ini, text);
+    assert(strstr(text, "logging=1\nLOGGING=9\n"));
+    for (int logging = BOOTSTRAP_LOG_ON; logging <= BOOTSTRAP_LOG_OFF; logging++) {
+        write_file(ini, custom_logging, strlen(custom_logging));
+        app.bootstrap_logging = logging;
+        assert(launch_prepare(&app, game, &plan, error) && plan.bootstrap_logging == logging);
+        assert(bootstrap_commit(root, &plan, error));
+        read_text(ini, text);
+        assert(strstr(text, "[OTHER]\nLOGGING=7\n") && !strstr(text, "logging=1\n") &&
+               !strstr(text, "LOGGING=9\n"));
+        const char *written =
+            strstr(text, logging == BOOTSTRAP_LOG_ON ? "LOGGING=1\n" : "LOGGING=0\n");
+        assert(written && !strstr(written + 1, "LOGGING="));
+    }
+    app.bootstrap_logging = BOOTSTRAP_LOG_KEEP;
+    assert(launch_prepare(&app, game, &plan, error));
     /* Optional overlay controls replace duplicate backend keys only when selected. */
     const char *custom_overlay = "[NDS-BOOTSTRAP]\nGUI_LANGUAGE=fr\nSCREEN_SWAP_HOTKEY=123\n";
     write_file(ini, custom_overlay, strlen(custom_overlay));
@@ -626,11 +650,13 @@ int main(int argc, char **argv)
     memcpy(data + 12, "KBSE", 4);
     write_file(hb_backend, data, sizeof data);
     memset(&plan, 0, sizeof plan);
+    app.bootstrap_logging = BOOTSTRAP_LOG_ON;
     assert(bootstrap_prepare_homebrew(&app, hb, game, &plan, error));
     assert(plan.route == LAUNCH_BOOTSTRAP_HB && !strcmp(plan.homebrew_argument, game));
     assert(bootstrap_commit(root, &plan, error));
     read_text(ini, text);
     assert(strstr(text, "HOMEBREW_ARG=sd:/roms/Game with spaces.nds"));
+    assert(strstr(text, "LOGGING=1\n"));
     assert(strstr(text, "RAM_DRIVE_PATH=\nRAM_DRIVE_SIZE=0"));
     assert(!bootstrap_prepare_homebrew(&app, "/outside/app.nds", game, &plan, error));
     puts("PASS: bootstrap preflight/INI preservation, known save sizes, isolated slots, no-resize "

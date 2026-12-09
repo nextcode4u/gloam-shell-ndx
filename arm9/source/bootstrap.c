@@ -145,6 +145,7 @@ bool bootstrap_prepare(const App *app, const char *target, LaunchPlan *plan, cha
     }
     bool ware = header[0x12] == 3 || (header[0x12] && (header[0x1BF] & 0x10));
     plan->route = LAUNCH_BOOTSTRAP;
+    plan->bootstrap_logging = app->bootstrap_logging;
     path_copy(plan->target, target, PATH_CAP);
     if (!game_options_resolve(app->root, target, &plan->options)) {
         snprintf(error, 160,
@@ -232,6 +233,7 @@ bool bootstrap_prepare_homebrew(const App *app, const char *target, const char *
         return false;
     }
     plan->route = LAUNCH_BOOTSTRAP_HB;
+    plan->bootstrap_logging = app->bootstrap_logging;
     path_copy(plan->target, target, PATH_CAP);
     path_copy(plan->homebrew_argument, argument, PATH_CAP);
     if (!game_options_resolve(app->root, target, &plan->options)) {
@@ -323,8 +325,15 @@ static bool valid_ini_text(FILE *file)
     }
     return feof(file) && !ferror(file) && fseek(file, 0, SEEK_SET) == 0;
 }
+static bool overrides_logging(const LaunchPlan *plan)
+{
+    return plan->bootstrap_logging == BOOTSTRAP_LOG_ON ||
+           plan->bootstrap_logging == BOOTSTRAP_LOG_OFF;
+}
 static bool owned_key(const char *key, const LaunchPlan *plan)
 {
+    if (!strcasecmp(key, "LOGGING"))
+        return overrides_logging(plan);
     if (plan->route != LAUNCH_BOOTSTRAP_HB &&
         ((!strcasecmp(key, "GUI_LANGUAGE") && plan->options.values[GAME_OVERLAY_LANGUAGE] >= 0) ||
          (!strcasecmp(key, "SCREEN_SWAP_HOTKEY") && plan->options.values[GAME_SCREEN_SWAP] >= 0) ||
@@ -468,6 +477,8 @@ bool bootstrap_commit(const char *root, const LaunchPlan *plan, char error[160])
             plan->route == LAUNCH_DSIWARE ? public_alias
             : plan->save_bytes            ? save
                                           : "");
+    if (overrides_logging(plan))
+        fprintf(output, "LOGGING=%d\n", plan->bootstrap_logging == BOOTSTRAP_LOG_ON);
     const GameOptions *o = &plan->options;
     fprintf(output, "DSI_MODE=%d\nBOOST_CPU=%d\n",
             o->values[GAME_MODE] < 0 ? (plan->route == LAUNCH_BOOTSTRAP_HB ? 0 : 1)

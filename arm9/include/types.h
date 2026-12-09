@@ -202,12 +202,19 @@ typedef struct {
     char path[PATH_CAP], status[160];
     GameOptions options, inherited;
 } GameEditor;
+typedef enum {
+    BOOTSTRAP_LOG_KEEP,
+    BOOTSTRAP_LOG_ON,
+    BOOTSTRAP_LOG_OFF,
+    BOOTSTRAP_LOG_COUNT
+} BootstrapLogging;
 typedef enum { LAUNCH_DIRECT, LAUNCH_BOOTSTRAP, LAUNCH_BOOTSTRAP_HB, LAUNCH_DSIWARE } LaunchRoute;
 typedef struct {
     char application[PATH_CAP];
     char content[PATH_CAP];
     ArgumentList arguments;
     LaunchRoute route;
+    BootstrapLogging bootstrap_logging;
     char target[PATH_CAP], save[PATH_CAP], private_save[PATH_CAP];
     char homebrew_argument[PATH_CAP];
     GameOptions options;
@@ -412,6 +419,7 @@ typedef struct {
     int tab_count, tab_scroll;
     bool rail_focus, configuration_reload_requested, startup_cancelled, startup_due;
     bool advanced_settings, simple_settings_lock;
+    BootstrapLogging bootstrap_logging;
     UpdateState updates;
     int splash_mode;
     bool splash_once, splash_sound, splash_preview_requested;

@@ -130,6 +130,7 @@ static bool read_state_file(App *app, const char *filename)
     app->advanced_settings = true;
     app->simple_settings_lock = false;
     app->updates.enabled = true;
+    app->bootstrap_logging = BOOTSTRAP_LOG_KEEP;
     char active_tab[TAB_ID_CAP] = "";
     bool has_active_tab = false;
     bool reset_locations[TAB_CAP] = {false};
@@ -150,6 +151,9 @@ static bool read_state_file(App *app, const char *filename)
             app->advanced_settings = true;
         else if (read_setting_integer(line, "background_updates=", &value))
             app->updates.enabled = value == 1;
+        else if (read_setting_integer(line, "bootstrap_logging=", &value) &&
+                 value >= BOOTSTRAP_LOG_KEEP && value < BOOTSTRAP_LOG_COUNT)
+            app->bootstrap_logging = value;
         else if (read_setting_integer(line, "simple_settings_lock=", &value))
             app->simple_settings_lock = value == 1;
         else if (!strncmp(line, "selected_path=", 14) && strlen(line + 14) < PATH_CAP &&
@@ -389,7 +393,8 @@ static void write_state(FILE *file, const App *app)
     }
     fprintf(file, "splash_mode=%d\nsplash_once=%d\nsplash_sound=%d\nsplash_path=%s\n",
             app->splash_mode, app->splash_once, app->splash_sound, splash_reference);
-    fprintf(file, "background_updates=%d\n", app->updates.enabled);
+    fprintf(file, "background_updates=%d\nbootstrap_logging=%d\n", app->updates.enabled,
+            app->bootstrap_logging);
     fprintf(file, "settings_mode=%s\nsimple_settings_lock=%d\n",
             app->advanced_settings ? "advanced" : "simple", app->simple_settings_lock);
     char music_reference[PATH_CAP] = "";

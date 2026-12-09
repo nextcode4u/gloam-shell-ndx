@@ -71,7 +71,8 @@ static void check_settings_levels(const char *root)
     assert(settings_section_count(&levels) == 4);
     const char *technical[] = {"Game defaults",        "Emulator profiles",   "Unlaunch setup",
                                "Import configuration", "Reset configuration", "Folder tabs",
-                               "Auto-launch recent",   "Show hidden",         "Show system files"};
+                               "Bootstrap logging",    "Auto-launch recent",  "Show hidden",
+                               "Show system files"};
     for (unsigned i = 0; i < sizeof technical / sizeof *technical; i++)
         assert(!select_setting(&levels, technical[i]));
     assert(select_setting(&levels, "Accent"));
@@ -88,6 +89,23 @@ static void check_settings_levels(const char *root)
     settings_activate(&levels);
     assert(!settings_is_simple(&levels) && settings_section_count(&levels) == 7);
     assert(levels.auto_launch_delay == 5 && select_setting(&levels, "Game defaults"));
+    assert(select_setting(&levels, "Bootstrap logging"));
+    const SettingsOption *logging =
+        settings_option(&levels, levels.settings.section, levels.settings.selected);
+    char value[32];
+    settings_value(&levels, logging, value, sizeof value);
+    assert(!strcmp(value, "Auto"));
+    settings_adjust(&levels, -1);
+    settings_value(&levels, logging, value, sizeof value);
+    assert(!strcmp(value, "Off"));
+    settings_adjust(&levels, 1);
+    settings_activate(&levels);
+    settings_value(&levels, logging, value, sizeof value);
+    assert(!strcmp(value, "On") && levels.preferences_dirty);
+    char backend_ini[PATH_CAP];
+    struct stat backend_info;
+    assert(path_join(backend_ini, isolated, "_nds/nds-bootstrap.ini") &&
+           stat(backend_ini, &backend_info)); /* Changing the setting does not touch the backend. */
     assert(select_setting(&levels, "Settings mode"));
     settings_adjust(&levels, -1);
     assert(settings_is_simple(&levels) && levels.settings.section == 0);
@@ -95,15 +113,17 @@ static void check_settings_levels(const char *root)
     app_init(&loaded, isolated, true, true);
     assert(settings_is_simple(&loaded) && !loaded.simple_settings_lock);
     assert(loaded.auto_launch_delay == 5 && loaded.accent_index == levels.accent_index);
+    assert(loaded.bootstrap_logging == BOOTSTRAP_LOG_ON);
     assert(path_preferences_file(state_path, isolated, "state.ini"));
     FILE *state = fopen(state_path, "w");
     assert(state &&
            fputs("version=1\nsettings_mode=advanced\nsimple_settings_lock=1\n"
-                 "auto_launch_delay=5\n",
+                 "auto_launch_delay=5\nbootstrap_logging=99\n",
                  state) >= 0 &&
            !fclose(state));
     app_init(&levels, isolated, true, true);
     assert(levels.advanced_settings && levels.simple_settings_lock && settings_is_simple(&levels));
+    assert(levels.bootstrap_logging == BOOTSTRAP_LOG_KEEP);
     settings_open(&levels);
     assert(!select_setting(&levels, "Settings mode"));
     for (unsigned i = 0; i < sizeof technical / sizeof *technical; i++)

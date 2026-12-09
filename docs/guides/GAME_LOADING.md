@@ -58,6 +58,22 @@ confirming Quit Game resumes the game or leaves black screens, record the
 backend version and title, and distinguish that failure from a missing
 `BOOT.NDS`.
 
+## Capture an nds-bootstrap log
+
+1. In Advanced settings, open **START → Games & Apps → Bootstrap logging** and
+   select **On**.
+2. Exit Settings and launch the affected game again. If nds-bootstrap reaches
+   its logging setup, it writes `NDSBTSRP.LOG` at the SD root.
+3. Copy the log before another nds-bootstrap launch. The backend can overwrite
+   or remove it. Review any file paths before sharing it.
+4. Set **Bootstrap logging** to **Off** when done. On and Off set the shared INI
+   value on the next nds-bootstrap launch. The default **Auto** leaves it as
+   is, including the last value written by Gloam or another launcher.
+
+This applies to games and homebrew launched through nds-bootstrap, including
+DSiWare files on SD. It does not log direct homebrew or installed NAND titles.
+Gloam's **Export diagnostics** report is separate.
+
 ## Saves
 
 Slot 0 recognizes adjacent `Title.sav`, `Title.nds.sav` or `saves/Title.sav`.

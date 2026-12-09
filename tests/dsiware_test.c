@@ -192,6 +192,7 @@ int main(int argc, char **argv)
     file = fopen(path, "w");
     assert(file && fputs("Backend presence fixture; not executable", file) >= 0 && !fclose(file));
     app_init(&app, root, true, true);
+    app.bootstrap_logging = BOOTSTRAP_LOG_ON;
     LaunchPlan plan = {0};
     assert(bootstrap_prepare(&app, target, &plan, error));
     assert(plan.route == LAUNCH_DSIWARE && plan.save_bytes == 16384 && plan.private_bytes == 8192);
@@ -220,6 +221,7 @@ int main(int argc, char **argv)
     assert(strstr(config, "SAV_PATH=sd:/ROMS/SAVES/WARE.PUB"));
     assert(strstr(config, "PRV_PATH=sd:/ROMS/SAVES/WARE.PRV"));
     assert(strstr(config, "DSI_MODE=1") && strstr(config, "DSIWARE_SLOT1_MODE=0"));
+    assert(strstr(config, "LOGGING=1\n"));
     /* Existing save data is reused byte-for-byte. Size conflicts never resize. */
     file = fopen(plan.save, "r+b");
     assert(file && !fseek(file, 4096, SEEK_SET) && fputc(0x42, file) == 0x42 && !fclose(file));
