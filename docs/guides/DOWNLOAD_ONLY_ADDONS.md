@@ -17,7 +17,7 @@ permission is inferred from availability, age or the absence of an explicit ban.
 | picodrivetwl | v2.1.0 | Direct download; not bundled. |
 | nesds | v2.1 | Direct download; not bundled. |
 | ngpds | v0.6.0 | Direct download; not bundled. |
-| nitrografx | v0.9.1 | Direct download; not bundled. |
+| nitrografx | v0.9.2 | Direct download; not bundled. |
 | nitroswan | v0.7.7 | Direct download; not bundled. |
 | s8ds | v1.1.8 | Direct download; not bundled. |
 | tuna-vids | v1.2-clut | Direct download; not bundled. |

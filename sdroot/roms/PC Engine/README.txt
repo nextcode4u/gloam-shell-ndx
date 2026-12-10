@@ -21,7 +21,7 @@ addons.zip/addon-installer, or install directly from upstream. Existing files
 are preserved by default.
 
 Upstream: https://github.com/FluBBaOfWard/NitroGrafx
-Release: https://github.com/FluBBaOfWard/NitroGrafx/releases/tag/v0.9.1
+Release: https://github.com/FluBBaOfWard/NitroGrafx/releases/tag/v0.9.2
 
 Keep required companion files and saves together. Other emulator-supported
 formats may need its own browser or a per-file application choice. Changing an

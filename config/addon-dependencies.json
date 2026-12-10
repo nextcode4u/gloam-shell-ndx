@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "reviewed": "2026-12-08",
+  "reviewed": "2026-12-10",
   "default_policy": "bundle approved entries with confirmed coverage; --noncommercial adds permitted no-profit packages; unconfirmed entries are direct-download only",
   "application_directory": "_nds/dsi-frontend/plugins/apps",
   "applications": [
@@ -2627,83 +2627,83 @@
     {
       "id": "nitrografx",
       "repository": "https://github.com/FluBBaOfWard/NitroGrafx",
-      "version": "v0.9.1",
-      "commit": "62920a05e9c7e31144d7e16b58797cdd8bc3789a",
-      "release": "https://github.com/FluBBaOfWard/NitroGrafx/releases/tag/v0.9.1",
+      "version": "v0.9.2",
+      "commit": "38efdbb686845f12b75ad9bb642734410f783197",
+      "release": "https://github.com/FluBBaOfWard/NitroGrafx/releases/tag/v0.9.2",
       "release_assets": [
         {
-          "name": "NitroGrafx0_9_1.zip",
-          "url": "https://github.com/FluBBaOfWard/NitroGrafx/releases/download/v0.9.1/NitroGrafx0_9_1.zip"
+          "name": "NitroGrafx0_9_2.zip",
+          "url": "https://github.com/FluBBaOfWard/NitroGrafx/releases/download/v0.9.2/NitroGrafx0_9_2.zip"
         }
       ],
       "argv": "direct",
-      "argv_evidence": "https://github.com/FluBBaOfWard/NitroGrafx/blob/62920a05e9c7e31144d7e16b58797cdd8bc3789a/source/Main.c",
+      "argv_evidence": "https://github.com/FluBBaOfWard/NitroGrafx/blob/38efdbb686845f12b75ad9bb642734410f783197/source/Main.c",
       "redistribution": "download-only",
       "license": "Project-wide redistribution grant not found",
       "distribution_notes": "Not bundled: redistribution permission or complete component coverage remains unconfirmed. Use the shared downloader to obtain the pinned files directly from their recorded upstream/host URLs.",
       "bios": "PCE cartridge route needs no BIOS. CD-ROM games require a user-supplied CD system BIOS; CD files are not default argv associations.",
-      "bios_evidence": "https://github.com/FluBBaOfWard/NitroGrafx/blob/62920a05e9c7e31144d7e16b58797cdd8bc3789a/README.md",
-      "license_evidence": "https://github.com/FluBBaOfWard/NitroGrafx/tree/62920a05e9c7e31144d7e16b58797cdd8bc3789a",
+      "bios_evidence": "https://github.com/FluBBaOfWard/NitroGrafx/blob/38efdbb686845f12b75ad9bb642734410f783197/README.md",
+      "license_evidence": "https://github.com/FluBBaOfWard/NitroGrafx/tree/38efdbb686845f12b75ad9bb642734410f783197",
       "permission_confirmed": false,
       "license_findings": "No project-wide grant found at this release; several source headers reserve rights. Submodule licenses do not automatically license the main program. Seek explicit redistribution terms before bundling.",
       "package": {
         "source": {
-          "asset": "nitrografx-source.tar.gz",
-          "url": "https://codeload.github.com/FluBBaOfWard/NitroGrafx/tar.gz/62920a05e9c7e31144d7e16b58797cdd8bc3789a",
-          "sha256": "904e20767feabba72033a4e3777d321d432848c9dd4b4db2e58da698a02c7546"
+          "asset": "nitrografx-v0.9.2-source.tar.gz",
+          "url": "https://codeload.github.com/FluBBaOfWard/NitroGrafx/tar.gz/38efdbb686845f12b75ad9bb642734410f783197",
+          "sha256": "c5c0c526c6702af4ccbd04af28d3eef303a69e9c7a246acdccb3a710b9c3259d"
         },
         "files": [
           {
             "download": {
-              "asset": "nitrografx-NitroGrafx0_9_1.zip",
-              "url": "https://github.com/FluBBaOfWard/NitroGrafx/releases/download/v0.9.1/NitroGrafx0_9_1.zip",
-              "sha256": "32b2969e657a59b8c42fd79ec5ad0aa83b74803549d5a3954d626f6260e3fd64"
+              "asset": "nitrografx-NitroGrafx0_9_2.zip",
+              "url": "https://github.com/FluBBaOfWard/NitroGrafx/releases/download/v0.9.2/NitroGrafx0_9_2.zip",
+              "sha256": "2876cbe6b34a8e5f154f9be88c1e1e22260fafb7fa02af9ef79018563065fe3f"
             },
             "format": "zip",
             "member": "NitroGrafx.nds",
             "destination": "_nds/dsi-frontend/plugins/apps/NitroGrafx.nds",
-            "sha256": "264d9553ee59887e8e02c5d3fc710a143b8037ca1a998e494dd919ac62cf7cf2"
+            "sha256": "2945116658cf592d1ade94a0560921ffea616c79d9b070def04b3365c21aefe6"
           }
         ],
         "notices": [
           {
-            "member": "NitroGrafx-62920a05e9c7e31144d7e16b58797cdd8bc3789a/README.md",
+            "member": "NitroGrafx-38efdbb686845f12b75ad9bb642734410f783197/README.md",
             "destination": "README.md"
           }
         ],
         "extra_sources": [
           {
             "download": {
-              "asset": "FluBBaOfWard-ARMH6280-41411e4bb51ee548abe3ea40ea895357a764a999.tar.gz",
-              "url": "https://codeload.github.com/FluBBaOfWard/ARMH6280/tar.gz/41411e4bb51ee548abe3ea40ea895357a764a999",
-              "sha256": "ebe52c30aba42b57396e4ce5eaf63f309bb0dc50d878253211219b74e5311221"
+              "asset": "FluBBaOfWard-ARMH6280-f9586dcdba9d20f06d4991d49ad57d31a901726a.tar.gz",
+              "url": "https://codeload.github.com/FluBBaOfWard/ARMH6280/tar.gz/f9586dcdba9d20f06d4991d49ad57d31a901726a",
+              "sha256": "8a820aba80cf11a50e32ccfd211749d8f681a5aad1384e07f75c37c956c75d32"
             },
             "path": "submodules/source/ARMH6280.tar.gz",
             "repository": "https://github.com/FluBBaOfWard/ARMH6280",
-            "commit": "41411e4bb51ee548abe3ea40ea895357a764a999",
+            "commit": "f9586dcdba9d20f06d4991d49ad57d31a901726a",
             "notices": [
               {
-                "member": "ARMH6280-41411e4bb51ee548abe3ea40ea895357a764a999/README.md",
+                "member": "ARMH6280-f9586dcdba9d20f06d4991d49ad57d31a901726a/README.md",
                 "destination": "README.md"
               }
             ]
           },
           {
             "download": {
-              "asset": "FluBBaOfWard-NDS_Shared-fd00f621e201616e57b6ffeb9b23678078217bbf.tar.gz",
-              "url": "https://codeload.github.com/FluBBaOfWard/NDS_Shared/tar.gz/fd00f621e201616e57b6ffeb9b23678078217bbf",
-              "sha256": "b1fcd82c2efd3ab0173c18b398aa892d1c82c103ac8603bad6e065ac7bc12411"
+              "asset": "FluBBaOfWard-NDS_Shared-e5983976433169aa4e442507d87db812679ac419.tar.gz",
+              "url": "https://codeload.github.com/FluBBaOfWard/NDS_Shared/tar.gz/e5983976433169aa4e442507d87db812679ac419",
+              "sha256": "7233dcfe7248a9da0492e07ba72e8cb82fd7e575174bf3114a571823b858584c"
             },
             "path": "submodules/source/Shared.tar.gz",
             "repository": "https://github.com/FluBBaOfWard/NDS_Shared",
-            "commit": "fd00f621e201616e57b6ffeb9b23678078217bbf",
+            "commit": "e5983976433169aa4e442507d87db812679ac419",
             "notices": [
               {
-                "member": "NDS_Shared-fd00f621e201616e57b6ffeb9b23678078217bbf/LICENSE.txt",
+                "member": "NDS_Shared-e5983976433169aa4e442507d87db812679ac419/LICENSE.txt",
                 "destination": "LICENSE.txt"
               },
               {
-                "member": "NDS_Shared-fd00f621e201616e57b6ffeb9b23678078217bbf/README.md",
+                "member": "NDS_Shared-e5983976433169aa4e442507d87db812679ac419/README.md",
                 "destination": "README.md"
               }
             ]
@@ -2728,9 +2728,9 @@
         "runtime_notices": [
           {
             "download": {
-              "asset": "nitrografx-NitroGrafx0_9_1.zip",
-              "url": "https://github.com/FluBBaOfWard/NitroGrafx/releases/download/v0.9.1/NitroGrafx0_9_1.zip",
-              "sha256": "32b2969e657a59b8c42fd79ec5ad0aa83b74803549d5a3954d626f6260e3fd64"
+              "asset": "nitrografx-NitroGrafx0_9_2.zip",
+              "url": "https://github.com/FluBBaOfWard/NitroGrafx/releases/download/v0.9.2/NitroGrafx0_9_2.zip",
+              "sha256": "2876cbe6b34a8e5f154f9be88c1e1e22260fafb7fa02af9ef79018563065fe3f"
             },
             "format": "zip",
             "member": "CDROM_readme.txt",
@@ -2738,9 +2738,9 @@
           },
           {
             "download": {
-              "asset": "nitrografx-NitroGrafx0_9_1.zip",
-              "url": "https://github.com/FluBBaOfWard/NitroGrafx/releases/download/v0.9.1/NitroGrafx0_9_1.zip",
-              "sha256": "32b2969e657a59b8c42fd79ec5ad0aa83b74803549d5a3954d626f6260e3fd64"
+              "asset": "nitrografx-NitroGrafx0_9_2.zip",
+              "url": "https://github.com/FluBBaOfWard/NitroGrafx/releases/download/v0.9.2/NitroGrafx0_9_2.zip",
+              "sha256": "2876cbe6b34a8e5f154f9be88c1e1e22260fafb7fa02af9ef79018563065fe3f"
             },
             "format": "zip",
             "member": "README.md",
