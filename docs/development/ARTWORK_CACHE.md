@@ -95,9 +95,8 @@ operations. The host context suite tests ownership, pixel equivalence and
 invalidation separately from ASan, which does not fully support swapcontext.
 The native artwork probe measures first slices/updates and cleanup on real
 production objects. The native main loop supplies a periodic budget clock
-(32 of 263 scanlines, about 2 ms), keeping hardware access outside the worker. These work-unit checkpoints are not a timer deadline:
-individual allocations, file calls and metadata/cache operations can still
-exceed a frame budget on a slow card. Physical timings remain unmeasured.
+(128 of 263 scanlines, about 8 ms per decode slice), keeping hardware access
+outside the worker. These work-unit checkpoints are not a timer deadline.
 
 ## Performance limits
 
