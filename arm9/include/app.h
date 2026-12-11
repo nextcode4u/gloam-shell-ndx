@@ -34,6 +34,16 @@ void app_panel_activate(App *app);
 int app_panel_touch_index(const App *app, int x, int y);
 void app_panel_adjust(App *app, int direction);
 bool app_adjust_control(App *app, QuickControl control, int direction);
+/* Native scans stop between records after roughly 3 ms. At least one record
+ * gets a chance even if the card itself is slower than the entire budget. */
+static inline unsigned app_storage_now(const App *app)
+{
+    return app->storage_clock ? app->storage_clock() : 0;
+}
+static inline bool app_storage_budget_used(const App *app, unsigned started)
+{
+    return app->storage_clock && app_storage_now(app) - started >= 48;
+}
 void app_tick(App *app);
 void app_tick_elapsed(App *app, unsigned vblanks);
 bool app_is_favorite(const App *app, const char *path);

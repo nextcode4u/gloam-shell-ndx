@@ -15,6 +15,7 @@
 #define UI_BROWSE_IDLE_FRAMES 12
 #define UI_ARTWORK_IDLE_FRAMES 2
 #define UI_ICON_IDLE_FRAMES 1
+#define UI_CACHE_WRITE_IDLE_FRAMES 45
 
 static inline bool layout_has_path(int category)
 {

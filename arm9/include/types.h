@@ -538,6 +538,7 @@ typedef struct {
     unsigned icon_reads, icons_idle_frames, icon_snapshot_hits, icon_animation_reads;
     int panel_age, selection_idle_frames, preferences_idle_frames;
     bool navigation_held;
+    unsigned (*storage_clock)(void); /* Optional monotonic scanline clock. */
     unsigned frame_count, panel_text_started_frame;
     char message[160], title[128], code[8];
     char info_title[128], info_code[5];

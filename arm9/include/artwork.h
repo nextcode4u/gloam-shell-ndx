@@ -19,6 +19,7 @@ void artwork_cache_cancel_pending(void);
  * cache clear, and cancelled readers consume no further source bytes. */
 void artwork_cache_enable_async(bool enabled);
 bool artwork_cache_update(void);
+bool artwork_cache_flush(void);
 bool artwork_cache_pending(void);
 unsigned artwork_cache_decodes(void);
 unsigned artwork_cache_disk_hits(void);

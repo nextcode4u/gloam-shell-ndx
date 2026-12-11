@@ -83,7 +83,8 @@ void picker_scan_step(App *app)
     if (!picker->directory)
         return;
     /* Rejected and hidden records also count toward this frame's work. */
-    for (int work = 0; work < 16; work++) {
+    unsigned started = app_storage_now(app);
+    for (int work = 0; work < 16 && (!work || !app_storage_budget_used(app, started)); work++) {
         errno = 0;
         DirectoryRecord record;
         if (!directory_scan_read(picker->directory, &record)) {

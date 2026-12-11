@@ -75,10 +75,10 @@ bool title_metadata_read(const char *path, int language, char title[128])
 {
     return read_title(path, language, title, NULL);
 }
-void title_metadata_tick(App *app)
+bool title_metadata_tick(App *app)
 {
     if (!app->storage_ready || app->selection_idle_frames < 2)
-        return;
+        return false;
     /* Selected details are independent of cover decoding and list-name settings. */
     const Entry *selected = app_selected(app);
     if (!app->info_loaded && (app->detail_tab || !app->show_covers || top_content_mode(app) == TOP_CONTENT_CONTEXT) && selected &&
@@ -98,10 +98,10 @@ void title_metadata_tick(App *app)
                 app->info_code[4] = 0;
             }
         }
-        return;
+        return true;
     }
     if (!app->internal_titles)
-        return;
+        return false;
     const Location *location = &app->locations[app->category];
     int first = location->scroll, last = first + layout_visible_rows(app);
     if (last > app->entry_count)
@@ -116,6 +116,7 @@ void title_metadata_tick(App *app)
         title_metadata_read(entry->path, app->title_language, entry->internal_title);
         entry->title_loaded = true;
         app->library_index_dirty = true;
-        return; /* At most one title read per frame. */
+        return true; /* At most one title read per frame. */
     }
+    return false;
 }

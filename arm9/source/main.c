@@ -154,6 +154,8 @@ static void stop_update_checker(void)
 }
 static void update_checker_tick(void)
 {
+    if (app.navigation_held || app.scan_directory)
+        return; /* Cache load and completion both touch the SD card. */
     finish_update_checker();
     if (update_thread >= 0)
         return;
@@ -347,6 +349,16 @@ static void splash_vblank(void)
 {
     splash_clock++;
 }
+static unsigned storage_clock(void)
+{
+    unsigned frames, line;
+    do {
+        frames = splash_clock;
+        line = REG_VCOUNT;
+    } while (frames != splash_clock);
+    /* Count scanlines from the VBlank IRQ, not from the start of the display. */
+    return frames * 263u + (line + 71u) % 263u;
+}
 typedef struct {
     Splash splash;
     bool prepared, skipped, recovery, preview;
@@ -500,6 +512,7 @@ int main(int argc, char **argv)
      * slices spread expensive album JPEGs over too many complete UI redraws. */
     image_job_set_clock(artwork_clock, 263, 128); /* Target about 8 ms per slice. */
     artwork_cache_enable_async(true);
+    app.storage_clock = storage_clock;
     diagnostics_observe_hardware(CP15_GetControl(), CP15_GetDataCachable(),
                                  CP15_GetInstructionCachable(), app.dsi_mode ? REG_SCFG_CLK : 0);
     int applied_scroll_speed = -1;
@@ -1015,7 +1028,7 @@ int main(int argc, char **argv)
         update_console_status();
         if (!layout_panel_quiet_frame(&app) && !settings_entering) {
             update_checker_tick();
-            if (!app.settings.open)
+            if (!app.settings.open && !app.navigation_held && !app.scan_directory)
                 slot1_tick(&app, &slot1_probe, &slot1_operations);
         }
         if (!boot_finished)

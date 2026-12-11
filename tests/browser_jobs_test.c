@@ -15,6 +15,11 @@ static App app, restored;
 static unsigned fixture_count = 1000;
 static int fail_after = -1;
 static unsigned read_calls, total_reads, scan_opens;
+static unsigned simulated_clock, simulated_read_cost;
+static unsigned fake_clock(void)
+{
+    return simulated_clock;
+}
 void *__real_directory_scan_open(const char *);
 void *__wrap_directory_scan_open(const char *path)
 {
@@ -37,6 +42,7 @@ bool __real_directory_scan_read(void *, DirectoryRecord *);
 bool __wrap_directory_scan_read(void *directory, DirectoryRecord *record)
 {
     total_reads++;
+    simulated_clock += simulated_read_cost;
     if (fail_after >= 0 && read_calls++ >= (unsigned)fail_after) {
         errno = EIO;
         return false;
@@ -232,6 +238,25 @@ int main(int argc, char **argv)
     app_init(&app, argv[1], true, true);
     app_category(&app, CATEGORY_GAMES);
     assert(app.entry_count == 512 && app.truncated);
+    /* Inject a slow card, including timer wrap. One stalled record must
+     * return to the caller, not trigger 15 more slow reads before input. */
+    browser_scan_begin(&app);
+    app.storage_clock = fake_clock;
+    simulated_clock = (unsigned)-25;
+    simulated_read_cost = 120;
+    unsigned reads_before_slice = total_reads;
+    browser_scan_step(&app);
+    assert(total_reads == reads_before_slice + 1 && app.scan_directory);
+    simulated_read_cost = 12;
+    reads_before_slice = total_reads;
+    browser_scan_step(&app);
+    assert(total_reads == reads_before_slice + 4 && app.scan_directory);
+    simulated_read_cost = 0;
+    reads_before_slice = total_reads;
+    browser_scan_step(&app);
+    assert(total_reads == reads_before_slice + 16 && app.scan_directory);
+    app.storage_clock = NULL;
+    browser_scan_cancel(&app);
     read_failures();
     metadata_failures();
     browser_scan_begin(&app);

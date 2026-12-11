@@ -13,7 +13,7 @@ typedef struct {
     off_t size;
     time_t modified;
     ino_t inode;
-    bool occupied, embedded, pending;
+    bool occupied, embedded, pending, disk_dirty;
     unsigned used;
     Artwork artwork;
 } CachedArtwork;
@@ -47,11 +47,29 @@ bool artwork_cache_update(void)
         struct stat status;
         if (!stat(entry->path, &status) && status.st_size == entry->size &&
             status.st_mtime == entry->modified && status.st_ino == entry->inode)
-            artwork_disk_cache_write(result, entry->path, entry->embedded, &status);
+            entry->disk_dirty = true;
         else
             entry->occupied = false;
     }
     return true;
+}
+
+/* Slow FAT writes must not hold up freshly decoded art or ride on a read frame.
+ * Queue entries in RAM only. Eviction may drop a disposable thumbnail write. */
+bool artwork_cache_flush(void)
+{
+    for (unsigned i = 0; i < sizeof cache / sizeof cache[0]; i++) {
+        CachedArtwork *entry = &cache[i];
+        if (!entry->occupied || !entry->disk_dirty)
+            continue;
+        entry->disk_dirty = false; /* Failures are optional, never a per-frame retry. */
+        struct stat status;
+        if (!stat(entry->path, &status) && status.st_size == entry->size &&
+            status.st_mtime == entry->modified && status.st_ino == entry->inode)
+            artwork_disk_cache_write(&entry->artwork, entry->path, entry->embedded, &status);
+        return true;
+    }
+    return false;
 }
 
 void artwork_cache_cancel_pending(void)

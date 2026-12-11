@@ -66,6 +66,42 @@ static void check_changed_source(const char *source)
     finish();
     assert(!unlink(path));
 }
+static void check_deferred_cache_write(const char *source)
+{
+    char root[] = "/tmp/gloam-deferred-art-XXXXXX";
+    assert(mkdtemp(root));
+    char path[1024];
+    snprintf(path, sizeof path, "%s/_nds", root);
+    assert(!mkdir(path, 0777));
+    snprintf(path, sizeof path, "%s/_nds/dsi-frontend", root);
+    assert(!mkdir(path, 0777));
+    snprintf(path, sizeof path, "%s/_nds/dsi-frontend/cache", root);
+    assert(!mkdir(path, 0777));
+    artwork_disk_cache_configure(root, true);
+    artwork_cache_clear();
+    assert(!artwork_cached_read(&actual, source, false));
+    finish_read(source);
+    assert(artwork_cached_read(&actual, source, false)); /* Ready in RAM immediately. */
+    struct stat status;
+    assert(!stat(source, &status));
+    assert(!artwork_disk_cache_read(&actual, source, false, &status));
+    assert(artwork_cache_flush()); /* Optional write gets a later turn. */
+    assert(!artwork_cache_flush());
+    assert(artwork_disk_cache_read(&actual, source, false, &status));
+    assert(artwork_disk_cache_clear());
+    artwork_disk_cache_configure(NULL, false);
+    artwork_cache_clear();
+    snprintf(path, sizeof path, "%s/_nds/dsi-frontend/cache/artwork", root);
+    assert(!rmdir(path));
+    snprintf(path, sizeof path, "%s/_nds/dsi-frontend/cache", root);
+    assert(!rmdir(path));
+    snprintf(path, sizeof path, "%s/_nds/dsi-frontend", root);
+    assert(!rmdir(path));
+    snprintf(path, sizeof path, "%s/_nds", root);
+    assert(!rmdir(path));
+    assert(!rmdir(root));
+}
+
 static unsigned clock_ticks;
 static unsigned test_clock(void)
 {
@@ -137,6 +173,7 @@ int main(int argc, char **argv)
     }
     check_clock_budget(argv[2]);
     check_changed_source(argv[1]);
+    check_deferred_cache_write(argv[1]);
     assert(!image_job_begin("", false));
     assert(!image_job_take());
     puts("PASS: cooperative PNG/JPEG slices match synchronous pixels; single ownership, "

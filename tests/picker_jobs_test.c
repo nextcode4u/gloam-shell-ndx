@@ -13,9 +13,14 @@
 
 static App app;
 static unsigned scan_opens, read_attempts;
+static unsigned simulated_clock, simulated_read_cost;
 static int fail_read_after = -1;
 static char metadata_failure[PATH_CAP];
 static int metadata_error;
+static unsigned fake_clock(void)
+{
+    return simulated_clock;
+}
 int __real_stat(const char *, struct stat *);
 int __wrap_stat(const char *path, struct stat *status)
 {
@@ -28,6 +33,7 @@ int __wrap_stat(const char *path, struct stat *status)
 bool __real_directory_scan_read(void *, DirectoryRecord *);
 bool __wrap_directory_scan_read(void *directory, DirectoryRecord *record)
 {
+    simulated_clock += simulated_read_cost;
     if (fail_read_after >= 0 && read_attempts++ == (unsigned)fail_read_after) {
         errno = EIO;
         return false;
@@ -180,6 +186,14 @@ int main(int argc, char **argv)
     assert(picker_open(&app, PICKER_COVER));
     picker_scan_begin(&app); /* Exercise the native incremental path explicitly. */
     assert(app.picker.directory && !app.picker.count);
+    app.storage_clock = fake_clock;
+    simulated_read_cost = 120;
+    picker_scan_step(&app);
+    assert(app.picker.directory && !app.picker.count && app.picker.visited == 1);
+    simulated_read_cost = 12;
+    picker_scan_step(&app);
+    assert(app.picker.directory && !app.picker.count && app.picker.visited == 5);
+    app.storage_clock = NULL;
     finish_bounded_scan();
     assert(app.picker.count == 512 && app.picker.truncated);
     metadata_failures();

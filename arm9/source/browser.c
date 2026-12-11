@@ -191,7 +191,8 @@ void browser_scan_step(App *app)
         return;
     /* Count every directory record, including hidden/unsupported entries.
      * A folder full of rejected records must also yield to input each frame. */
-    for (int work = 0; work < 16; work++) {
+    unsigned started = app_storage_now(app);
+    for (int work = 0; work < 16 && (!work || !app_storage_budget_used(app, started)); work++) {
         DirectoryRecord record;
         errno = 0;
         if (!directory_scan_read(app->scan_directory, &record)) {
@@ -211,6 +212,15 @@ void browser_scan_step(App *app)
             continue;
         if (!app->show_hidden && record.name[0] == '.')
             continue;
+        if (!record.valid || (!app->show_hidden && record.hidden) ||
+            (!app->show_system && record.system))
+            continue;
+        if (app->hide_save_folders && directory_scan_is_save_folder(&record))
+            continue;
+        if (app->hide_bios_folders && directory_scan_is_bios_folder(&record))
+            continue;
+        if (app->filter_recognized && record.regular && !browser_recognizes_file(app, record.name))
+            continue;
         size_t name_bytes = strlen(record.name);
         if (!record.directory && name_bytes >= 10 &&
             !strcasecmp(record.name + name_bytes - 10, ".gloam.ini"))
@@ -219,8 +229,9 @@ void browser_scan_step(App *app)
             !strcasecmp(record.name, "cover.jpeg"))
             continue;
         const char *dot = strrchr(record.name, '.');
-        if (dot && (!strcasecmp(dot + 1, "png") || !strcasecmp(dot + 1, "jpg") ||
-                    !strcasecmp(dot + 1, "jpeg"))) {
+        if (record.regular && dot &&
+            (!strcasecmp(dot + 1, "png") || !strcasecmp(dot + 1, "jpg") ||
+             !strcasecmp(dot + 1, "jpeg"))) {
             char original[PATH_CAP], base[256];
             snprintf(base, sizeof base, "%.*s", (int)(dot - record.name), record.name);
             struct stat cover_target;
@@ -230,15 +241,6 @@ void browser_scan_step(App *app)
         }
         char path[PATH_CAP];
         if (!path_join(path, app->locations[app->category].path, record.name))
-            continue;
-        if (!record.valid || (!app->show_hidden && record.hidden) ||
-            (!app->show_system && record.system))
-            continue;
-        if (app->hide_save_folders && directory_scan_is_save_folder(&record))
-            continue;
-        if (app->hide_bios_folders && directory_scan_is_bios_folder(&record))
-            continue;
-        if (app->filter_recognized && record.regular && !browser_recognizes_file(app, record.name))
             continue;
         if (app->scan_eligible++ < app->locations[app->category].batch * ENTRY_CAP)
             continue;

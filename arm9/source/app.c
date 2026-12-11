@@ -39,6 +39,7 @@
 #include "title_metadata.h"
 #include "top_content.h"
 #include "ui_motion.h"
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -1088,17 +1089,10 @@ void app_tick_elapsed(App *app, unsigned vblanks)
                     !app->game_editor.open && !app->themes.open && !app->dashboard.open &&
                     !app->association_editor.open && !app->picker.open && !app->settings.open &&
                     (app->panel == PANEL_NONE || app->panel == PANEL_INFO);
+    /* While navigation input is held, keep motion and resident banner animations
+     * running but do not start optional SD/NAND work. Explicit jobs retain their
+     * own controls and also cannot run in the same tick as browser background work. */
     bool icon_work = browsing && icons_tick(app);
-    const Entry *artwork_entry = app_selected(app);
-    unsigned artwork_idle =
-        artwork_entry && artwork_entry->artwork_hint ? 1 : UI_ARTWORK_IDLE_FRAMES;
-    if (browsing && !icon_work && !app->navigation_held &&
-        app->selection_idle_frames >= (int)artwork_idle)
-        artwork_cache_update();
-    if (!app->settings.open && !icon_work && !app->navigation_held &&
-        app->selection_idle_frames >= UI_BROWSE_IDLE_FRAMES) {
-        prepare_script_fonts(app);
-    }
     themes_tick(app);
     startup_tick(app);
     themes_motion_tick(app);
@@ -1109,10 +1103,13 @@ void app_tick_elapsed(App *app, unsigned vblanks)
             library_search_step(app);
         return;
     }
-    if (!app->settings.open && !app->storage_lost && app->installed_catalog.scanning &&
-        installed_catalog_step(&app->installed_catalog) && app->category == CATEGORY_SYSTEM &&
-        app->installed_open)
-        app_scan(app);
+    if (!app->settings.open && !app->storage_lost && !app->navigation_held && !icon_work &&
+        app->installed_catalog.scanning && app->category == CATEGORY_SYSTEM &&
+        app->installed_open) {
+        if (installed_catalog_step(&app->installed_catalog))
+            app_scan(app);
+        return;
+    }
     if (app->storage_lost || app->cheats || app->game_editor.open || app->themes.open ||
         app->dashboard.open || (app->association_editor.open && !app->picker.open))
         return;
@@ -1132,37 +1129,66 @@ void app_tick_elapsed(App *app, unsigned vblanks)
         browser_scan_step(app);
         return;
     }
-    if (app->panel == PANEL_ACTIONS && !app->navigation_held &&
-        app->selection_idle_frames >= UI_BROWSE_IDLE_FRAMES)
-        action_load_assignments(app);
-    if (!icon_work && !app->navigation_held &&
-        app->selection_idle_frames >= UI_BROWSE_IDLE_FRAMES) {
-        title_metadata_tick(app);
-        if (app->panel == PANEL_NONE)
-            top_content_tick(app);
-        prepare_script_fonts(app);
-    }
+    if (app->navigation_held)
+        return;
+    if (app->selection_idle_frames < INT_MAX)
+        app->selection_idle_frames++;
+    if ((app->preferences_dirty || app->navigation_dirty) && app->preferences_idle_frames <= 90)
+        app->preferences_idle_frames++;
+
     if (app->browser_style == BROWSER_INDEX && app->library_index_dirty)
         browser_index_rebuild(app);
-    if (!app->navigation_held)
-        app->selection_idle_frames++;
-    bool preparing_artwork =
-        (app->browser_style != BROWSER_INDEX || top_content_mode(app) != TOP_CONTENT_THEME) &&
-        browsing && app->show_covers && !app->artwork.ready && !app->artwork_resolved &&
-        !icon_work && !app->navigation_held && app->selection_idle_frames >= (int)artwork_idle;
-    if (preparing_artwork)
-        artwork_step(app);
-    else if (!icon_work && app->panel == PANEL_NONE)
-        artwork_shelf_tick(app);
     const Entry *selected_entry = app_selected(app);
     if (app->internal_titles && selected_entry && *selected_entry->internal_title)
         path_copy(app->title, selected_entry->internal_title, sizeof app->title);
-    if (!icon_work && !app->navigation_held && (app->preferences_dirty || app->navigation_dirty) &&
-        ++app->preferences_idle_frames > 90 &&
-        app->selection_idle_frames >= UI_BROWSE_IDLE_FRAMES) {
-        app_save(app);
-        app->preferences_idle_frames = 0;
+
+    /* Never stack independent slow requests in the same frame. A long read
+     * can still take longer than a frame, so leave another turn for input. */
+    if (icon_work)
+        return;
+    unsigned artwork_idle =
+        selected_entry && selected_entry->artwork_hint ? 1 : UI_ARTWORK_IDLE_FRAMES;
+    if (browsing && artwork_cache_pending() && app->selection_idle_frames >= (int)artwork_idle) {
+        artwork_cache_update();
+        return;
     }
+    bool preparing_artwork =
+        (app->browser_style != BROWSER_INDEX || top_content_mode(app) != TOP_CONTENT_THEME) &&
+        browsing && app->show_covers && !app->artwork.ready && !app->artwork_resolved &&
+        app->selection_idle_frames >= (int)artwork_idle;
+    if (preparing_artwork) {
+        artwork_step(app);
+        return;
+    }
+    if (app->selection_idle_frames >= UI_BROWSE_IDLE_FRAMES) {
+        if (app->panel == PANEL_ACTIONS && app->action_assignments_pending) {
+            action_load_assignments(app);
+            return;
+        }
+        if (title_metadata_tick(app))
+            return;
+        if (app->panel == PANEL_NONE) {
+            unsigned stage = app->top.stage;
+            top_content_tick(app);
+            if (app->top.stage != stage)
+                return;
+        }
+        unsigned font_attempts = script_fonts_attempted();
+        prepare_script_fonts(app);
+        if (font_attempts != script_fonts_attempted())
+            return;
+        if (app->preferences_idle_frames > 90 &&
+            (app->preferences_dirty || app->navigation_dirty)) {
+            app_save(app);
+            app->preferences_idle_frames = 0;
+            return;
+        }
+    }
+    if (browsing && app->selection_idle_frames >= UI_CACHE_WRITE_IDLE_FRAMES &&
+        artwork_cache_flush())
+        return;
+    if (app->panel == PANEL_NONE)
+        artwork_shelf_tick(app);
 }
 
 void app_tick(App *app)

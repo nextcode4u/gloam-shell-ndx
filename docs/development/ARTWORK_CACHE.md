@@ -31,6 +31,11 @@ The existing private `cache/` parent is supplied by normal staging. If it is
 missing, read-only or full, artwork still decodes and uses RAM normally. Cache
 writes are disabled in recovery and after detected SD loss.
 
+The browser displays completed thumbnails from RAM before writing them to the
+card. It writes at most one thumbnail on a settled frame with no other browser
+storage work. Keeping navigation held defers those writes. Eviction may drop
+an unwritten thumbnail without affecting the original image.
+
 ## Refresh and clearing
 
 Maintenance → Clear caches discards prepared RAM results and the known disk
@@ -96,6 +101,7 @@ exceed a frame budget on a slow card. Physical timings remain unmeasured.
 
 ## Performance limits
 
-Persistent reuse avoids repeated full-image decode. First-time decoding is
-cooperative; file calls and allocations can still exceed a frame budget on a
-slow card. Physical SD timing and transient memory peaks remain unmeasured.
+Persistent reuse avoids repeated full-image decode. Folder and file-picker
+scans check elapsed time between records (about 3 ms per slice on hardware).
+Neither scan nor decode budgeting can interrupt an in-flight filesystem call.
+Physical SD timing and transient memory peaks remain unmeasured.
