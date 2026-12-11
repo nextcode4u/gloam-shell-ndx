@@ -657,7 +657,13 @@ void themes_tick(App *app)
             return;
         state->loading = false;
         preview_complete(app);
-    } else if (state->pending && !image_job_busy()) {
+    } else if (state->pending) {
+        /* The browser is paused in the picker. Unwind its cancelled decode
+         * here before the explicit preview takes ownership of the worker. */
+        if (image_job_busy()) {
+            artwork_cache_update();
+            return;
+        }
         state->pending = false;
         preview_visible = false;
         state->loading = image_job_begin_task(preview_load, app);

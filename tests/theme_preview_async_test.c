@@ -13,6 +13,7 @@
 #include <sys/stat.h>
 
 static App app;
+static Artwork suspended_artwork;
 static void write_theme(const char *root, const char *id, const char *png)
 {
     char relative[160], path[PATH_CAP];
@@ -129,6 +130,12 @@ int main(int argc, char **argv)
     themes_cancel(&app);
     themes_open(&app);
     themes_move(&app, 1);
+    artwork_cache_enable_async(true);
+    assert(!artwork_cached_read(&suspended_artwork, argv[2], false));
+    assert(image_job_busy() && !image_job_task_pending());
+    start(); /* Explicit preview must clean up a suspended browser cover. */
+    settle();
+    assert(app.themes.ready && !image_job_busy());
     start();
     storage_observe(&app, false);
     assert(app.storage_lost && !app.themes.open && !image_job_busy());
