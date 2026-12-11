@@ -163,11 +163,10 @@ static RecordStatus load_family(const char *root, const char *key, ItemPreferenc
     }
     return result;
 }
-static RecordStatus load_item(const char *root, const char *content, ItemPreferences *item,
-                              bool for_edit)
+static RecordStatus load_item_layout(const char *root, const char *content, ItemPreferences *item,
+                                     bool for_edit, int bucketed)
 {
     char key[PATH_CAP];
-    int bucketed = storage_layout(root);
     if (bucketed < 0 || !identity(key, root, content))
         return RECORD_UNREADABLE;
     if (bucketed) {
@@ -176,6 +175,12 @@ static RecordStatus load_item(const char *root, const char *content, ItemPrefere
             return status;
     }
     return load_family(root, key, item, for_edit, false);
+}
+
+static RecordStatus load_item(const char *root, const char *content, ItemPreferences *item,
+                              bool for_edit)
+{
+    return load_item_layout(root, content, item, for_edit, storage_layout(root));
 }
 
 bool item_preferences_load(const char *root, const char *content, ItemPreferences *item)
@@ -191,6 +196,8 @@ typedef struct {
 static DisplayRecord display_records[4];
 static char display_root[PATH_CAP];
 static unsigned display_next, display_generation;
+static int display_layout = -1;
+static bool display_items_missing;
 
 unsigned item_preferences_display_generation(void)
 {
@@ -203,6 +210,8 @@ void item_preferences_display_clear(void)
     memset(display_records, 0, sizeof display_records);
     display_root[0] = 0;
     display_next = 0;
+    display_layout = -1;
+    display_items_missing = false;
 }
 
 bool item_preferences_display(const char *root, const char *content, ItemPreferences *item)
@@ -221,7 +230,30 @@ bool item_preferences_display(const char *root, const char *content, ItemPrefere
         }
     }
     memset(item, 0, sizeof *item);
-    RecordStatus status = load_item(root, content, item, false);
+    /* A clean missing directory proves there are no assignments to probe. A
+     * refresh or Gloam edit clears this snapshot. Launch/edit reads stay fresh. */
+    if (display_items_missing) {
+        errno = ENOENT;
+        return false;
+    }
+    if (display_layout < 0) {
+        char directory[PATH_CAP];
+        struct stat info;
+        if (!path_preferences_file(directory, root, "items"))
+            return false;
+        if (stat(directory, &info)) {
+            display_items_missing = errno == ENOENT;
+            return false;
+        }
+        if (!S_ISDIR(info.st_mode)) {
+            errno = ENOTDIR;
+            return false;
+        }
+        display_layout = storage_layout(root);
+        if (display_layout < 0)
+            return false;
+    }
+    RecordStatus status = load_item_layout(root, content, item, false, display_layout);
     /* Do not hide a transient read failure behind a negative cache entry. */
     if (status == RECORD_VALID || status == RECORD_MISSING) {
         DisplayRecord *record = &display_records[display_next++ % 4];

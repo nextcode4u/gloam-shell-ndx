@@ -1,6 +1,7 @@
 #include "app.h"
 #include "browser.h"
 #include "directory_scan.h"
+#include "item_preferences.h"
 #include "paths.h"
 #include "preferences.h"
 #include "storage_state.h"
@@ -29,6 +30,17 @@ void *__wrap_directory_scan_open(const char *path)
 static bool stale_errno;
 static char metadata_failure[PATH_CAP];
 static int metadata_error;
+static unsigned item_probes, storage_layout_reads;
+FILE *__real_fopen(const char *, const char *);
+FILE *__wrap_fopen(const char *path, const char *mode)
+{
+    if (strstr(path, "/items/"))
+        item_probes++;
+    if (strstr(path, "/item-storage.ini"))
+        storage_layout_reads++;
+    return __real_fopen(path, mode);
+}
+
 int __real_stat(const char *, struct stat *);
 int __wrap_stat(const char *path, struct stat *status)
 {
@@ -238,6 +250,35 @@ int main(int argc, char **argv)
     app_init(&app, argv[1], true, true);
     app_category(&app, CATEGORY_GAMES);
     assert(app.entry_count == 512 && app.truncated);
+    ItemPreferences item;
+    item_preferences_display_clear();
+    unsigned baseline_probes = item_probes, baseline_layout = storage_layout_reads;
+    for (int i = 0; i < 24; i++)
+        assert(!item_preferences_display(app.root, app.entries[i].path, &item));
+    assert(item_probes == baseline_probes && storage_layout_reads == baseline_layout);
+    /* Session snapshot is invalidated by in-app edits. Fresh launch reads
+     * don't use the snapshot even if another app changed the directory. */
+    assert(path_prepare_preferences_directory(app.root));
+    assert(path_preferences_file(path, app.root, "items") && !mkdir(path, 0777));
+    assert(item_preferences_resolve(app.root, app.entries[0].path, &item));
+    memset(&item, 0, sizeof item);
+    path_copy(item.cover, app.entries[1].path, PATH_CAP);
+    assert(item_preferences_save(app.root, app.entries[0].path, &item));
+    assert(item_preferences_display(app.root, app.entries[0].path, &item) && *item.cover);
+    baseline_layout = storage_layout_reads;
+    for (int i = 1; i < 24; i++)
+        assert(!item_preferences_display(app.root, app.entries[i].path, &item));
+    assert(storage_layout_reads == baseline_layout);
+    app.navigation_held = true;
+    baseline_probes = item_probes;
+    unsigned icon_reads = app.icon_reads;
+    for (int i = 0; i < 60; i++) {
+        app_move(&app, 1);
+        app_tick(&app);
+    }
+    assert(item_probes == baseline_probes && app.icon_reads == icon_reads);
+    app.navigation_held = false;
+
     /* Inject a slow card, including timer wrap. One stalled record must
      * return to the caller, not trigger 15 more slow reads before input. */
     browser_scan_begin(&app);
