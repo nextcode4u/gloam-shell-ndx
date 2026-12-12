@@ -153,8 +153,11 @@ bool bootstrap_prepare(const App *app, const char *target, LaunchPlan *plan, cha
     }
     if (ware) {
         uint32_t extended_size = le32(header + 0x210);
-        if ((extended_size && extended_size > size) ||
-            !dsiware_prepare(app, target, header, plan, error))
+        if (extended_size > size) {
+            snprintf(error, 160, "DSiWare file is shorter than its declared ROM size.");
+            return false;
+        }
+        if (!dsiware_prepare(app, target, header, plan, error))
             return false;
     } else {
         bool known = false;

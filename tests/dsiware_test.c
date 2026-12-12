@@ -194,6 +194,13 @@ int main(int argc, char **argv)
     app_init(&app, root, true, true);
     app.bootstrap_logging = BOOTSTRAP_LOG_ON;
     LaunchPlan plan = {0};
+    put32(binary + 0x210, sizeof binary + 1);
+    file = fopen(target, "wb");
+    assert(file && fwrite(binary, 1, sizeof binary, file) == sizeof binary && !fclose(file));
+    assert(!bootstrap_prepare(&app, target, &plan, error) && strstr(error, "declared ROM size"));
+    put32(binary + 0x210, sizeof binary);
+    file = fopen(target, "wb");
+    assert(file && fwrite(binary, 1, sizeof binary, file) == sizeof binary && !fclose(file));
     assert(bootstrap_prepare(&app, target, &plan, error));
     assert(plan.route == LAUNCH_DSIWARE && plan.save_bytes == 16384 && plan.private_bytes == 8192);
     save_preflight_failures(root, target, binary, &plan);
