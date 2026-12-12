@@ -77,6 +77,14 @@ class ConfigurationTests(unittest.TestCase):
             )
         self.assertEqual((self.source / "roms/save.sav").read_bytes(), b"untouched game save")
 
+    def test_export_requires_a_directory_as_the_sd_root(self):
+        path = self.target / "regular-file"
+        path.write_bytes(b"fixture")
+        output = self.root / "invalid-sd.zip"
+        with self.assertRaises(NotADirectoryError):
+            config.export_configuration(path, output)
+        self.assertFalse(output.exists())
+
     def test_export_from_blank_sd_does_not_create_directories_on_it(self):
         output = self.root / "blank.zip"
         self.assertEqual(config.export_configuration(self.target, output), 0)

@@ -56,6 +56,8 @@ def allowed_record(name: str) -> bool:
 
 def private_directory(sd: Path, *, create: bool = True) -> Path:
     root = sd.resolve(strict=True)
+    if not root.is_dir():
+        raise NotADirectoryError(root)
     for component in [root / "_nds", root / OWNER]:
         if component.is_symlink():
             raise ValueError(f"Refusing redirected configuration directory: {component}")
