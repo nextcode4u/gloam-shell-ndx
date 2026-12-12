@@ -231,12 +231,14 @@ void tabs_load(App *app)
         fclose(file);
         return;
     }
-    bool read = fread(data, 1, size, file) == size;
-    fclose(file);
+    bool read = fread(data, 1, size, file) == size && fgetc(file) == EOF && !ferror(file);
+    if (fclose(file))
+        read = false;
     data[size] = 0;
-    if (read && strlen(data) == size)
-        parse_config(app, data);
-    else
+    if (read && !memchr(data, 0, size)) {
+        char *first = size >= 3 && !memcmp(data, "\xEF\xBB\xBF", 3) ? data + 3 : data;
+        parse_config(app, first);
+    } else
         app->tab_config_skipped++;
     free(data);
 }

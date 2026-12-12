@@ -423,6 +423,10 @@ int main(int argc, char **argv)
     assert(app_save(&app));
     app_init(&restored, root, true, true);
     assert(restored.detail_tab == detail && restored.tab_details[1] == detail);
+    write_file(root, config,
+               "\xEF\xBB\xBF[tabs]\r\nversion=1\r\n[tab.music]\r\npath=media/music\r\n");
+    app_init(&app, root, true, true);
+    assert(app.tab_count == CATEGORY_COUNT + 1 && !app.tab_config_skipped);
     write_file(root, config, "[tabs]\nversion=999\n[tab.invalid]\npath=roms/A\n");
     app_init(&app, root, true, true);
     assert(app.tab_count == CATEGORY_COUNT && app.tab_config_skipped > 0);
