@@ -239,7 +239,9 @@ int main(int argc, char **argv)
     assert(report_file && fread(unchanged, 1, sizeof unchanged - 1, report_file));
     fclose(report_file);
     assert(!strcmp(unchanged, report_text));
+    app.dsi_mode = true;
     app.storage_lost = true;
+    assert(!launch_prepare(&app, path, &plan, error) && strstr(error, "SD access was lost"));
     assert(!diagnostics_record_launch(&app, LAUNCH_REPORT_REJECTED, "SD unavailable"));
     app.storage_lost = false;
     /* Native ScummVM discovery is attached by the full launch planner as well. */

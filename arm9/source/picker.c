@@ -210,7 +210,7 @@ bool picker_open(App *app, PickerKind kind)
 }
 bool picker_open_handlers(App *app, const char *path)
 {
-    if (app->picker.open || !app->storage_ready || !app->dsi_mode ||
+    if (app->picker.open || !app->storage_ready || app->storage_lost || !app->dsi_mode ||
         !path_is_within_root(path, app->root) || icon_is_ds_title(path) ||
         !strcasecmp(path_extension(path), "argv"))
         return false;

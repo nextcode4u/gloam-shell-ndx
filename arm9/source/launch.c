@@ -123,6 +123,10 @@ static bool prepare(const App *app, const char *path, const Association *selecte
 {
     memset(plan, 0, sizeof *plan);
     path_copy(plan->content, path, PATH_CAP);
+    if (app->storage_lost) {
+        snprintf(error, 160, "SD access was lost. Restore access before launching.");
+        return false;
+    }
     if (!app->storage_ready || !app->dsi_mode) {
         snprintf(error, 160,
                  "Launching requires DSi mode with SD access. Start Gloam through a DSi SD boot "
