@@ -639,15 +639,17 @@ void settings_open(App *app)
     app->settings.section = 0;
     app->settings.text_started_frame = app->frame_count;
 }
-void settings_close(App *app)
+bool settings_close(App *app)
 {
     app->settings.reset_confirm = false;
     app->settings.open = false;
     if (app->preferences_dirty && !app_save(app)) {
         path_copy(app->message, app->preferences_error, sizeof app->message);
         app_panel(app, PANEL_MESSAGE);
+        return false;
     } else if (app->navigation_dirty)
         app->preferences_idle_frames = 0;
+    return true;
 }
 void settings_back(App *app)
 {
@@ -1032,14 +1034,14 @@ void settings_activate(App *app)
         return;
     case OPT_UNLAUNCH:
         if (launch_prepare_installer(app, &app->launch, app->message)) {
-            settings_close(app);
-            app->launch_requested = true;
+            if (settings_close(app))
+                app->launch_requested = true;
         } else
             path_copy(app->settings.status, app->message, sizeof app->settings.status);
         return;
     case OPT_SYSTEM:
-        settings_close(app);
-        app_category(app, CATEGORY_SYSTEM);
+        if (settings_close(app))
+            app_category(app, CATEGORY_SYSTEM);
         return;
     case OPT_SYSTEM_MENU:
         app_request_system_menu(app);

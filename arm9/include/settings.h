@@ -15,7 +15,7 @@ typedef struct {
 #define SETTINGS_ROW_HEIGHT 18
 
 void settings_open(App *app);
-void settings_close(App *app);
+bool settings_close(App *app);
 void settings_back(App *app);
 void settings_move(App *app, int direction);
 void settings_section(App *app, int direction);

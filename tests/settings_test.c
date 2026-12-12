@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <unistd.h>
 #include <utime.h>
 
 static App app, restored;
@@ -312,6 +313,20 @@ int main(int argc, char **argv)
     option(4, 0);
     settings_activate(&app);
     assert(!app.settings.open && app.category == CATEGORY_SYSTEM);
+    app_category(&app, CATEGORY_GAMES);
+    settings_open(&app);
+    assert(select_setting(&app, "System applications"));
+    char blocked[PATH_CAP];
+    assert(path_preferences_file(blocked, root, "state.tmp") && !mkdir(blocked, 0777));
+    app.clock_12_hour = !app.clock_12_hour;
+    app_mark_preferences_dirty(&app);
+    settings_activate(&app);
+    assert(app.category == CATEGORY_GAMES && app.panel == PANEL_MESSAGE && app.preferences_dirty);
+    assert(strstr(app.message, "state.tmp") && !rmdir(blocked));
+    settings_open(&app);
+    assert(select_setting(&app, "System applications"));
+    settings_activate(&app);
+    assert(app.category == CATEGORY_SYSTEM && !app.preferences_dirty);
     /* The route page reports observed installation/discovery, never success. */
     app.advanced_settings = true;
     settings_open(&app);
