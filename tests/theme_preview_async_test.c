@@ -140,6 +140,11 @@ int main(int argc, char **argv)
     storage_observe(&app, false);
     assert(app.storage_lost && !app.themes.open && !image_job_busy());
     assert(font_current() == &app.themes.active.font);
+    app_init(&app, argv[1], true, true);
+    assert(!artwork_cached_read(&suspended_artwork, argv[2], false));
+    assert(image_job_busy());
+    storage_observe(&app, false);
+    assert(app.storage_lost && !image_job_busy());
     puts("PASS: selection without decode, explicit/repeated X, cooperative task ownership, "
          "ready-only apply, superseded PNG cleanup, cancel, active reuse, invalid packages and SD "
          "loss");

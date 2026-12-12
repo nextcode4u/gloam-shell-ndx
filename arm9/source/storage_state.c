@@ -43,6 +43,9 @@ void storage_observe(App *app, bool present)
     app_reset_preview(app);
     icons_reset(app);
     artwork_cache_clear();
+    /* The browser stops ticking storage jobs after removal. Release the
+     * cancelled decoder's open file and workspace before waiting for restart. */
+    artwork_cache_update();
     artwork_disk_cache_configure(NULL, false);
     audio_request_reload(app);
 }
