@@ -463,6 +463,30 @@ static void check_shortcut_merge(const char *root)
     assert(app.category == CATEGORY_HOME && app_selected(&app) &&
            !strcmp(app_selected(&app)->path, target));
 }
+static void check_scoped_shortcut_writes(const char *root)
+{
+    char old_path[PATH_CAP], target[PATH_CAP], blocked[PATH_CAP];
+    assert(path_join(old_path, root, "roms/ScopedMissing.xyz"));
+    assert(path_join(target, root, "roms/Content.xyz"));
+    app_init(&restored, root, true, true);
+    restored.favorite_count = 1;
+    path_copy(restored.favorites[0], old_path, PATH_CAP);
+    restored.dashboard.recent_count = 0;
+    assert(path_preferences_file(blocked, root, "recent.tmp") && !mkdir(blocked, 0777));
+    assert(dashboard_relink(&restored, old_path, target));
+    assert(!strcmp(restored.favorites[0], target) && !rmdir(blocked));
+
+    restored.favorite_count = 0;
+    assert(app_save(&restored));
+    restored.dashboard.config.enabled[DASH_RECENT] = true;
+    assert(dashboard_record_request(&restored, old_path));
+    assert(path_preferences_file(blocked, root, "state.tmp") && !mkdir(blocked, 0777));
+    assert(dashboard_relink(&restored, old_path, target));
+    assert(!strcmp(restored.dashboard.recent[0].path, target) && !rmdir(blocked));
+    dashboard_load(&restored);
+    assert(!strcmp(restored.dashboard.recent[0].path, target));
+}
+
 static void check_hidden_shortcuts(const char *root)
 {
     app_init(&restored, root, true, true);
@@ -767,6 +791,7 @@ int main(int argc, char **argv)
     check_dashboard_recovery(root);
     check_recent_recovery(root);
     check_shortcut_merge(root);
+    check_scoped_shortcut_writes(root);
     check_recent_failed_requests(root);
     check_hidden_shortcuts(root);
     puts("PASS: extension editor/defaults/disable/restore, picker priority, dashboard layout and "

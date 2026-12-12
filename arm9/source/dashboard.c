@@ -395,14 +395,14 @@ void dashboard_touch(App *app, int x, int y)
         app->dashboard.selected = selected;
 }
 
-static void merge_relinked_targets(App *app, const char *path)
+static void merge_relinked_targets(App *app, const char *path, bool favorites, bool recent)
 {
     /* The argument may itself belong to the array being compacted. */
     char target[PATH_CAP];
     path_copy(target, path, sizeof target);
     bool kept = false;
     int count = 0;
-    for (int i = 0; i < app->favorite_count; i++) {
+    for (int i = 0; favorites && i < app->favorite_count; i++) {
         bool match = !strcmp(app->favorites[i], target);
         if (match && kept)
             continue;
@@ -411,10 +411,11 @@ static void merge_relinked_targets(App *app, const char *path)
             path_copy(app->favorites[count], app->favorites[i], PATH_CAP);
         count++;
     }
-    app->favorite_count = count;
+    if (favorites)
+        app->favorite_count = count;
     kept = false;
     count = 0;
-    for (int i = 0; i < app->dashboard.recent_count; i++) {
+    for (int i = 0; recent && i < app->dashboard.recent_count; i++) {
         bool match = !strcmp(app->dashboard.recent[i].path, target);
         if (match && kept)
             continue;
@@ -423,7 +424,8 @@ static void merge_relinked_targets(App *app, const char *path)
             app->dashboard.recent[count] = app->dashboard.recent[i];
         count++;
     }
-    app->dashboard.recent_count = count;
+    if (recent)
+        app->dashboard.recent_count = count;
 }
 
 /* Repoint/remove only our references. Save and game data retain their identities.
@@ -449,11 +451,11 @@ bool dashboard_relink(App *app, const char *old_path, const char *new_path)
     memcpy(backup->recent, app->dashboard.recent, sizeof backup->recent);
     backup->favorite_count = app->favorite_count;
     backup->recent_count = app->dashboard.recent_count;
-    bool changed = false;
+    bool favorites_changed = false, recent_changed = false;
     for (int i = 0; i < app->favorite_count; i++) {
         if (strcmp(app->favorites[i], old_path))
             continue;
-        changed = true;
+        favorites_changed = true;
         if (new_path)
             path_copy(app->favorites[i], new_path, PATH_CAP);
         else {
@@ -465,7 +467,7 @@ bool dashboard_relink(App *app, const char *old_path, const char *new_path)
     for (int i = 0; i < app->dashboard.recent_count; i++) {
         if (strcmp(app->dashboard.recent[i].path, old_path))
             continue;
-        changed = true;
+        recent_changed = true;
         if (new_path)
             path_copy(app->dashboard.recent[i].path, new_path, PATH_CAP);
         else {
@@ -474,18 +476,21 @@ bool dashboard_relink(App *app, const char *old_path, const char *new_path)
             i--;
         }
     }
+    bool changed = favorites_changed || recent_changed;
     if (changed && new_path)
-        merge_relinked_targets(app, new_path);
-    bool saved = changed && app_save(app) && save_recent(app);
+        merge_relinked_targets(app, new_path, favorites_changed, recent_changed);
+    bool favorites_ok = !favorites_changed || app_save(app);
+    bool attempted_recent = favorites_ok && recent_changed;
+    bool saved = changed && favorites_ok && (!attempted_recent || save_recent(app));
     if (!saved) {
         memcpy(app->favorites, backup->favorites, sizeof backup->favorites);
         memcpy(app->dashboard.recent, backup->recent, sizeof backup->recent);
         app->favorite_count = backup->favorite_count;
         app->dashboard.recent_count = backup->recent_count;
-        if (changed) {
+        if (favorites_changed)
             app_save(app);
+        if (attempted_recent)
             save_recent(app);
-        }
     }
     free(backup);
     return saved;
