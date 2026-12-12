@@ -347,6 +347,10 @@ int main(int argc, char **argv)
                    sizeof route_value);
     assert(!strcmp(route_value, "SD unavailable"));
     app.storage_lost = false;
+    assert(select_setting(&app, "Refresh metadata"));
+    app.audio.reload_requested = false;
+    settings_activate(&app);
+    assert(app.audio.reload_requested);
     /* Save folders are presentation-only, exact-name and case-insensitive.
      * Files with similar names and ordinary library folders remain visible. */
     directory(root, "roms/saves");

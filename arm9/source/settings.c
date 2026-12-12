@@ -1049,6 +1049,7 @@ void settings_activate(App *app)
     case OPT_REFRESH:
         artwork_disk_cache_clear();
         themes_init(app);
+        audio_request_reload(app);
         associations_load(app);
         browser_refresh(app);
         path_copy(app->settings.status, "Metadata refreshed", sizeof app->settings.status);
