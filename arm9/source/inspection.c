@@ -142,17 +142,24 @@ static void read_backend_version(const char *root, char version[48])
     path_copy(version, "Version file unavailable", 48);
     if (!path_join(path, root, "_nds/release-bootstrap.ver"))
         return;
-    FILE *file = fopen(path, "r");
+    FILE *file = fopen(path, "rb");
     if (!file)
         return;
-    char line[48];
-    bool valid = fgets(line, sizeof line, file) && !ferror(file);
-    if (fclose(file) || !valid)
+    char line[50];
+    size_t length = fread(line, 1, sizeof line, file);
+    bool complete = feof(file) && !ferror(file);
+    if (fclose(file) || !complete || memchr(line, 0, length))
         return;
-    line[strcspn(line, "\r\n")] = 0;
-    if (line[0] &&
-        strspn(line, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.-_ ") ==
-            strlen(line))
+    if (length && line[length - 1] == '\n') {
+        length--;
+        if (length && line[length - 1] == '\r')
+            length--;
+    }
+    if (!length || length >= 48)
+        return;
+    line[length] = 0;
+    if (strspn(line, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.-_ ") ==
+        length)
         path_copy(version, line, 48);
 }
 

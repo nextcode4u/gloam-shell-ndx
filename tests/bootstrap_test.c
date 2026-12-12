@@ -3,6 +3,7 @@
 #include "bootstrap.h"
 #include "browser.h"
 #include "game_options.h"
+#include "inspection.h"
 #include "launch.h"
 #include "paths.h"
 #include "renderer.h"
@@ -662,6 +663,20 @@ int main(int argc, char **argv)
     assert(app.inspection->options.values[GAME_SOUND_FREQ] == 1 &&
            !(app.inspection->title_overrides & (1u << GAME_SOUND_FREQ)));
     render_app(&app, top, bottom, "12:00");
+    const char *bad_versions[] = {
+        "Release fixture with a very long version name over 47 characters",
+        "Release fixture\nextra line",
+        "Release fixture\0hidden",
+    };
+    for (unsigned i = 0; i < sizeof bad_versions / sizeof *bad_versions; i++) {
+        size_t bytes = strlen(bad_versions[i]) + (i == 2 ? sizeof "hidden" : 0);
+        write_file(path, bad_versions[i], bytes);
+        assert(inspection_launch_summary(&app, game));
+        assert(!strcmp(app.inspection->version, "Version file unavailable"));
+    }
+    write_file(path, "Release fixture\r\n", strlen("Release fixture\r\n"));
+    assert(inspection_launch_summary(&app, game));
+    assert(!strcmp(app.inspection->version, "Release fixture"));
     app_back(&app);
     assert(app.panel == PANEL_ACTIONS && app.panel_selection == ACTION_LAUNCH_SUMMARY);
     app.panel_selection = ACTION_LAUNCH_LOGGED;
