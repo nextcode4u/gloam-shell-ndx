@@ -55,6 +55,8 @@ bool scummvm_prepare_arguments(const char *root, LaunchPlan *plan, char error[16
     char application[PATH_CAP] = "/roms/ScummVM/scummvm.nds";
     char titles[PATH_CAP] = "/roms/ScummVM/titles";
     bool section = false, found = false, auto_add = true, recursive = true;
+    unsigned seen = 0;
+    const char *const keys[] = {"application", "titles", "auto_add", "recursive"};
     char *input = config, *next;
     if (length >= 3 && !memcmp(input, "\xEF\xBB\xBF", 3))
         input += 3;
@@ -64,6 +66,8 @@ bool scummvm_prepare_arguments(const char *root, LaunchPlan *plan, char error[16
             continue;
         if (*key == '[') {
             section = !strcasecmp(key, "[scummvm]");
+            if (section && found)
+                goto invalid;
             found |= section;
             continue;
         }
@@ -75,14 +79,22 @@ bool scummvm_prepare_arguments(const char *root, LaunchPlan *plan, char error[16
         *value++ = 0;
         key = trim(key);
         value = trim(value);
-        if (!strcasecmp(key, "application") || !strcasecmp(key, "titles")) {
+        unsigned index = 0;
+        while (index < sizeof keys / sizeof keys[0] && strcasecmp(key, keys[index]))
+            index++;
+        if (index == sizeof keys / sizeof keys[0])
+            continue;
+        if (seen & (1u << index))
+            goto invalid;
+        seen |= 1u << index;
+        if (index < 2) {
             if (!*value || strlen(value) >= PATH_CAP)
                 goto invalid;
-            path_copy(!strcasecmp(key, "application") ? application : titles, value, PATH_CAP);
-        } else if (!strcasecmp(key, "auto_add") || !strcasecmp(key, "recursive")) {
+            path_copy(index == 0 ? application : titles, value, PATH_CAP);
+        } else {
             if (strcmp(value, "0") && strcmp(value, "1"))
                 goto invalid;
-            if (!strcasecmp(key, "auto_add"))
+            if (index == 2)
                 auto_add = *value == '1';
             else
                 recursive = *value == '1';

@@ -151,6 +151,11 @@ int main(int argc, char **argv)
     settings("[scummvm]\ntitles=/../escape\n");
     reset(root, "roms/ScummVM/scummvm.nds");
     assert(!scummvm_prepare_arguments(root, &plan, error) && plan.arguments.count == 1);
+    settings("[scummvm]\nauto_add=0\nAUTO_ADD=1\n");
+    reset(root, "roms/ScummVM/scummvm.nds");
+    assert(!scummvm_prepare_arguments(root, &plan, error) && plan.arguments.count == 1);
+    settings("[scummvm]\nauto_add=0\n[ScummVM]\nrecursive=0\n");
+    assert(!scummvm_prepare_arguments(root, &plan, error) && plan.arguments.count == 1);
     settings("[scummvm]\nrecursive=invalid\n");
     reset(root, "roms/ScummVM/scummvm.nds");
     assert(!scummvm_prepare_arguments(root, &plan, error));
