@@ -59,6 +59,8 @@ def main() -> None:
         broken = bytearray(tag)
         broken[6] = 255
         (args.destination / f"invalid-v{version}.mp3").write_bytes(broken)
+    (args.destination / "jpeg-alias.mp3").write_bytes(make_tag(3, b"image/JPG", jpeg))
+    (args.destination / "uppercase-png.mp3").write_bytes(make_tag(4, b"IMAGE/PNG", png))
     make_jpegs(args.destination)
     print("Wrote tagged image fixtures; they contain no playable audio")
 

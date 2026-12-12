@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/stat.h>
 
 static bool syncsafe(const unsigned char *p, uint32_t *value)
@@ -27,9 +28,9 @@ static bool picture(const unsigned char *data, size_t size, size_t *offset, unsi
         i++;
     if (i == size || i + 2 >= size)
         return false;
-    size_t mime_size = i - 1;
-    if (!((mime_size == 10 && !memcmp(data + 1, "image/jpeg", 10)) ||
-          (mime_size == 9 && !memcmp(data + 1, "image/png", 9))))
+    const char *mime = (const char *)data + 1;
+    if (strcasecmp(mime, "image/jpeg") && strcasecmp(mime, "image/jpg") &&
+        strcasecmp(mime, "image/png"))
         return false;
     *type = data[++i];
     i++;

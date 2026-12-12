@@ -219,6 +219,10 @@ int main(int argc, char **argv)
         assert(path_join(path, argv[1], name));
         assert(!embedded_album_art(&output.image, path));
     }
+    assert(path_join(path, argv[1], "jpeg-alias.mp3"));
+    assert(embedded_album_art(&output.image, path));
+    assert(path_join(path, argv[1], "uppercase-png.mp3"));
+    assert(embedded_album_art(&output.image, path));
     large_audio_payload(argv[1]);
     check_album_thumbnails(argv[1]);
     reject_empty_jpeg("tests/fixtures/cover.jpg");
