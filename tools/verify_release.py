@@ -23,11 +23,16 @@ def checked_archive(path):
         names = set()
         for item in archive.infolist():
             name = item.filename
-            if (name in names or '\\' in name or name.startswith('/')
-                    or '..' in PurePosixPath(name).parts
+            plain = name[:-1] if item.is_dir() else name
+            normalized = PurePosixPath(plain)
+            key = plain.casefold()
+            if (not plain or plain == '.' or normalized.as_posix() != plain
+                    or normalized.is_absolute() or '..' in normalized.parts
+                    or '\\' in plain or ':' in plain or key in names
+                    or plain != item.orig_filename.removesuffix('/' if item.is_dir() else '')
                     or stat.S_ISLNK(item.external_attr >> 16)):
                 raise ValueError('Unsafe or duplicate archive member: ' + name)
-            names.add(name)
+            names.add(key)
         failed = archive.testzip()
         if failed:
             raise ValueError('Archive CRC mismatch: ' + failed)

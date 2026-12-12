@@ -93,6 +93,14 @@ class ReleaseVerificationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'binaries differ'):
             verify(self.root)
 
+    def test_archive_names_must_be_distinct_on_fat_and_have_one_spelling(self):
+        for path in ('boot.nds', './BOOT.NDS', '_nds//dummy', 'E:/dummy', 'BOOT.NDS/'):
+            with self.subTest(path=path):
+                self.archive('sd.zip', {**self.sd, path: b'Fixture'})
+                self.sums()
+                with self.assertRaisesRegex(ValueError, 'Unsafe or duplicate archive member'):
+                    verify(self.root)
+
     def test_unsafe_members_and_personal_state_fail_even_with_correct_hashes(self):
         for path, message in [('../escape', 'Unsafe'), ('_nds/dsi-frontend/state.ini', 'personal state')]:
             self.archive('sd.zip', {**self.sd, path: b'Fixture'})
