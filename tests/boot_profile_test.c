@@ -21,8 +21,11 @@ int main(void)
     now += 5;
     boot_profile_leave(BOOT_SD);
     boot_profile_leave(BOOT_SD); /* An inactive region cannot accumulate time. */
+    boot_profile_enter(BOOT_CONFIG);
     now += 70;
     boot_profile_finish();
+    assert(boot_profile_get()->milliseconds[BOOT_CONFIG] == 70);
+    assert(boot_profile_get()->measured & (1u << BOOT_CONFIG));
     assert(boot_profile_get()->complete && boot_profile_get()->total_ms == 100);
     assert(boot_profile_get()->milliseconds[BOOT_SD] == 30);
     now += 100;

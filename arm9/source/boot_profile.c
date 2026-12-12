@@ -31,7 +31,14 @@ void boot_profile_finish(void)
 {
     if (!clock_now)
         return;
-    profile.total_ms = clock_now() - started;
+    uint32_t finished = clock_now();
+    for (unsigned phase = 0; phase < BOOT_PHASE_COUNT; phase++) {
+        if (active & (1u << phase)) {
+            profile.milliseconds[phase] += finished - phase_started[phase];
+            profile.measured |= 1u << phase;
+        }
+    }
+    profile.total_ms = finished - started;
     profile.complete = true;
     active = 0;
     clock_now = NULL;
