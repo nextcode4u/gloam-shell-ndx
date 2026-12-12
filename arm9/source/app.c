@@ -111,6 +111,7 @@ void app_init_progress(App *app, const char *root, bool storage, bool dsi, bool 
                        void (*progress)(App *, void *), void *context)
 {
     memset(app, 0, sizeof *app);
+    item_preferences_display_clear();
     path_copy(app->root, root, PATH_CAP);
     app->battery_level = app->brightness = app->requested_brightness = -1;
     app->scroll_speed = SCROLL_NORMAL;

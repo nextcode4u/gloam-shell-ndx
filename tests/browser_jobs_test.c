@@ -1,6 +1,7 @@
 #include "app.h"
 #include "browser.h"
 #include "directory_scan.h"
+#include "icons.h"
 #include "item_preferences.h"
 #include "paths.h"
 #include "preferences.h"
@@ -269,6 +270,13 @@ int main(int argc, char **argv)
     for (int i = 1; i < 24; i++)
         assert(!item_preferences_display(app.root, app.entries[i].path, &item));
     assert(storage_layout_reads == baseline_layout);
+    app_category(&app, CATEGORY_APPS);
+    app_category(&app, CATEGORY_GAMES);
+    assert(item_preferences_display(app.root, app.entries[0].path, &item) && *item.cover);
+    assert(storage_layout_reads == baseline_layout);
+    icons_reset(&app);
+    assert(item_preferences_display(app.root, app.entries[0].path, &item) && *item.cover);
+    assert(storage_layout_reads > baseline_layout);
     app.navigation_held = true;
     baseline_probes = item_probes;
     unsigned icon_reads = app.icon_reads;

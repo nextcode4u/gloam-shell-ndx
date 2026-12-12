@@ -118,6 +118,7 @@ bool icon_decode_banner(const void *data, size_t bytes, uint16_t pixels[32 * 32]
 
 void icons_reset(App *app)
 {
+    item_preferences_display_clear();
     for (int index = 0; index < ICON_CACHE_CAP; index++)
         app->icons[index].occupied = false;
     icons_rebind(app);
@@ -125,7 +126,6 @@ void icons_reset(App *app)
 
 void icons_rebind(App *app)
 {
-    item_preferences_display_clear();
     for (int index = 0; index < ENTRY_CAP; index++) {
         app->entry_icons[index] = -1;
         app->banner_snapshots[index].ready = false;
