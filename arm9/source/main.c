@@ -83,8 +83,10 @@ static void finish_update_checker(void)
     update_trust_size = 0;
     if (!update_cancel && app.updates.enabled && app.storage_ready && !app.storage_lost)
         update_complete(&app.updates, app.root, *update_result ? update_result : NULL, time(NULL));
-    else
+    else {
         app.updates.busy = app.updates.connected = false;
+        app.updates.status[0] = 0;
+    }
 }
 static bool update_wait(void)
 {

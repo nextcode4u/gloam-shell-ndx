@@ -347,6 +347,24 @@ int main(int argc, char **argv)
                    sizeof route_value);
     assert(!strcmp(route_value, "SD unavailable"));
     app.storage_lost = false;
+    assert(select_setting(&app, "Check for updates"));
+    const SettingsOption *check =
+        settings_option(&app, app.settings.section, app.settings.selected);
+    app.updates.available = true;
+    strcpy(app.updates.latest, "v99.0.0");
+    settings_activate(&app);
+    settings_value(&app, check, route_value, sizeof route_value);
+    assert(!strcmp(route_value, "Queued until idle"));
+    assert(update_should_start(&app.updates, 10, 0, true, 10000));
+    settings_value(&app, check, route_value, sizeof route_value);
+    assert(!strcmp(route_value, "Checking releases..."));
+    update_complete(&app.updates, app.root, NULL, 10000);
+    settings_value(&app, check, route_value, sizeof route_value);
+    assert(app.updates.available && !strcmp(route_value, "Check unavailable; try later"));
+    app.dsi_mode = false;
+    settings_activate(&app);
+    assert(!app.updates.requested && strstr(app.settings.status, "need normal DSi mode"));
+    app.dsi_mode = true;
     assert(select_setting(&app, "Refresh metadata"));
     app.audio.reload_requested = false;
     settings_activate(&app);

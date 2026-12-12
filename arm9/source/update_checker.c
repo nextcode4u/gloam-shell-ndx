@@ -289,6 +289,7 @@ bool update_should_start(UpdateState *state, unsigned frames, unsigned idle_fram
         return false;
     state->attempted = state->busy = true;
     state->requested = false;
+    state->failed = false;
     snprintf(state->status, sizeof state->status, "Checking releases...");
     return true;
 }
@@ -333,11 +334,13 @@ void update_complete(UpdateState *state, const char *root, const char *tag, time
     state->busy = state->connected = false;
     unsigned parsed[5];
     if (!tag || !version(tag, parsed)) {
+        state->failed = true;
         snprintf(state->status, sizeof state->status, "Check unavailable; try later");
         return; /* Offline failure must not discard an existing notification. */
     }
     snprintf(state->latest, sizeof state->latest, "%s", tag);
     state->available = update_version_compare(tag, GLOAM_VERSION) > 0;
+    state->failed = false;
     state->checked_at = now;
     snprintf(state->status, sizeof state->status, "%s",
              state->available ? "Update available" : "Up to date");

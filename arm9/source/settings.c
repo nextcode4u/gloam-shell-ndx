@@ -714,6 +714,10 @@ void settings_adjust(App *app, int direction)
         break;
     case OPT_BACKGROUND_UPDATES:
         app->updates.enabled = !app->updates.enabled;
+        if (!app->updates.enabled && app->updates.requested) {
+            app->updates.requested = false;
+            app->updates.status[0] = 0;
+        }
         break;
     case OPT_SETTINGS_MODE:
         if (app->simple_settings_lock)
@@ -886,7 +890,10 @@ void settings_activate(App *app)
     }
     switch (option->id) {
     case OPT_CHECK_UPDATES:
-        if (!app->updates.enabled) {
+        if (!app->dsi_mode || !app->storage_ready || app->storage_lost || app->recovery_mode) {
+            path_copy(app->settings.status, "Update checks need normal DSi mode and SD access",
+                      sizeof app->settings.status);
+        } else if (!app->updates.enabled) {
             path_copy(app->settings.status, "Enable Background updates first",
                       sizeof app->settings.status);
         } else if (!app->updates.busy) {
@@ -1462,10 +1469,17 @@ void settings_value(const App *app, const SettingsOption *option, char *out, siz
         value = app->updates.enabled ? "On" : "Off";
         break;
     case OPT_CHECK_UPDATES:
-        value = app->updates.available ? app->updates.latest
-                : *app->updates.status ? app->updates.status
-                                       : "Not checked";
-        translate = !app->updates.available;
+        if (app->updates.requested)
+            value = "Queued until idle";
+        else if (app->updates.busy)
+            value = "Checking releases...";
+        else if (app->updates.failed)
+            value = "Check unavailable; try later";
+        else if (app->updates.available) {
+            value = app->updates.latest;
+            translate = false;
+        } else
+            value = *app->updates.status ? app->updates.status : "Not checked";
         break;
     case OPT_ABOUT:
         value = GLOAM_VERSION;

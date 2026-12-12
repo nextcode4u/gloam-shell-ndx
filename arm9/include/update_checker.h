@@ -11,6 +11,7 @@
 #define UPDATE_RELEASES_URL "https://github.com/nextcode4u/gloam-shell-ndx/releases"
 typedef struct {
     bool enabled, requested, attempted, cache_loaded, busy, available, connected;
+    bool failed;
     char latest[UPDATE_TAG_CAP];
     char status[80];
     time_t checked_at;
