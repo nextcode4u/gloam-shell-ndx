@@ -374,6 +374,11 @@ void app_scan(App *app)
         }
     } else if (app->category == CATEGORY_SYSTEM) {
         if (app->installed_open) {
+            if (app->installed_catalog.attempted &&
+                app->installed_catalog.language != app->title_language) {
+                installed_catalog_cancel(&app->installed_catalog);
+                memset(&app->installed_catalog, 0, sizeof app->installed_catalog);
+            }
             if (!app->installed_catalog.attempted)
                 app->installed_discovery_requested = true;
             if (app->installed_catalog.ready) {

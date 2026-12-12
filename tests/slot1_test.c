@@ -49,6 +49,8 @@ static void fixture(void)
     const char *title = "Synthetic cartridge";
     for (unsigned i = 0; title[i]; i++)
         banner[0x340 + i * 2] = title[i];
+    banner[0x440] = 'F';
+    banner[0x442] = 'R';
     put16(banner + 2, slot1_crc16(banner + 0x20, 0x820));
     icons_reset(&app);
 }
@@ -121,6 +123,12 @@ int main(void)
         assert(icons_for_entry(&app, 0) == &app.slot1.icon);
         assert(powered_off == 1 && powered_on == 1 && key_reads == 1);
         unsigned reads = transfers;
+        app.title_language = 2;
+        slot1_tick(&app, &probe, &operations);
+        assert(transfers == reads && !strcmp(app.slot1.title, "FR"));
+        app.title_language = 1;
+        slot1_tick(&app, &probe, &operations);
+        assert(transfers == reads && !strcmp(app.slot1.title, "Synthetic cartridge"));
         for (unsigned i = 0; i < 60; i++)
             slot1_tick(&app, &probe, &operations);
         assert(transfers == reads); // no continual reinitialization

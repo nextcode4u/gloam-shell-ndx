@@ -321,6 +321,12 @@ int main(int argc, char **argv)
     assert(restored.installed_open && restored.installed_selected_id == 0x4B414245);
     app_back(&app);
     assert(!app.installed_open && app.entries[7].kind == ITEM_INSTALLED_LIBRARY);
+    app.title_language = 2;
+    app_open(&app);
+    assert(app.installed_open && app.installed_discovery_requested && !app.entry_count &&
+           !app.installed_catalog.ready && !app.installed_catalog.attempted);
+    app_back(&app);
+    app.title_language = 1;
     installed_catalog_begin(&app.installed_catalog, root, 1);
     installed_catalog_cancel(&app.installed_catalog);
     assert(!app.installed_catalog.directory && !app.installed_catalog.scanning);

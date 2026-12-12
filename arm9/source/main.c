@@ -908,6 +908,7 @@ int main(int argc, char **argv)
             else {
                 installed_catalog_cancel(&app.installed_catalog);
                 app.installed_catalog.attempted = true;
+                app.installed_catalog.language = app.title_language;
                 app.installed_catalog.ready = false;
                 snprintf(app.installed_catalog.status, sizeof app.installed_catalog.status,
                          "Read-only NAND unavailable (error %d). Press B to return.", errno);

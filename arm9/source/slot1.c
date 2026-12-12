@@ -239,6 +239,7 @@ static bool read_step(App *app, Slot1Probe *p, const Slot1Operations *ops)
         }
         if (p->banner_read >= p->banner_bytes) {
             p->done = true;
+            p->title_language = app->title_language;
             return slot1_publish_banner(app, p->banner, p->banner_bytes);
         }
         return true;
@@ -267,8 +268,13 @@ void slot1_tick(App *app, Slot1Probe *probe, const Slot1Operations *ops)
         ops->power(false);
         return;
     }
-    if (probe->done)
+    if (probe->done) {
+        if (app->slot1.icon.ready && probe->title_language != app->title_language) {
+            probe->title_language = app->title_language;
+            slot1_publish_banner(app, probe->banner, probe->banner_bytes);
+        }
         return;
+    }
     if (probe->wait_frames) {
         probe->wait_frames--;
         return;

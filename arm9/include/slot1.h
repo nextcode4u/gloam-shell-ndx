@@ -14,6 +14,7 @@ typedef struct {
 typedef struct {
     unsigned phase, wait_frames, secure_step, counter;
     bool detected, done, repeat, modern;
+    int title_language;
     uint32_t chip_id, normal_flags, secure_flags, banner_offset, banner_bytes, banner_read;
     uint32_t key[0x412], keycode[3];
     uint32_t command_words[2];
