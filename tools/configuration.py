@@ -85,6 +85,8 @@ def digest(data: bytes) -> str:
 
 
 def read_record(path: Path) -> bytes:
+    if not stat.S_ISREG(path.stat().st_mode):
+        raise ValueError(f"Configuration record is not a regular file: {path}")
     with path.open("rb") as stream:
         data = stream.read(MAX_FILE_BYTES + 1)
     if len(data) > MAX_FILE_BYTES or b"\0" in data:
@@ -130,8 +132,6 @@ def export_configuration(sd: Path, output: Path) -> int:
         if not allowed_record(name) or not candidate.exists():
             continue
         path = record_path(private, name)
-        if not path.is_file():
-            raise ValueError(f"Configuration record is not a file: {path}")
         data = read_record(path)
         records[name] = data
         total += len(data)

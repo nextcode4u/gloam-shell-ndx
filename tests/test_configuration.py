@@ -248,6 +248,13 @@ class ConfigurationTests(unittest.TestCase):
                          [backup / "transaction.json"])
         self.assertFalse((target / "games/0123456789abcdef.ini").exists())
 
+    def test_import_rejects_a_directory_in_place_of_a_record(self):
+        target = config.private_directory(self.target)
+        (target / "state.ini").mkdir()
+        with self.assertRaisesRegex(ValueError, "not a regular file"):
+            config.import_configuration(self.target, self.archive)
+        self.assertFalse((target / "configuration-backups").exists())
+
     def test_redirected_record_is_rejected(self):
         target = config.private_directory(self.target)
         outside = self.root / "outside.ini"
