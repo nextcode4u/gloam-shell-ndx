@@ -54,13 +54,16 @@ def allowed_record(name: str) -> bool:
     )
 
 
-def private_directory(sd: Path) -> Path:
+def private_directory(sd: Path, *, create: bool = True) -> Path:
     root = sd.resolve(strict=True)
     for component in [root / "_nds", root / OWNER]:
         if component.is_symlink():
             raise ValueError(f"Refusing redirected configuration directory: {component}")
+        if component.exists() and not component.is_dir():
+            raise NotADirectoryError(component)
     private = root / OWNER
-    private.mkdir(parents=True, exist_ok=True)
+    if create:
+        private.mkdir(parents=True, exist_ok=True)
     return private
 
 
@@ -103,7 +106,7 @@ def atomic_write(path: Path, data: bytes) -> None:
 
 
 def export_configuration(sd: Path, output: Path) -> int:
-    private = private_directory(sd)
+    private = private_directory(sd, create=False)
     if output.suffix.lower() not in {".zip", ".dsconfig"}:
         raise ValueError("Configuration exports must use .zip or .dsconfig")
     candidates = [private / name for name in ROOT_RECORDS]

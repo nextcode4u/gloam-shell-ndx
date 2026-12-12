@@ -67,6 +67,12 @@ class ConfigurationTests(unittest.TestCase):
             )
         self.assertEqual((self.source / "roms/save.sav").read_bytes(), b"untouched game save")
 
+    def test_export_from_blank_sd_does_not_create_directories_on_it(self):
+        output = self.root / "blank.zip"
+        self.assertEqual(config.export_configuration(self.target, output), 0)
+        self.assertEqual(list(self.target.iterdir()), [])
+        self.assertEqual(config.read_archive(output), {})
+
     def test_import_preserves_identical_records_without_writing(self):
         target = config.private_directory(self.target)
         state = target / "state.ini"
