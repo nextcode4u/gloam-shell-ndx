@@ -8,10 +8,11 @@
 #include "item_preferences.h"
 #include "layout.h"
 #include "paths.h"
-#include "text.h"
+#include "title_metadata.h"
 #include "top_content.h"
 
 #include <errno.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -47,7 +48,7 @@ static bool load_nds_banner(App *app, const Entry *entry, Artwork *artwork, bool
     FILE *f = fopen(entry->path, "rb");
     if (!f)
         return false;
-    unsigned char data[0x840], header[0x160];
+    unsigned char data[0x240], header[0x160];
     if (fread(header, 1, sizeof header, f) != sizeof header) {
         fclose(f);
         return false;
@@ -61,25 +62,22 @@ static bool load_nds_banner(App *app, const Entry *entry, Artwork *artwork, bool
     bool sized = !fstat(fileno(f), &metadata_info) && S_ISREG(metadata_info.st_mode) &&
                  metadata_info.st_size >= 0 && (uint64_t)metadata_info.st_size <= UINT32_MAX;
     uint32_t size = sized ? (uint32_t)metadata_info.st_size : 0;
-    if (!sized || offset < 0x160 || offset > size || size - offset < sizeof data) {
+    if (!sized || offset < 0x160 || offset > size || offset > LONG_MAX || size - offset < 0x840) {
         fclose(f);
         return false;
     }
-    fseek(f, (long)offset, SEEK_SET);
-    bool ok = fread(data, 1, sizeof data, f) == sizeof data;
-    fclose(f);
+    bool ok = !fseek(f, (long)offset, SEEK_SET) && fread(data, 1, sizeof data, f) == sizeof data &&
+              icon_decode_banner(data, sizeof data, artwork->pixels);
+    if (ok && metadata &&
+        !title_metadata_read_banner(f, size, offset, app->title_language, app->title))
+        app->title[0] = 0;
+    if (fclose(f))
+        ok = false;
     if (!ok)
         return false;
-    if (metadata)
-        text_from_utf16le(app->title, sizeof app->title, data + 0x340, 128);
-    for (int y = 0; y < 32; y++)
-        for (int x2 = 0; x2 < 32; x2++) {
-            int i = (y / 8) * 4 + x2 / 8, byte = 0x20 + i * 32 + (y % 8) * 4 + (x2 % 8) / 2;
-            unsigned idx = (data[byte] >> ((x2 & 1) * 4)) & 15;
-            artwork->pixels[y * 32 + x2] =
-                idx ? (uint16_t)(data[0x220 + idx * 2] | (data[0x221 + idx * 2] << 8) | 0x8000)
-                    : pack_rgb555(19, 24, 34);
-        }
+    for (int i = 0; i < 32 * 32; i++)
+        if (!artwork->pixels[i])
+            artwork->pixels[i] = pack_rgb555(19, 24, 34);
     artwork->width = artwork->height = 32;
     artwork->ready = true;
     snprintf(artwork->source, sizeof artwork->source, "NDS banner");

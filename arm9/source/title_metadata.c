@@ -10,17 +10,14 @@
 #include <string.h>
 #include <sys/stat.h>
 
-static bool read_banner(FILE *file, long bytes, const unsigned char header[0x6C], int language,
-                        char title[128])
+bool title_metadata_read_banner(FILE *file, uint32_t bytes, uint32_t offset, int language,
+                                char title[128])
 {
     unsigned char version[2], text[256];
-    bool valid = bytes >= 0;
-    uint32_t offset = valid ? header[0x68] | (uint32_t)header[0x69] << 8 |
-                                  (uint32_t)header[0x6A] << 16 | (uint32_t)header[0x6B] << 24
-                            : 0;
-    valid = valid && bytes >= 0 && offset >= 0x160 && offset <= (uint32_t)bytes &&
-            (uint32_t)bytes - offset >= 0x840 && !fseek(file, (long)offset, SEEK_SET) &&
-            fread(version, 1, sizeof version, file) == sizeof version;
+    title[0] = 0;
+    bool valid = offset >= 0x160 && offset <= bytes && bytes - offset >= 0x840 &&
+                 offset <= LONG_MAX && !fseek(file, (long)offset, SEEK_SET) &&
+                 fread(version, 1, sizeof version, file) == sizeof version;
     unsigned banner_version = valid ? version[0] | version[1] << 8 : 0;
     int languages = banner_version == 1                              ? 6
                     : banner_version == 2                            ? 7
@@ -32,7 +29,7 @@ static bool read_banner(FILE *file, long bytes, const unsigned char header[0x6C]
         if (choice < 0 || choice >= languages || (i && choice == choices[0]))
             continue;
         uint64_t position = (uint64_t)offset + 0x240 + (unsigned)choice * 256;
-        if (position > (uint32_t)bytes || (uint32_t)bytes - position < sizeof text)
+        if (position > LONG_MAX || position > bytes || bytes - position < sizeof text)
             continue;
         if (fseek(file, (long)position, SEEK_SET) ||
             fread(text, 1, sizeof text, file) != sizeof text)
@@ -60,8 +57,13 @@ static bool read_title(const char *path, int language, char title[128], unsigned
     bool header_valid = !fstat(fileno(file), &status) && S_ISREG(status.st_mode) &&
                         status.st_size >= (off_t)length && (uint64_t)status.st_size <= UINT32_MAX &&
                         status.st_size <= LONG_MAX && fread(header, 1, length, file) == length;
-    bool banner_valid =
-        header_valid && read_banner(file, (long)status.st_size, header, language, title);
+    bool banner_valid = false;
+    if (header_valid) {
+        uint32_t offset = header[0x68] | (uint32_t)header[0x69] << 8 |
+                          (uint32_t)header[0x6A] << 16 | (uint32_t)header[0x6B] << 24;
+        banner_valid =
+            title_metadata_read_banner(file, (uint32_t)status.st_size, offset, language, title);
+    }
     if (fclose(file)) {
         header_valid = false;
         banner_valid = false;

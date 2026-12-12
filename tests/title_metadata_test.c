@@ -48,12 +48,12 @@ int main(int argc, char **argv)
     app_init(&app, argv[1], true, true);
     app_category(&app, CATEGORY_GAMES);
     assert(app.entry_count == 1);
+    app.title_language = 2;
     measure = true;
     artwork_load(&app);
     measure = false;
-    assert(!end_seeks && app.artwork.ready);
+    assert(!end_seeks && app.artwork.ready && !strcmp(app.title, "Jeu"));
     app.internal_titles = true;
-    app.title_language = 2;
     app.browser_style = BROWSER_LIST;
     for (int i = 0; i < UI_BROWSE_IDLE_FRAMES + 2; i++)
         app_tick(&app);
