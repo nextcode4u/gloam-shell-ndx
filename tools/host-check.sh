@@ -201,7 +201,7 @@ mkdir "$fixture/bootstrap"
 ASAN_OPTIONS=detect_leaks=1 build/host/bootstrap-test "$fixture/bootstrap"
 
 cc "${common_flags[@]}" -O1 -g -fsanitize=address,undefined \
-    "${model_objects[@]}" tests/artwork_cache_test.c -o build/host/artwork-cache-test
+    "${model_objects[@]}" tests/artwork_cache_test.c -Wl,--wrap=remove -o build/host/artwork-cache-test
 mkdir "$fixture/artwork-cache"
 ASAN_OPTIONS=detect_leaks=1 build/host/artwork-cache-test "$fixture/artwork-cache"
 

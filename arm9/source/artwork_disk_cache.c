@@ -200,10 +200,14 @@ bool artwork_disk_cache_clear(void)
 {
     if (!*cache_directory)
         return false;
+    struct stat status;
+    if (stat(cache_directory, &status))
+        return errno == ENOENT;
+    if (!S_ISDIR(status.st_mode))
+        return false;
     bool valid = clear_pool(cache_directory, CACHE_SLOTS);
     for (unsigned shard = 0; shard < MUSIC_SHARDS; shard++) {
         char path[PATH_CAP];
-        struct stat status;
         if (!music_directory(path, shard))
             return false;
         /* Never scan or create an unused shard just to clear it. */

@@ -12,6 +12,13 @@
 #include <unistd.h>
 static App app;
 static Artwork image;
+static unsigned removal_attempts;
+int __real_remove(const char *);
+int __wrap_remove(const char *path)
+{
+    removal_attempts++;
+    return __real_remove(path);
+}
 static void copy_file(const char *source, const char *destination)
 {
     FILE *in = fopen(source, "rb"), *out = fopen(destination, "wb");
@@ -55,6 +62,9 @@ int main(int argc, char **argv)
 {
     assert(argc == 2);
     const char *root = argv[1];
+    artwork_disk_cache_configure(root, true);
+    assert(artwork_disk_cache_clear() && removal_attempts == 0);
+    artwork_disk_cache_configure(NULL, false);
     char path[PATH_CAP], first[PATH_CAP];
     artwork_cache_clear();
     for (int i = 0; i < 5; i++) {
