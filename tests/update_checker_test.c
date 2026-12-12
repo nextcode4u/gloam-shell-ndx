@@ -81,6 +81,10 @@ int main(int argc, char **argv)
                     "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n%s", good);
     assert(!update_response_tag(response, size, tag));
     UpdateState state = {.enabled = true};
+    UpdateState manual = {.enabled = true, .requested = true};
+    assert(!update_should_start(&manual, 20, 0, false, 100000));
+    assert(update_should_start(&manual, 20, 0, true, 100000));
+    assert(!manual.requested && manual.busy);
     assert(!update_should_start(&state, 1799, 120, true, 100000));
     assert(!update_should_start(&state, 1800, 119, true, 100000));
     assert(!update_should_start(&state, 1800, 120, false, 100000));

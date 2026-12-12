@@ -160,7 +160,7 @@ static void update_checker_tick(void)
     if (update_thread >= 0)
         return;
     if (app.recovery_mode || !app.dsi_mode || !app.storage_ready || app.storage_lost ||
-        !app.updates.enabled || app.frame_count < 1800 ||
+        !app.updates.enabled || (app.frame_count < 1800 && !app.updates.requested) ||
         (app.settings.open && !app.updates.requested))
         return;
     if (!app.updates.cache_loaded)

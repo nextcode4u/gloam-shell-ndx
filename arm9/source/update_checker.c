@@ -280,7 +280,8 @@ bool update_response_tag(char *response, size_t size, char tag[UPDATE_TAG_CAP])
 bool update_should_start(UpdateState *state, unsigned frames, unsigned idle_frames, bool allowed,
                          time_t now)
 {
-    if (!allowed || !state->enabled || state->busy || frames < 1800 || idle_frames < 120)
+    if (!allowed || !state->enabled || state->busy ||
+        (!state->requested && (frames < 1800 || idle_frames < 120)))
         return false;
     if (!state->requested &&
         (state->attempted ||
