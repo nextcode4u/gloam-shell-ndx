@@ -30,7 +30,8 @@ def stage_sd(destination: Path, rom: Path) -> None:
                 raise NotADirectoryError(target)
         return target
 
-    sources = list(SD_TEMPLATE.rglob("*"))
+    # Placeholder files are repository bookkeeping. Their directories still ship.
+    sources = [source for source in SD_TEMPLATE.rglob("*") if source.name != ".gitkeep"]
     for source in sources:
         if source.is_symlink():
             raise ValueError(f"SD template contains a symlink: {source}")
@@ -81,7 +82,7 @@ def stage_sd(destination: Path, rom: Path) -> None:
         target = destination / relative
         if source.is_dir():
             target.mkdir(parents=True, exist_ok=True)
-        elif source.name != ".gitkeep" and not target.exists():
+        elif not target.exists():
             install_file(target, source=source)
 
     for relative, data in forwarder.items():

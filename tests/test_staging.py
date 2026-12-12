@@ -11,6 +11,19 @@ from tools.stage_sd import stage_sd
 
 
 class SdStagingTests(unittest.TestCase):
+    def test_ignored_placeholders_do_not_validate_unrelated_destination_entries(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            template, sd, rom = root / "template", root / "sd", root / "frontend.nds"
+            (template / "empty").mkdir(parents=True)
+            (template / "empty/.gitkeep").touch()
+            (sd / "empty/.gitkeep").mkdir(parents=True)
+            rom.write_bytes(b"authored fixture")
+            with patch("tools.stage_sd.SD_TEMPLATE", template):
+                stage_sd(sd, rom)
+            self.assertTrue((sd / "empty/.gitkeep").is_dir())
+            self.assertEqual((sd / "BOOT.NDS").read_bytes(), rom.read_bytes())
+
     def test_missing_template_does_not_produce_a_boot_only_install(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
