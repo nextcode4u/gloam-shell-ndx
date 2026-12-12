@@ -36,6 +36,16 @@ class ConfigurationTests(unittest.TestCase):
         self.archive = self.root / "configuration.zip"
         self.assertEqual(config.export_configuration(self.source, self.archive), 2)
 
+    def test_native_import_bounds_the_read_without_reopening_the_file(self):
+        source = self.root / "bounded.dsconfig"
+        config.export_configuration(self.source, source)
+        expected = source.read_bytes()
+        with patch.object(Path, "read_bytes", side_effect=AssertionError("archive reopened")):
+            self.assertEqual(len(config.read_archive(source)), 2)
+        with patch("native_configuration.MAX_ARCHIVE_BYTES", len(expected) - 1):
+            with self.assertRaisesRegex(ValueError, "Oversized native configuration"):
+                config.read_archive(source)
+
     def test_bucketed_item_round_trip(self):
         bucket = self.private / "items/01"
         bucket.mkdir(parents=True)

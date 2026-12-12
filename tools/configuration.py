@@ -165,13 +165,14 @@ def export_configuration(sd: Path, output: Path) -> int:
 
 def read_archive(source: Path) -> dict[str, bytes]:
     with source.open("rb") as stream:
-        native = stream.read(8) == b"DSCFG001"
-    if native:
-        from native_configuration import decode_records
+        signature = stream.read(8)
+        if signature == b"DSCFG001":
+            from native_configuration import MAX_ARCHIVE_BYTES, decode_records
 
-        if source.stat().st_size > MAX_TOTAL_BYTES + MAX_FILES * 108:
-            raise ValueError("Oversized native configuration archive")
-        return decode_records(source.read_bytes())
+            data = signature + stream.read(MAX_ARCHIVE_BYTES - len(signature) + 1)
+            if len(data) > MAX_ARCHIVE_BYTES:
+                raise ValueError("Oversized native configuration archive")
+            return decode_records(data)
     with zipfile.ZipFile(source) as archive:
         entries = archive.infolist()
         names = [entry.filename for entry in entries]

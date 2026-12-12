@@ -10,6 +10,7 @@ HEADER = struct.Struct("<HHII")
 MAX_FILES = 4096
 MAX_BYTES = 4 * 1024 * 1024
 MAX_RECORD = 65536
+MAX_ARCHIVE_BYTES = 12 + MAX_BYTES + MAX_FILES * (HEADER.size + 95)
 
 
 def encode_records(records: dict[str, bytes]) -> bytes:
@@ -33,7 +34,7 @@ def encode_records(records: dict[str, bytes]) -> bytes:
 def decode_records(archive: bytes) -> dict[str, bytes]:
     from configuration import allowed_record
 
-    if len(archive) < 12 or archive[:8] != MAGIC or len(archive) > MAX_BYTES + MAX_FILES * 108:
+    if len(archive) < 12 or archive[:8] != MAGIC or len(archive) > MAX_ARCHIVE_BYTES:
         raise ValueError("Invalid native configuration header or size")
     count = struct.unpack_from("<I", archive, 8)[0]
     if count > MAX_FILES:
