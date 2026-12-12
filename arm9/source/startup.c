@@ -12,7 +12,7 @@ void startup_prepare(App *app)
 {
     app->startup_countdown = 0;
     app->startup_cancelled = app->startup_due = false;
-    if (app->storage_ready && !app->recovery_mode && app->panel == PANEL_NONE &&
+    if (app->dsi_mode && app->storage_ready && !app->recovery_mode && app->panel == PANEL_NONE &&
         !app->tab_config_skipped && app->dashboard.config.enabled[DASH_RECENT] &&
         app->dashboard.recent_count &&
         (app->auto_launch_delay == 3 || app->auto_launch_delay == 5 ||
@@ -32,7 +32,7 @@ void startup_tick(App *app)
 {
     if (app->startup_cancelled || !app->startup_countdown)
         return;
-    if (!app->storage_ready || app->storage_lost || app->recovery_mode) {
+    if (!app->dsi_mode || !app->storage_ready || app->storage_lost || app->recovery_mode) {
         startup_cancel(app);
         return;
     }

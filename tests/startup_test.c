@@ -39,6 +39,11 @@ int main(int argc, char **argv)
     assert(!app.startup_countdown);
     app.dashboard.config.enabled[DASH_RECENT] = true;
     assert(app_save(&app));
+    app_init(&restored, root, true, false);
+    assert(!restored.startup_countdown);
+    restored.startup_countdown = 1;
+    startup_tick(&restored);
+    assert(restored.startup_cancelled && !restored.launch_requested);
     app_init(&restored, root, true, true);
     assert(restored.startup_countdown == 180 && restored.auto_launch_delay == 3);
     for (int i = 0; i < 179; i++)
