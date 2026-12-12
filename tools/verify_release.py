@@ -118,7 +118,8 @@ def verify(directory, addons=False):
                     raise ValueError('Graphical theme directory modules are incomplete')
                 organizer = {'addon-installer/gloam-setup-organizer.ps1',
                              'addon-installer/gloam-setup-organizer-ui.ps1'}
-                if organizer & set(archive.namelist()) and not organizer <= set(archive.namelist()):
+                uses_organizer = b'gloam-setup-organizer.ps1' in archive.read('addon-installer/gloam-setup.ps1')
+                if (uses_organizer or organizer & set(archive.namelist())) and not organizer <= set(archive.namelist()):
                     raise ValueError('Graphical ROM organizer modules are incomplete')
     print('Verified complete release set: ' + ', '.join(sorted(expected)))
 

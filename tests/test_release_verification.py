@@ -49,6 +49,17 @@ class ReleaseVerificationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Graphical setup tool is incomplete'):
             verify(self.root, addons=True)
 
+    def test_gui_referencing_the_organizer_requires_both_modules(self):
+        files = {'addon-installer/' + name: b'Authored fixture'
+                 for name in ('Start Add-on Installer.cmd', 'download-addons.py',
+                              'download-addons.ps1', 'downloads.json', 'gloam-setup.xaml',
+                              'gloam-setup-core.ps1', 'gloam-setup-worker.ps1', 'Start Gloam Setup.cmd')}
+        files['addon-installer/gloam-setup.ps1'] = b'. gloam-setup-organizer.ps1'
+        self.archive('addons.zip', files)
+        self.sums()
+        with self.assertRaisesRegex(ValueError, 'ROM organizer modules'):
+            verify(self.root, addons=True)
+
     def test_theme_directory_modules_must_accompany_the_gui(self):
         files = {'addon-installer/' + name: b'Authored fixture'
                  for name in ('Start Add-on Installer.cmd', 'download-addons.py',
