@@ -234,6 +234,14 @@ static void check_recent_recovery(const char *root)
     dashboard_load(&restored);
     assert(restored.dashboard.recent_count == 1 &&
            !strcmp(restored.dashboard.recent[0].path, expected));
+    text(root, "_nds/dsi-frontend/recent.ini",
+         "version=1\nrequest=300,sd:/apps/Probe.nds\nrequest=200,sd:/apps/./Probe.nds\n"
+         "request=100,sd:/roms/Content.xyz\n");
+    dashboard_load(&restored);
+    assert(restored.dashboard.recent_count == 2 &&
+           !strcmp(restored.dashboard.recent[0].path, expected) &&
+           restored.dashboard.recent[0].timestamp == 300 &&
+           restored.dashboard.recent[1].timestamp == 100);
     /* Clearing history is valid and must not revive an older backup. */
     text(root, "_nds/dsi-frontend/recent.ini", "version=1\r\n");
     dashboard_load(&restored);

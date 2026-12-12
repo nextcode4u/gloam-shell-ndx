@@ -162,6 +162,14 @@ static bool read_config(App *app, const char *path)
         app->dashboard.config = candidate;
     return valid;
 }
+static int recent_index(const App *app, const char *path)
+{
+    for (int i = 0; i < app->dashboard.recent_count; i++)
+        if (!strcmp(app->dashboard.recent[i].path, path))
+            return i;
+    return app->dashboard.recent_count;
+}
+
 static bool read_recent(App *app, const char *path)
 {
     app->dashboard.recent_count = 0;
@@ -226,8 +234,9 @@ static bool read_recent(App *app, const char *path)
             valid = false;
             break;
         }
-        /* Preserve the first bounded set from older, longer history files. */
-        if (app->dashboard.recent_count < RECENT_CAP) {
+        /* Preserve the first occurrence and leave room for other titles. */
+        if (app->dashboard.recent_count < RECENT_CAP &&
+            recent_index(app, resolved) == app->dashboard.recent_count) {
             RecentRequest *request = &app->dashboard.recent[app->dashboard.recent_count++];
             path_copy(request->path, resolved, sizeof request->path);
             request->timestamp = (uint32_t)timestamp;
@@ -298,12 +307,7 @@ bool dashboard_record_request(App *app, const char *path)
         relative++;
     if (!path_resolve_sd(request.path, app->root, relative))
         return false;
-    int position = app->dashboard.recent_count;
-    for (int i = 0; i < app->dashboard.recent_count; i++)
-        if (!strcmp(app->dashboard.recent[i].path, request.path)) {
-            position = i;
-            break;
-        }
+    int position = recent_index(app, request.path);
     bool insert = position == app->dashboard.recent_count && position < RECENT_CAP;
     if (position == RECENT_CAP)
         position = RECENT_CAP - 1;
