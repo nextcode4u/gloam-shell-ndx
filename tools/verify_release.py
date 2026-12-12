@@ -67,8 +67,10 @@ def verify(directory, addons=False):
                     '_nds/dsi-frontend/install/gloam-forwarder.tmd',
                     '_nds/nds-bootstrap-release.nds',
                     '_nds/dsi-frontend/loaders/slot1launch.nds'}
-        if not required <= set(sd.namelist()):
-            raise ValueError('SD package is missing required launch/install files')
+        available = {entry.filename for entry in sd.infolist()
+                     if not entry.is_dir() and entry.file_size > 0}
+        if not required <= available:
+            raise ValueError('SD package is missing required launch/install files or a file is empty')
         if ('_nds/dsi-frontend/state.ini' in sd.namelist()
                 or any(name.startswith(('docs/', 'licenses/')) for name in sd.namelist())):
             raise ValueError('SD package contains personal state or repository documentation')
@@ -76,7 +78,8 @@ def verify(directory, addons=False):
         if not {'LICENSE', 'package-manifest.json', 'config/package-inputs.json'} <= set(source.namelist()):
             raise ValueError('Source package is incomplete')
         for dependency in ['nds-bootstrap', 'slot1launcher']:
-            if not any(n.startswith('dependencies/' + dependency + '/') for n in source.namelist()):
+            if not any(entry.filename.startswith('dependencies/' + dependency + '/')
+                       and not entry.is_dir() and entry.file_size > 0 for entry in source.infolist()):
                 raise ValueError('Missing dependency source: ' + dependency)
     with checked_archive(directory / 'licenses.zip') as notices:
         if not {'LICENSE', 'CREDITS.md', 'THIRD_PARTY.md'} <= set(notices.namelist()):

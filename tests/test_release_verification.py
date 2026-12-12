@@ -93,6 +93,21 @@ class ReleaseVerificationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'binaries differ'):
             verify(self.root)
 
+    def test_empty_launch_payload_or_dependency_directory_is_incomplete(self):
+        backend = '_nds/nds-bootstrap-release.nds'
+        self.archive('sd.zip', {**self.sd, backend: b''})
+        self.sums()
+        with self.assertRaisesRegex(ValueError, 'launch/install files'):
+            verify(self.root)
+        self.archive('sd.zip', self.sd)
+        self.archive('source.zip', {'LICENSE': b'Fixture license', 'package-manifest.json': b'{}',
+                                   'config/package-inputs.json': b'{}',
+                                   'dependencies/nds-bootstrap/': b'',
+                                   'dependencies/slot1launcher/source.tar.gz': b'Fixture source'})
+        self.sums()
+        with self.assertRaisesRegex(ValueError, 'Missing dependency source: nds-bootstrap'):
+            verify(self.root)
+
     def test_archive_names_must_be_distinct_on_fat_and_have_one_spelling(self):
         for path in ('boot.nds', './BOOT.NDS', '_nds//dummy', 'E:/dummy', 'BOOT.NDS/'):
             with self.subTest(path=path):
