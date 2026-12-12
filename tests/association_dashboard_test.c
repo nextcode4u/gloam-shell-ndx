@@ -463,6 +463,35 @@ static void check_shortcut_merge(const char *root)
     assert(app.category == CATEGORY_HOME && app_selected(&app) &&
            !strcmp(app_selected(&app)->path, target));
 }
+static void check_hidden_shortcuts(const char *root)
+{
+    app_init(&restored, root, true, true);
+    app_category(&restored, CATEGORY_HOME);
+    restored.dashboard.config.enabled[DASH_PINS] = true;
+    restored.dashboard.config.enabled[DASH_RECENT] = true;
+    restored.dashboard.config.limit[DASH_PINS] = 1;
+    restored.dashboard.config.limit[DASH_RECENT] = 1;
+    const char *names[] = {"apps/.setup/Tool.nds", "roms/saves/Save Viewer.nds", "apps/Probe.nds"};
+    restored.favorite_count = restored.dashboard.recent_count = 3;
+    for (int i = 0; i < 3; i++) {
+        assert(path_join(restored.favorites[i], root, names[i]));
+        path_copy(restored.dashboard.recent[i].path, restored.favorites[i], PATH_CAP);
+    }
+    app_scan(&restored);
+    int visible = 0;
+    for (int i = 0; i < restored.entry_count; i++) {
+        const char *path = restored.entries[i].path;
+        assert(!strstr(path, "/.setup/") && !strstr(path, "/saves/"));
+        visible += !strcmp(path, restored.favorites[2]);
+    }
+    assert(visible == 2 && restored.favorite_count == 3 && restored.dashboard.recent_count == 3);
+    restored.show_hidden = true;
+    app_scan(&restored);
+    visible = 0;
+    for (int i = 0; i < restored.entry_count; i++)
+        visible += !strcmp(restored.entries[i].path, restored.favorites[0]);
+    assert(visible == 2);
+}
 int main(int argc, char **argv)
 {
     assert(argc == 2);
@@ -739,6 +768,7 @@ int main(int argc, char **argv)
     check_recent_recovery(root);
     check_shortcut_merge(root);
     check_recent_failed_requests(root);
+    check_hidden_shortcuts(root);
     puts("PASS: extension editor/defaults/disable/restore, picker priority, dashboard layout and "
          "bounded request journal, stale shortcut repair/removal and isolated appearance presets");
 }

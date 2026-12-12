@@ -20,6 +20,9 @@
 #include <string.h>
 #include <strings.h>
 #include <sys/stat.h>
+#ifndef HOST_PREVIEW
+#include <fat.h>
+#endif
 
 const char *entry_type(const Entry *entry)
 {
@@ -225,8 +228,9 @@ void browser_scan_step(App *app)
         if (!record.directory && name_bytes >= 10 &&
             !strcasecmp(record.name + name_bytes - 10, ".gloam.ini"))
             continue;
-        if (!strcasecmp(record.name, "cover.png") || !strcasecmp(record.name, "cover.jpg") ||
-            !strcasecmp(record.name, "cover.jpeg"))
+        if (record.regular &&
+            (!strcasecmp(record.name, "cover.png") || !strcasecmp(record.name, "cover.jpg") ||
+             !strcasecmp(record.name, "cover.jpeg")))
             continue;
         const char *dot = strrchr(record.name, '.');
         if (record.regular && dot &&
@@ -268,6 +272,42 @@ void browser_scan_step(App *app)
     }
 }
 
+bool browser_shortcut_hidden(const App *app, const char *path, bool folder)
+{
+    if (!path_is_within_root(path, app->root))
+        return false;
+    const char *part = path + strlen(app->root);
+    while (*part == '/')
+        part++;
+    char prefix[PATH_CAP];
+    path_copy(prefix, path, sizeof prefix);
+    char *component = prefix + (part - path);
+    while (*component) {
+        char *end = strchr(component, '/');
+        if (end)
+            *end = 0;
+        DirectoryRecord record = {.directory = end || folder};
+        path_copy(record.name, component, sizeof record.name);
+        if ((!app->show_hidden && record.name[0] == '.') ||
+            (app->hide_save_folders && directory_scan_is_save_folder(&record)) ||
+            (app->hide_bios_folders && directory_scan_is_bios_folder(&record)))
+            return true;
+#ifndef HOST_PREVIEW
+        if (!app->show_hidden || !app->show_system) {
+            int attributes = FAT_getAttr(prefix);
+            if (attributes >= 0 && ((!app->show_hidden && (attributes & ATTR_HIDDEN)) ||
+                                    (!app->show_system && (attributes & ATTR_SYSTEM))))
+                return true;
+        }
+#endif
+        if (!end)
+            break;
+        *end = '/';
+        component = end + 1;
+    }
+    return false;
+}
+
 void app_scan(App *app)
 {
     browser_scan_cancel(app);
@@ -301,17 +341,21 @@ void app_scan(App *app)
                     }
                 int count =
                     section == DASH_PINS ? app->favorite_count : app->dashboard.recent_count;
-                for (int i = 0; i < count && (!limit || i < limit); i++) {
+                int shown = 0;
+                for (int i = 0; i < count && (!limit || shown < limit); i++) {
                     const char *path =
                         section == DASH_PINS ? app->favorites[i] : app->dashboard.recent[i].path;
                     int destination = system_destination(path);
                     if (destination >= 0) {
                         browser_add_entry(app, system_destination_name(destination), path,
                                           ITEM_SYSTEM, destination);
+                        shown++;
                         continue;
                     }
                     struct stat status;
                     bool missing = stat(path, &status) != 0;
+                    if (browser_shortcut_hidden(app, path, !missing && S_ISDIR(status.st_mode)))
+                        continue;
                     const char *name = strrchr(path, '/');
                     char label[256];
                     snprintf(label, sizeof label, "%s%.*s",
@@ -324,6 +368,7 @@ void app_scan(App *app)
                                       : S_ISDIR(status.st_mode) ? ITEM_DIRECTORY
                                                                 : ITEM_FILE,
                                       0);
+                    shown++;
                 }
             }
         }

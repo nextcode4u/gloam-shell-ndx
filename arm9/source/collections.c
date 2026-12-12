@@ -170,6 +170,8 @@ void collections_scan(App *app)
         }
         struct stat status;
         bool missing = stat(path, &status) != 0;
+        if (browser_shortcut_hidden(app, path, !missing && S_ISDIR(status.st_mode)))
+            continue;
         const char *name = strrchr(path, '/');
         char label[256];
         snprintf(label, sizeof label, "%s%.*s", missing ? "Missing: " : "", 240,

@@ -161,12 +161,14 @@ int main(int argc, char **argv)
     char folder[PATH_CAP];
     assert(path_join(folder, argv[1], "collection-folder") && !mkdir(folder, 0777));
     write_config(argv[1],
-                 "[collections]\nversion=1\n[collection.folder]\nitem0=sd:/collection-folder\n");
+                 "[collections]\nversion=1\n[collection.folder]\nitem0=sd:/.tools/Hidden.nds\n"
+                 "item1=sd:/collection-folder\n");
     app_init(&app, argv[1], true, true);
     for (int i = 0; i < app.entry_count; i++)
         if (app.entries[i].kind == ITEM_CATEGORY && app.entries[i].target == -1)
             app.locations[CATEGORY_HOME].selected = i;
     app_open(&app);
+    assert(app.entry_count == 1 && app.entries[0].kind == ITEM_DIRECTORY);
     app_open(&app);
     assert(app.category == CATEGORY_FILES && app.collection_open == -1);
     write_config(argv[1],
