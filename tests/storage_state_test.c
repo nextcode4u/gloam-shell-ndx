@@ -28,6 +28,7 @@ int main(int argc, char **argv)
     app.game_editor.open = true;
     app.game_editor.options.values[GAME_CPU] = 1;
     app.audio.reload_requested = false;
+    app.configuration_reload_requested = app.splash_preview_requested = true;
     char folder[PATH_CAP];
     assert(path_join(folder, argv[1], "title") && !mkdir(folder, 0777));
     assert(path_join(folder, argv[1], "title/00030004") && !mkdir(folder, 0777));
@@ -44,6 +45,7 @@ int main(int argc, char **argv)
     assert(!app.system_notice_active && !app.system_notice_confirmed);
     assert(app.preferences_dirty && app.game_editor.options.values[GAME_CPU] == 1);
     assert(app.audio.reload_requested && !app.artwork.ready);
+    assert(!app.configuration_reload_requested && !app.splash_preview_requested);
     unsigned reads = app.icon_reads;
     for (int i = 0; i < 120; i++) {
         app_tick(&app);

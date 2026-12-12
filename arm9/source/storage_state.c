@@ -31,6 +31,8 @@ void storage_observe(App *app, bool present)
     app->system_notice_active = app->system_notice_confirmed = false;
     app->system_discovery_requested = false;
     app->slot1_requested = false;
+    app->configuration_reload_requested = false;
+    app->splash_preview_requested = false;
     if (app->picker.open)
         picker_close(app);
     if (app->themes.open)
