@@ -185,8 +185,8 @@ static bool read_step(App *app, Slot1Probe *p, const Slot1Operations *ops)
             slot1_crc16(p->header, 0x15E) != le16(p->header + 0x15E) || p->header[0x14] > 12)
             return false;
         p->banner_offset = le32(p->header + 0x68);
-        if (p->banner_offset < 0x8000 ||
-            p->banner_offset > (0x20000u << p->header[0x14]) - sizeof p->banner)
+        /* Even the smallest supported banner requires five 512-byte reads. */
+        if (p->banner_offset < 0x8000 || p->banner_offset > (0x20000u << p->header[0x14]) - 0xA00)
             return false;
         p->normal_flags =
             (le32(p->header + 0x60) & (CARD_TIMING | 0x00506000)) | CARD_START | CARD_RESET_HIGH;
@@ -221,6 +221,8 @@ static bool read_step(App *app, Slot1Probe *p, const Slot1Operations *ops)
         return secure_command(p, ops);
     case BANNER: {
         uint32_t address = p->banner_offset + p->banner_read;
+        if (address > (0x20000u << p->header[0x14]) - 512)
+            return false;
         if (!command(ops, (uint64_t)0xB7 << 56 | (uint64_t)address << 24,
                      p->normal_flags | CARD_BLOCK(1), p->banner + p->banner_read, 512))
             return false;
@@ -248,6 +250,7 @@ static bool read_step(App *app, Slot1Probe *p, const Slot1Operations *ops)
 void slot1_tick(App *app, Slot1Probe *probe, const Slot1Operations *ops)
 {
     bool present = app->dsi_mode && ops->present();
+    app->slot1.present = present;
     if (!present) {
         if (probe->detected || app->slot1.icon.ready) {
             memset(probe, 0, sizeof *probe);
@@ -255,7 +258,6 @@ void slot1_tick(App *app, Slot1Probe *probe, const Slot1Operations *ops)
         }
         return;
     }
-    app->slot1.present = true;
     if (app->launch_requested || app->slot1_requested || !visible(app))
         return;
     if (!probe->detected) {

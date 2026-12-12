@@ -87,8 +87,11 @@ static bool transfer(const uint8_t wire[8], uint32_t flags, void *out, size_t by
     } else if (wire[0] == 0xB7 && bytes == 512) {
         uint32_t address =
             (uint32_t)wire[1] << 24 | (uint32_t)wire[2] << 16 | (uint32_t)wire[3] << 8 | wire[4];
-        assert(address >= 0x8000 && address - 0x8000 <= sizeof banner - 512);
-        memcpy(out, banner + address - 0x8000, 512);
+        uint32_t offset = (uint32_t)header[0x68] | (uint32_t)header[0x69] << 8 |
+                          (uint32_t)header[0x6A] << 16 | (uint32_t)header[0x6B] << 24;
+        assert(address >= offset && address <= (0x20000u << header[0x14]) - 512);
+        assert(address - offset <= sizeof banner - 512);
+        memcpy(out, banner + address - offset, 512);
     } else if (bytes == 4) {
         memcpy(out, &id, sizeof id);
     } else {
@@ -160,7 +163,21 @@ int main(void)
     app.entries[0].target = 0;
     for (unsigned i = 0; i < 100; i++)
         slot1_tick(&app, &probe, &operations);
-    assert(!transfers && !powered_on);
+    assert(!transfers && !powered_on && app.slot1.present);
+    present = false;
+    slot1_tick(&app, &probe, &operations);
+    assert(!app.slot1.present);
+    fixture();
+    put32(header + 0x68, 0x20000 - 0xA00);
+    put16(header + 0x15E, slot1_crc16(header, 0x15E));
+    settle();
+    assert(app.slot1.icon.ready);
+    fixture();
+    put32(header + 0x68, 0x20000 - 0xA00);
+    put16(header + 0x15E, slot1_crc16(header, 0x15E));
+    put16(banner, 0x103);
+    settle();
+    assert(!app.slot1.icon.ready);
     fixture();
     slot1_tick(&app, &probe, &operations);
     present = false;
