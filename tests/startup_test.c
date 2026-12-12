@@ -6,6 +6,7 @@
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/stat.h>
 static App app, restored;
 static void put32(unsigned char *p, unsigned value)
 {
@@ -67,6 +68,14 @@ int main(int argc, char **argv)
     app_init_mode(&restored, root, true, true, true);
     assert(restored.recovery_mode && !restored.startup_countdown &&
            restored.auto_launch_delay == 3);
+    char folder[PATH_CAP];
+    assert(path_join(folder, root, "Folder.nds") && !mkdir(folder, 0777));
+    assert(dashboard_record_request(&app, folder));
+    app_init(&restored, root, true, true);
+    restored.startup_countdown = 1;
+    startup_tick(&restored);
+    assert(restored.startup_cancelled && !restored.launch_requested &&
+           restored.panel == PANEL_NONE);
     assert(path_join(missing, root, "Missing.nds"));
     assert(dashboard_record_request(&app, missing));
     assert(app_save(&app));

@@ -7,6 +7,7 @@
 #include "launch.h"
 #include "picker.h"
 #include <stdio.h>
+#include <sys/stat.h>
 
 void startup_prepare(App *app)
 {
@@ -39,9 +40,13 @@ void startup_tick(App *app)
     if (--app->startup_countdown)
         return;
     app->startup_cancelled = true;
-    if (picker_open_handlers(app, app->dashboard.recent[0].path))
+    const char *target = app->dashboard.recent[0].path;
+    struct stat status;
+    if (!stat(target, &status) && S_ISDIR(status.st_mode))
+        return; /* A repaired Recent shortcut can point to a folder. */
+    if (picker_open_handlers(app, target))
         return;
-    if (launch_prepare(app, app->dashboard.recent[0].path, &app->launch, app->message))
+    if (launch_prepare(app, target, &app->launch, app->message))
         app->launch_requested = app->startup_due = true;
     else {
         diagnostics_record_launch(app, LAUNCH_REPORT_REJECTED, app->message);
