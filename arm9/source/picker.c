@@ -606,7 +606,8 @@ void picker_touch(App *app, int x, int y)
         picker_batch(app, x < PICKER_BATCH_RIGHT ? -1 : 1);
         return;
     }
-    if (x < 6 || x >= 250 || y < PICKER_TOP || y >= PICKER_TOP + 7 * PICKER_ROW_HEIGHT)
+    if (x < 6 || x >= 250 || y < PICKER_TOP ||
+        y >= PICKER_TOP + PICKER_VISIBLE_ROWS * PICKER_ROW_HEIGHT)
         return;
     int selected =
         navigation_motion_index(app, app->picker.scroll, PICKER_TOP, PICKER_ROW_HEIGHT, y);
@@ -620,11 +621,17 @@ void picker_touch(App *app, int x, int y)
 void picker_tick(App *app)
 {
     PickerState *picker = &app->picker;
+    const int preview_delay = 7;
     if (picker->directory) {
         picker_scan_step(app);
         return;
     }
-    if (++picker->idle_frames != 7 ||
+    if (app->navigation_held) {
+        if (picker->idle_frames < preview_delay)
+            picker->idle_frames = 0;
+        return;
+    }
+    if (++picker->idle_frames != preview_delay ||
         (picker->kind != PICKER_SPLASH && picker->kind != PICKER_COVER &&
          picker->kind != PICKER_ICON && picker->kind != PICKER_TOP_BACKGROUND &&
          picker->kind != PICKER_BOTTOM_BACKGROUND) ||

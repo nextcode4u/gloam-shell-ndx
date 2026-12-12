@@ -196,6 +196,14 @@ int main(int argc, char **argv)
     app.storage_clock = NULL;
     finish_bounded_scan();
     assert(app.picker.count == 512 && app.picker.truncated);
+    app.navigation_held = true;
+    for (int i = 0; i < 20; i++)
+        picker_tick(&app);
+    assert(!app.picker.idle_frames && !*app.picker.status);
+    app.navigation_held = false;
+    for (int i = 0; i < 7; i++)
+        picker_tick(&app);
+    assert(strstr(app.picker.status, "Image unavailable"));
     metadata_failures();
     assert(!picker_can_batch(&app, -1) && picker_can_batch(&app, 1));
     bool seen[1000] = {false};
