@@ -79,13 +79,12 @@ bool browser_recognizes_file(const App *app, const char *name)
     if (icon_is_ds_title(name))
         return true;
     const char *extension = path_extension(name);
-    if (association_user(app, extension))
+    if (!strcasecmp(extension, "argv"))
         return true;
-    static const char *known[] = {"argv", "mp3", "wav", "mod", "png", "bmp",  "jpg", "jpeg",
-                                  "epub", "txt", "pdf", "avi", "fv",  "rvid", "sfc", "smc"};
-    for (unsigned i = 0; i < sizeof known / sizeof *known; i++)
-        if (!strcasecmp(extension, known[i]))
-            return true;
+    PlaceholderIcon type = file_type_for_path(name).icon;
+    if (type == PLACEHOLDER_GAME || type == PLACEHOLDER_AUDIO || type == PLACEHOLDER_VIDEO ||
+        type == PLACEHOLDER_BOOK || type == PLACEHOLDER_TEXT || type == PLACEHOLDER_IMAGE)
+        return true;
     return association_registered(app, name);
 }
 void browser_display_name(const App *app, const Entry *entry, char output[256])

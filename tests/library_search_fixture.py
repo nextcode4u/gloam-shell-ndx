@@ -62,6 +62,7 @@ def prepare(root):
     rows = [(f'roms/Game{n:04}.txt', 0) for n in range(1300)]
     rows += [('apps/Player.nds', 0), ('media/books/Überblick.txt', 0), ('media/books/日本語.txt', 0),
              ('extra/Notes.md', 0), ('media/Standalone.png', 0), ('roms/Unsupported.weird', 0),
+             ('media/Unbound audio.flac', 0),
              ('roms/Collection/Deep/Scoped.nds', 0), ('roms/Collection-extra/Escape.txt', 0),
              ('roms/.Hidden/Hidden game.txt', 1), ('roms/System game.txt', 2),
              ('outside/Ignore game.txt', 0), ('roms/MovedAway.txt', 0),

@@ -255,6 +255,8 @@ int main(int argc, char **argv)
     library_search_scope(&app); /* Continue checking all libraries. */
     query("Standalone");
     assert(app.search->count == 1); /* A known image type does not require a player. */
+    query("Unbound audio");
+    assert(app.search->count == 1); /* Common media stays visible without a player installed. */
     query("Unsupported");
     assert(!app.search->count);
     query("Player");
