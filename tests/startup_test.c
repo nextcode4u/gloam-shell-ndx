@@ -51,6 +51,14 @@ int main(int argc, char **argv)
     for (int i = 0; i < 200; i++)
         startup_tick(&restored);
     assert(!restored.launch_requested);
+    char hidden[PATH_CAP];
+    assert(path_join(hidden, root, ".utilities/Probe.nds"));
+    assert(dashboard_record_request(&app, hidden));
+    app_init(&restored, root, true, true);
+    assert(!restored.startup_countdown);
+    restored.show_hidden = true;
+    startup_prepare(&restored);
+    assert(restored.startup_countdown == 180);
     app_init_mode(&restored, root, true, true, true);
     assert(restored.recovery_mode && !restored.startup_countdown &&
            restored.auto_launch_delay == 3);

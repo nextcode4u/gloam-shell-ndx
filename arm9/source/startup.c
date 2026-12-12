@@ -2,6 +2,7 @@
  * return to a usable browser and cannot restart the countdown this session. */
 #include "startup.h"
 #include "app.h"
+#include "browser.h"
 #include "diagnostics.h"
 #include "launch.h"
 #include "picker.h"
@@ -15,7 +16,8 @@ void startup_prepare(App *app)
         !app->tab_config_skipped && app->dashboard.config.enabled[DASH_RECENT] &&
         app->dashboard.recent_count &&
         (app->auto_launch_delay == 3 || app->auto_launch_delay == 5 ||
-         app->auto_launch_delay == 10))
+         app->auto_launch_delay == 10) &&
+        !browser_shortcut_hidden(app, app->dashboard.recent[0].path, false))
         app->startup_countdown = (unsigned)app->auto_launch_delay * 60;
 }
 void startup_cancel(App *app)
