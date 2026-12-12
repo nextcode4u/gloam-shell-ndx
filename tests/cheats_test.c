@@ -592,6 +592,17 @@ int main(int argc, char **argv)
     app_category(&app, CATEGORY_GAMES);
     cheats_open(&app);
     assert(app.cheats && app.cheats->record);
+    for (int i = 0; i < app.cheats->count; i++) {
+        if (app.cheats->entries[i].folder) {
+            cheats_toggle(app.cheats, i);
+            break;
+        }
+    }
+    app.storage_ready = false;
+    assert(cheats_close(&app) && !app.cheats);
+    app.storage_ready = true;
+    cheats_open(&app);
+    assert(app.cheats && app.cheats->record);
     for (int i = 0; i < 30; i++) {
         cheats_move(&app, 1);
         cheats_activate(&app);

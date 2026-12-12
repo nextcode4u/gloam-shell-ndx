@@ -17,6 +17,7 @@ typedef struct CheatState {
     size_t record_bytes;
     CheatEntry entries[CHEAT_ENTRY_CAP];
     int count, selected, scroll;
+    bool initial_selection[CHEAT_ENTRY_CAP];
     unsigned text_started_frame;
     bool open;
 } CheatState;

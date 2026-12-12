@@ -36,6 +36,8 @@ void cheats_open(App *app)
         return;
     }
     cheats_load(state, app->root, entry->path);
+    for (int i = 0; i < state->count; i++)
+        state->initial_selection[i] = state->entries[i].selected;
     app->cheats = state;
     state->open = true;
     state->text_started_frame = app->frame_count;
@@ -81,7 +83,14 @@ bool cheats_close(App *app)
     CheatState *state = app->cheats;
     if (!state)
         return true;
-    if (state->record && (!app->storage_ready || !cheats_save(state, app->root))) {
+    bool changed = false;
+    for (int i = 0; i < state->count; i++)
+        if (!state->entries[i].folder &&
+            state->entries[i].selected != state->initial_selection[i]) {
+            changed = true;
+            break;
+        }
+    if (changed && (!app->storage_ready || !cheats_save(state, app->root))) {
         path_copy(state->status, "Save failed: check SD access", sizeof state->status);
         return false;
     }
