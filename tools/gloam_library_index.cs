@@ -57,6 +57,11 @@ public static class GloamLibraryIndex
         if ((attributes & FileAttributes.System) != 0) flags |= 2;
         return flags;
     }
+    static bool IsCoverSidecar(string image)
+    {
+        string content = Path.Combine(Path.GetDirectoryName(image), Path.GetFileNameWithoutExtension(image));
+        return File.Exists(content) || Directory.Exists(content);
+    }
     static string[] Entries(string directory, bool folders, string cancel)
     {
         var entries = new List<string>();
@@ -134,7 +139,7 @@ public static class GloamLibraryIndex
                         ((extension.Equals(".png", StringComparison.OrdinalIgnoreCase) ||
                           extension.Equals(".jpg", StringComparison.OrdinalIgnoreCase) ||
                           extension.Equals(".jpeg", StringComparison.OrdinalIgnoreCase)) &&
-                         File.Exists(Path.Combine(Path.GetDirectoryName(file), Path.GetFileNameWithoutExtension(file))))) {
+                         IsCoverSidecar(file))) {
                         skipped++; continue;
                     }
                     string relative = file.Substring(root.Length).Replace('\\', '/');

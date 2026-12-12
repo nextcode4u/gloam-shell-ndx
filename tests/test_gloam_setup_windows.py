@@ -121,11 +121,13 @@ class GloamSetupTests(unittest.TestCase):
         files = ['roms/Nintendo DS/Original.nds', 'roms/Nintendo DS/Original.nds.png',
                  'roms/Nintendo DS/saves/Original.sav', 'roms/bios/authored.bin',
                  'roms/cover.png', 'roms/README.txt', 'media/books/Überblick.txt',
+                 'media/books/Volume One.png',
                  'apps/Player.nds', 'custom/日本語.txt']
         for name in files:
             path = self.sd / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(b'Original non-runnable fixture, no ROM or firmware.')
+        (self.sd / 'media/books/Volume One').mkdir()
         (state / 'state.ini').write_text('version=1\nfuture_option=keep\n')
         before = {name: (self.sd / name).read_bytes() for name in files}
         work = self.root / 'index work'
