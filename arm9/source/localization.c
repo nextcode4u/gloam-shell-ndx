@@ -64,11 +64,16 @@ void localization_adjust(App *app, int direction)
     SettingsState *state = &app->settings;
     if (state->locale_count < 2)
         localization_scan(app);
-    unsigned current = 0;
+    unsigned current = state->locale_count;
     for (unsigned i = 0; i < state->locale_count; i++)
-        if (!strcmp(state->locales[i], app->interface_language))
+        if (!strcmp(state->locales[i], app->interface_language)) {
             current = i;
-    current = (current + (direction < 0 ? state->locale_count - 1 : 1)) % state->locale_count;
+            break;
+        }
+    if (current == state->locale_count)
+        current = direction < 0 ? state->locale_count - 1 : 0;
+    else
+        current = (current + (direction < 0 ? state->locale_count - 1 : 1)) % state->locale_count;
     path_copy(app->interface_language, state->locales[current], sizeof app->interface_language);
     localization_load(app);
     app_scan(app);

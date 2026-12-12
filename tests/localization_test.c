@@ -47,6 +47,12 @@ int main(int argc, char **argv)
     assert(app_save(&restored));
     app_init(&restored, argv[1], true, true);
     assert(!strcmp(restored.interface_language, "sample") && restored.language.loaded);
+    strcpy(restored.interface_language, "removed");
+    localization_adjust(&restored, 1);
+    assert(!strcmp(restored.interface_language, "auto"));
+    strcpy(restored.interface_language, "removed");
+    localization_adjust(&restored, -1);
+    assert(!strcmp(restored.interface_language, "sample"));
     assert(!ui_locale_valid("../escape") && !ui_locale_valid("ja.ini") && !ui_locale_valid(""));
     assert(ui_locale_valid("pt-BR") && ui_locale_valid("zh_Hant"));
     ui_language_load_selected(&restored.language, argv[1], true, "../escape");
