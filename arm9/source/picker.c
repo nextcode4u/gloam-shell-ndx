@@ -64,8 +64,9 @@ static void finish_scan(App *app)
 {
     PickerState *picker = &app->picker;
     cancel_scan(picker);
-    if (!picker->failed && *picker->restore_path && restore_index(picker) < 0 && picker->batch) {
-        /* The old folder disappeared. One retry restores a usable first batch. */
+    if (!picker->failed && picker->batch &&
+        (!picker->scan_count || (*picker->restore_path && restore_index(picker) < 0))) {
+        /* A removed entry or a smaller directory can invalidate the batch. */
         picker->batch = 0;
         picker_scan_begin(app);
         return;

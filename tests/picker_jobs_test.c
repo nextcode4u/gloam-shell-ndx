@@ -217,6 +217,11 @@ int main(int argc, char **argv)
     }
     for (int i = 0; i < 1000; i++)
         assert(seen[i]);
+    app.picker.batch = 2; /* Stale page after the folder shrinks. */
+    picker_scan_begin(&app);
+    finish_bounded_scan();
+    assert(!app.picker.failed && app.picker.batch == 0 && app.picker.count == ENTRY_CAP);
+    picker_batch(&app, 1);
     render_app(&app, top, bottom, "12:00");
     assert(picker_can_batch(&app, -1) && picker_can_batch(&app, 1));
     picker_touch(&app, 240, 8); /* Last batch wraps to the first. */
