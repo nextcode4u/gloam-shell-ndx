@@ -113,8 +113,16 @@ int main(int argc, char **argv)
     copy_file("tests/fixtures/cover.jpg", sidecar);
     artwork_load(&app);
     assert(!strcmp(app.artwork.source, "Sidecar JPEG"));
+    char folder[PATH_CAP];
+    assert(path_join(folder, root, "roms/Season One") && !mkdir(folder, 0777));
+    assert(path_join(sidecar, root, "roms/Season One.png"));
+    copy_file("tests/fixtures/cover-example.png", sidecar);
     browser_refresh(&app);
     assert(artwork_cache_decodes() == 0);
+    assert(app.entry_count == 2 && app.entries[0].kind == ITEM_DIRECTORY);
+    app.locations[CATEGORY_GAMES].selected = 0;
+    artwork_load(&app);
+    assert(app.artwork.ready && !strcmp(app.artwork.source, "Sidecar PNG"));
     /* A RAM reset must reuse prepared pixels without another image decode. */
     artwork_disk_cache_configure(root, true);
     assert(artwork_disk_cache_clear());

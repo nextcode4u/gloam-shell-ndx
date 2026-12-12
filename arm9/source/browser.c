@@ -236,7 +236,8 @@ void browser_scan_step(App *app)
             snprintf(base, sizeof base, "%.*s", (int)(dot - record.name), record.name);
             struct stat cover_target;
             if (path_join(original, app->locations[app->category].path, base) &&
-                !stat(original, &cover_target) && S_ISREG(cover_target.st_mode))
+                !stat(original, &cover_target) &&
+                (S_ISREG(cover_target.st_mode) || S_ISDIR(cover_target.st_mode)))
                 continue;
         }
         char path[PATH_CAP];

@@ -240,6 +240,7 @@ int main(int argc, char **argv)
         fixture_count = (unsigned)count;
     }
     char folder[PATH_CAP], path[PATH_CAP];
+    assert(path_join(path, argv[1], "cover.png") && !mkdir(path, 0777));
     assert(path_join(folder, argv[1], "roms") && !mkdir(folder, 0777));
     for (unsigned i = 0; i < fixture_count; i++) {
         char name[32];
@@ -249,6 +250,12 @@ int main(int argc, char **argv)
         assert(file && !fclose(file));
     }
     app_init(&app, argv[1], true, true);
+    app_category(&app, CATEGORY_FILES);
+    bool found_cover_folder = false;
+    for (int i = 0; i < app.entry_count; i++)
+        if (!strcmp(app.entries[i].name, "cover.png"))
+            found_cover_folder = app.entries[i].kind == ITEM_DIRECTORY;
+    assert(found_cover_folder);
     app_category(&app, CATEGORY_GAMES);
     assert(app.entry_count == 512 && app.truncated);
     ItemPreferences item;

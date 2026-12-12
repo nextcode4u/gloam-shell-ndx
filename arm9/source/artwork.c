@@ -119,7 +119,7 @@ static bool artwork_candidate(App *app, const Entry *entry, Artwork *artwork, bo
         }
     } else if (stage <= 3) {
         unsigned suffix = stage - 1;
-        if (entry->kind == ITEM_FILE &&
+        if ((entry->kind == ITEM_FILE || entry->kind == ITEM_DIRECTORY) &&
             snprintf(path, sizeof path, "%s%s", entry->path, suffixes[suffix]) < (int)sizeof path &&
             prepare_artwork(artwork, resolved, path, false, hint_safe)) {
             snprintf(artwork->source, sizeof artwork->source,

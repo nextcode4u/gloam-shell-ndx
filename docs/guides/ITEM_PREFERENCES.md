@@ -11,7 +11,7 @@ shortcuts, and for folders. Limits remain 512x512 pixels and 1 MiB encoded PNG.
 A missing/invalid assigned image falls back to automatic lookup:
 
 1. Explicit per-item assignment.
-2. `filename.ext.png` sidecar for a file.
+2. `filename.ext.png` beside a file, or `Folder name.png` beside a folder.
 3. Folder `cover.png`.
 4. Native NDS/DSi banner, where applicable.
 
