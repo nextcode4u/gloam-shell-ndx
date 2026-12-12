@@ -23,6 +23,7 @@ int main(int argc, char **argv)
     app_category(&app, CATEGORY_GAMES);
     app.preferences_dirty = true;
     app.launch_requested = app.system_menu_requested = true;
+    app.system_notice_active = app.system_notice_confirmed = true;
     app.settings.open = true;
     app.game_editor.open = true;
     app.game_editor.options.values[GAME_CPU] = 1;
@@ -40,6 +41,7 @@ int main(int argc, char **argv)
     assert(!app.installed_catalog.scanning && !app.installed_catalog.directory);
     assert(!app.installed_discovery_requested && !app.startup_countdown && !app.startup_due);
     assert(!app.launch_requested && !app.system_menu_requested && !app.settings.open);
+    assert(!app.system_notice_active && !app.system_notice_confirmed);
     assert(app.preferences_dirty && app.game_editor.options.values[GAME_CPU] == 1);
     assert(app.audio.reload_requested && !app.artwork.ready);
     unsigned reads = app.icon_reads;

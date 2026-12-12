@@ -28,6 +28,7 @@ void storage_observe(App *app, bool present)
     app->launch_requested = false;
     app->system_menu_requested = false;
     app->system_title_requested = -1;
+    app->system_notice_active = app->system_notice_confirmed = false;
     app->system_discovery_requested = false;
     app->slot1_requested = false;
     if (app->picker.open)
