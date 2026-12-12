@@ -265,7 +265,8 @@ def rollback(private: Path, backup: Path, journal: dict) -> None:
             old = read_record(old_path)
             if digest(old) != record["old_sha256"]:
                 raise ValueError("Recovery backup checksum differs")
-        plans.append((target, old))
+        if current != record["old_sha256"]:
+            plans.append((target, old))
     for target, old in plans:
         if old is None:
             target.unlink(missing_ok=True)

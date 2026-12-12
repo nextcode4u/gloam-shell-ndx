@@ -214,6 +214,16 @@ class ConfigurationTests(unittest.TestCase):
         self.assertEqual((target / "state.ini").read_bytes(), b"version=1\noriginal=1\n")
         self.assertEqual(config.recover_configuration(self.target), 0)
 
+    def test_recovery_does_not_rewrite_records_already_restored(self):
+        target, backup, _ = self.recovery_fixture()
+        record = target / "state.ini"
+        record.write_bytes((backup / "old/state.ini").read_bytes())
+        with patch.object(config, "atomic_write", wraps=config.atomic_write) as write:
+            self.assertEqual(config.recover_configuration(self.target), 1)
+        self.assertEqual([call.args[0] for call in write.call_args_list],
+                         [backup / "transaction.json"])
+        self.assertFalse((target / "games/0123456789abcdef.ini").exists())
+
     def test_redirected_record_is_rejected(self):
         target = config.private_directory(self.target)
         outside = self.root / "outside.ini"
