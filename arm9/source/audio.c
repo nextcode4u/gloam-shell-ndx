@@ -55,7 +55,7 @@ bool audio_read_wav(AudioClip *clip, const char *path, size_t limit)
             break;
         }
         if (!memcmp(header, "fmt ", 4)) {
-            if (size < 16 || fread(header, 1, 16, file) != 16) {
+            if (format || size < 16 || fread(header, 1, 16, file) != 16) {
                 valid = false;
                 break;
             }
@@ -63,7 +63,13 @@ bool audio_read_wav(AudioClip *clip, const char *path, size_t limit)
             format = le16(header) == 1 && le16(header + 2) == 1 && rate >= 8000 && rate <= 48000 &&
                      le16(header + 12) == 2 && le16(header + 14) == 16 &&
                      le32(header + 8) == rate * 2;
+            if (!format)
+                valid = false;
         } else if (!memcmp(header, "data", 4)) {
+            if (data_start) {
+                valid = false;
+                break;
+            }
             data_start = offset + 8;
             data_size = size;
         }

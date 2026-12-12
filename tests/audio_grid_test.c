@@ -109,6 +109,15 @@ static void audio_boundaries(const char *root, const char *valid_path)
     FILE *file = fopen(path, "wb");
     assert(file && fwrite(wave, 1, sizeof wave, file) == sizeof wave && !fclose(file));
     assert(!audio_read_wav(&clip, path, AUDIO_MUSIC_CAP));
+    /* A second data chunk must not silently replace the first one. */
+    unsigned char duplicate[60] = {0};
+    memcpy(duplicate, wave, 48);
+    memcpy(duplicate + 48, wave + 36, 12);
+    put32(duplicate + 4, sizeof duplicate - 8);
+    file = fopen(path, "wb");
+    assert(file && fwrite(duplicate, 1, sizeof duplicate, file) == sizeof duplicate &&
+           !fclose(file));
+    assert(!audio_read_wav(&clip, path, AUDIO_MUSIC_CAP));
     /* Reject huge tracks without reading or walking their cluster chain. */
     file = fopen(path, "wb");
     assert(file && !ftruncate(fileno(file), 8 * 1024 * 1024) && !fclose(file));
