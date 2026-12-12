@@ -282,9 +282,11 @@ bool item_preferences_save(const char *root, const char *content, const ItemPref
 {
     item_preferences_display_clear();
     int bucketed = storage_layout(root);
+    if (bucketed < 0)
+        return false;
     ItemPreferences previous;
-    RecordStatus inspected = load_item(root, content, &previous, true);
-    if (bucketed < 0 || (inspected != RECORD_VALID && inspected != RECORD_MISSING))
+    RecordStatus inspected = load_item_layout(root, content, &previous, true, bucketed);
+    if (inspected != RECORD_VALID && inspected != RECORD_MISSING)
         return false;
     char key[PATH_CAP], cover[PATH_CAP] = "", application[PATH_CAP] = "", icon[PATH_CAP] = "";
     char path[PATH_CAP], temporary[PATH_CAP], backup[PATH_CAP], directory[PATH_CAP];

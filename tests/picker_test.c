@@ -16,7 +16,8 @@
 #include <sys/stat.h>
 
 static App app;
-static const char *watched_current, *watched_backup;
+static const char *watched_current, *watched_backup, *watched_layout;
+static unsigned layout_reads;
 static FILE *failed_stream;
 static unsigned record_opens, failed_record_opens;
 static bool inject_failure;
@@ -27,6 +28,8 @@ int __real_fstat(int, struct stat *);
 size_t __real_fread(void *, size_t, size_t, FILE *);
 FILE *__wrap_fopen(const char *path, const char *mode)
 {
+    if (watched_layout && *mode == 'r' && !strcmp(path, watched_layout))
+        layout_reads++;
     bool watched = inject_failure && *mode == 'r' &&
                    ((watched_current && !strcmp(path, watched_current)) ||
                     (watched_backup && !strcmp(path, watched_backup))) &&
@@ -273,8 +276,15 @@ static void assignment_edit_failures(const char *root)
             }
         }
     }
-    /* Completely inspected damage can still recover without clearing other fields. */
+    /* Save uses one layout decision for inspection and writing. */
+    char layout[PATH_CAP];
+    assert(path_preferences_file(layout, root, "item-storage.ini"));
+    watched_layout = layout;
+    layout_reads = 0;
     assert(item_preferences_save(root, entry->path, &original));
+    assert(layout_reads == 1);
+    watched_layout = NULL;
+    /* Completely inspected damage can still recover without clearing other fields. */
     copy_record(current, backup);
     FILE *damaged = fopen(current, "w");
     assert(damaged && fputs("version=1\ncover=invalid\n", damaged) >= 0 && !fclose(damaged));
