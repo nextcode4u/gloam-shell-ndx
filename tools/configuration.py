@@ -298,13 +298,16 @@ def recover_configuration(sd: Path) -> int:
     return count
 
 
-def import_configuration(sd: Path, source: Path) -> Path:
+def import_configuration(sd: Path, source: Path) -> Path | None:
     records = read_archive(source)  # Entire archive is checked before any target write.
     private = private_directory(sd)
     recover_configuration(sd)
     # Resolve/check every destination before creating the backup transaction.
     targets = {name: record_path(private, name) for name in records}
     old = {name: read_record(path) if path.exists() else None for name, path in targets.items()}
+    records = {name: data for name, data in records.items() if data != old[name]}
+    if not records:
+        return None
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
     backups = private / "configuration-backups"
     if backups.is_symlink():
@@ -351,9 +354,12 @@ def main() -> None:
             )
         elif args.action == "import":
             backup = import_configuration(args.sd, args.archive)
-            print(
-                f"Restored configuration; original files are backed up at {backup}. Restart the frontend."
-            )
+            if backup is None:
+                print("The selected configuration already matches the SD card.")
+            else:
+                print(
+                    f"Restored configuration; original files are backed up at {backup}. Restart the frontend."
+                )
         else:
             print(f"Recovered {recover_configuration(args.sd)} interrupted imports")
     except (OSError, ValueError, KeyError, TypeError, zipfile.BadZipFile) as error:

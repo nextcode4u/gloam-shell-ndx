@@ -67,6 +67,18 @@ class ConfigurationTests(unittest.TestCase):
             )
         self.assertEqual((self.source / "roms/save.sav").read_bytes(), b"untouched game save")
 
+    def test_import_preserves_identical_records_without_writing(self):
+        target = config.private_directory(self.target)
+        state = target / "state.ini"
+        state.write_bytes((self.private / "state.ini").read_bytes())
+        backup = config.import_configuration(self.target, self.archive)
+        journal = json.loads((backup / "transaction.json").read_text())
+        self.assertEqual([item["path"] for item in journal["files"]],
+                         ["games/0123456789abcdef.ini"])
+        with patch.object(config, "atomic_write") as write:
+            self.assertIsNone(config.import_configuration(self.target, self.archive))
+        write.assert_not_called()
+
     def test_reject_paths_checksum_duplicates_and_non_configuration(self):
         for name in [
             "../state.ini",
