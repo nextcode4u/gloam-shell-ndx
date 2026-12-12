@@ -121,6 +121,13 @@ static void read_failures(const char *root)
     assert(file && fwrite("\0hidden", 1, 7, file) == 7 && !fclose(file));
     app.show_icon_labels = true;
     assert(!appearance_load(&app, 0) && app.show_icon_labels);
+    file = fopen(watched_path, "wb");
+    assert(file &&
+           fputs("version=1\nname=Travel\ntheme=\nvalues=0,0,0,0,0,1,0,-1\n"
+                 "top=\rbogus\nbottom=\nicon_labels=0\n",
+                 file) >= 0 &&
+           !fclose(file));
+    assert(!appearance_load(&app, 0) && app.show_icon_labels);
     watched_path[0] = 0;
 }
 int main(int argc, char **argv)

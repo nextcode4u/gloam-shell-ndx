@@ -103,12 +103,20 @@ static bool read_preset(App *app, const char *path)
     size_t bytes = 0;
     bool valid = true;
     while (fgets(line, sizeof line, file)) {
-        bytes += strlen(line);
+        size_t length = strlen(line);
+        bytes += length;
         if (++lines > 9 || (!strchr(line, '\n') && !feof(file))) {
             valid = false;
             break;
         }
-        line[strcspn(line, "\r\n")] = 0;
+        if (length && line[length - 1] == '\n')
+            line[--length] = 0;
+        if (length && line[length - 1] == '\r')
+            line[--length] = 0;
+        if (strchr(line, '\r')) {
+            valid = false;
+            break;
+        }
         unsigned field = 0;
         if (!strcmp(line, "version=1"))
             field = 1;
