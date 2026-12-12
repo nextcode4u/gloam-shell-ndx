@@ -531,7 +531,10 @@ bool browser_reveal_file(App *app, const char *path)
     char *slash = strrchr(directory, '/');
     if (!slash)
         return false;
-    slash[1] = 0;
+    if (slash == directory || slash[-1] == ':')
+        slash[1] = 0;
+    else
+        *slash = 0;
     int tab = CATEGORY_FILES;
     size_t best = 0;
     for (int i = CATEGORY_GAMES; i < app->tab_count; i++)
@@ -540,7 +543,7 @@ bool browser_reveal_file(App *app, const char *path)
             best = strlen(app->tabs[i].home);
             tab = i;
         }
-    app_category(app, tab);
+    app_select_category(app, tab);
     Location *location = &app->locations[tab];
     path_copy(location->path, directory, PATH_CAP);
     location->selected = location->scroll = location->batch = 0;

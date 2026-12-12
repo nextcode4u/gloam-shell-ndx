@@ -229,7 +229,7 @@ void app_init(App *app, const char *root, bool storage, bool dsi)
     app_init_mode(app, root, storage, dsi, false);
 }
 
-void app_category(App *app, int c)
+void app_select_category(App *app, int c)
 {
     library_search_close(app);
     inspection_close(app);
@@ -244,6 +244,10 @@ void app_category(App *app, int c)
     tabs_display_restore(app);
     tabs_ensure_visible(app);
     app->panel = PANEL_NONE;
+}
+void app_category(App *app, int c)
+{
+    app_select_category(app, c);
     app_scan(app);
     app_mark_navigation_dirty(app);
 }

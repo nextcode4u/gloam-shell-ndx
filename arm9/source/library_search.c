@@ -599,8 +599,8 @@ void library_search_locate(App *app)
         strcpy(s->status, "File moved or disappeared. Refresh the index in desktop Setup.");
         return;
     }
-    library_search_close(app);
-    browser_reveal_file(app, path);
+    if (!browser_reveal_file(app, path))
+        strcpy(s->status, "Could not open the result folder. Check SD access.");
 }
 
 void library_search_touch(App *app, int x, int y)

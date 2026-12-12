@@ -11,6 +11,8 @@ void app_init_progress(App *app, const char *root, bool storage, bool dsi, bool 
 /* Asset loaders yield presentation work only during a progress-enabled boot. */
 void app_loading_checkpoint(void);
 void app_category(App *app, int category);
+/* Switch tab state before an explicit path seek opens its destination. */
+void app_select_category(App *app, int category);
 void app_move(App *app, int delta);
 void app_rail_toggle(App *app);
 void app_rail_move(App *app, int direction);

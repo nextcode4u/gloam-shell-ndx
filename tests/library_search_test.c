@@ -17,6 +17,13 @@
 
 static App app;
 static unsigned index_reads;
+static unsigned directory_opens;
+void *__real_directory_scan_open(const char *path);
+void *__wrap_directory_scan_open(const char *path)
+{
+    directory_opens++;
+    return __real_directory_scan_open(path);
+}
 static unsigned clock_line;
 static unsigned slow_storage_clock(void)
 {
@@ -257,8 +264,12 @@ int main(int argc, char **argv)
     app.filter_recognized = true;
     query("Game0012");
     assert(app.search->count == 1); /* Recognized TXT files also appear in browsing. */
+    unsigned scans = directory_opens;
     library_search_locate(&app);
     assert(!app.search && app_selected(&app) && app.filter_recognized);
+    assert(directory_opens == scans + 1);
+    const char *folder_path = app.locations[app.category].path;
+    assert(folder_path[strlen(folder_path) - 1] != '/');
     assert(strstr(app_selected(&app)->path, "/Game0012.txt"));
     assert(library_search_open(&app));
     library_search_scope(&app); /* Continue checking all libraries. */
