@@ -15,7 +15,7 @@ static App app;
 static LaunchPlan plan;
 static char error[160], path[PATH_CAP];
 static int shortcut_read_limit = -1;
-static bool count_shortcut_seeks, fail_shortcut_close;
+static bool count_shortcut_seeks, fail_shortcut_close, append_shortcut;
 static unsigned shortcut_seeks;
 int __real_fseek(FILE *, long, int);
 int __wrap_fseek(FILE *file, long offset, int whence)
@@ -30,9 +30,18 @@ int __wrap_fclose(FILE *file)
     int result = __real_fclose(file);
     return fail_shortcut_close ? EOF : result;
 }
+static void maybe_grow_shortcut(void)
+{
+    if (!append_shortcut)
+        return;
+    append_shortcut = false;
+    FILE *append = fopen(path, "ab");
+    assert(append && fputs(" unexpected-argument", append) >= 0 && !fclose(append));
+}
 size_t __real_fread(void *, size_t, size_t, FILE *);
 size_t __wrap_fread(void *data, size_t size, size_t count, FILE *file)
 {
+    maybe_grow_shortcut();
     if (shortcut_read_limit < 0)
         return __real_fread(data, size, count, file);
     size_t limit = (size_t)shortcut_read_limit;
@@ -43,6 +52,7 @@ size_t __wrap_fread(void *data, size_t size, size_t count, FILE *file)
 size_t __real___fread_chk(void *, size_t, size_t, size_t, FILE *);
 size_t __wrap___fread_chk(void *data, size_t capacity, size_t size, size_t count, FILE *file)
 {
+    maybe_grow_shortcut();
     if (shortcut_read_limit >= 0 && count > (size_t)shortcut_read_limit)
         count = (size_t)shortcut_read_limit;
     return __real___fread_chk(data, capacity, size, count, file);
@@ -139,6 +149,10 @@ int main(int argc, char **argv)
         shortcut_read_limit = -1;
         assert(strstr(error, "reading") && !plan.arguments.count);
     }
+    shortcut(root, "/probe.nds");
+    append_shortcut = true;
+    assert(!arguments_read(path, &plan.arguments, error));
+    assert(!append_shortcut && !plan.arguments.count && strstr(error, "reading"));
     shortcut(root, "/probe.nds ''");
     assert(!arguments_read(path, &plan.arguments, error));
     assert(!plan.arguments.count);

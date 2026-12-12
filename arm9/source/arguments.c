@@ -56,7 +56,7 @@ bool arguments_read(const char *path, ArgumentList *args, char error[160])
         snprintf(error, 160, "Not enough memory for shortcut.");
         return false;
     }
-    bool valid = fread(input, 1, size, file) == size && !ferror(file);
+    bool valid = fread(input, 1, size, file) == size && fgetc(file) == EOF && !ferror(file);
     if (fclose(file))
         valid = false;
     if (!valid) {
