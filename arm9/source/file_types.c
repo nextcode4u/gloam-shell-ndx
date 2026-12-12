@@ -120,11 +120,18 @@ EntryFileType file_type_for_path(const char *path)
     size_t length = strlen(path);
     if (length > 8 && !strcasecmp(path + length - 8, ".fb2.zip"))
         return (EntryFileType){PLACEHOLDER_BOOK, "BOOK"};
-    /* .md is also Markdown. Only the conventional ROM tree implies Genesis. */
-    if (!strcasecmp(extension, "md"))
-        for (const char *p = path; *p; p++)
-            if (*p == '/' && !strncasecmp(p + 1, "roms/", 5))
+    /* Match the supplied Genesis folder rule without labelling other ROM
+     * folders' Markdown notes as cartridges. Custom associations stay separate. */
+    if (!strcasecmp(extension, "md")) {
+        const char *component = path;
+        const char genesis[] = "roms/Genesis/";
+        while (component) {
+            if (!strncasecmp(component, genesis, sizeof genesis - 1))
                 return (EntryFileType){PLACEHOLDER_GAME, "GENESIS"};
+            const char *slash = strchr(component, '/');
+            component = slash ? slash + 1 : NULL;
+        }
+    }
     size_t first = 0, last = sizeof extensions / sizeof *extensions;
     while (first < last) {
         size_t middle = first + (last - first) / 2;

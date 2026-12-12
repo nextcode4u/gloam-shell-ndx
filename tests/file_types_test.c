@@ -39,6 +39,10 @@ int main(void)
     assert(entry_file_type(&entry).icon == PLACEHOLDER_GAME);
     strcpy(entry.path, "sd:/media/readme.md");
     assert(entry_file_type(&entry).icon == PLACEHOLDER_TEXT);
+    strcpy(entry.path, "sd:/roms/SNES/readme.md");
+    assert(entry_file_type(&entry).icon == PLACEHOLDER_TEXT);
+    strcpy(entry.path, "sd:/roms/Genesis extras/readme.md");
+    assert(entry_file_type(&entry).icon == PLACEHOLDER_TEXT);
     entry.kind = ITEM_DIRECTORY;
     strcpy(entry.name, "music.mp3");
     assert(entry_file_type(&entry).icon == PLACEHOLDER_FOLDER);
