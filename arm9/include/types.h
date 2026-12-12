@@ -204,7 +204,7 @@ typedef struct {
     int selected, scroll;
     unsigned text_started_frame;
     char path[PATH_CAP], status[160];
-    GameOptions options, inherited;
+    GameOptions options, inherited, original;
 } GameEditor;
 typedef enum {
     BOOTSTRAP_LOG_KEEP,

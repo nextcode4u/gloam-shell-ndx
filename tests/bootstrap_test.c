@@ -319,7 +319,7 @@ static void editor_read_failures(const char *root, const char *game)
         game_options_defaults(&missing, !defaults);
         assert(!memcmp(&app.game_editor.options, &missing, sizeof missing));
         assert(game_editor_close(&app));
-        assert(!remove(current));
+        assert(access(current, F_OK) && errno == ENOENT);
         assert(!rename(held_current, current) && !rename(held_backup, backup));
     }
 }
@@ -696,6 +696,7 @@ int main(int argc, char **argv)
     GameOptions saved;
     assert(game_options_read(root, game, &saved) && !memcmp(&saved, &edited, sizeof saved));
     app_panel_activate(&app);
+    game_editor_adjust(&app, 1);
     path_copy(app.game_editor.path, "/outside/title.nds", PATH_CAP);
     app_back(&app);
     assert(app.game_editor.open && *app.game_editor.status); /* Save failure stays in editor. */

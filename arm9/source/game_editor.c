@@ -40,7 +40,7 @@ void game_editor_open(App *app, bool defaults)
     editor->inherited = inherited;
     if (!defaults)
         path_copy(editor->path, entry->path, PATH_CAP);
-    editor->options = options;
+    editor->options = editor->original = options;
     editor->open = true;
     if (app->panel != PANEL_ACTIONS)
         app->panel = PANEL_NONE;
@@ -58,7 +58,9 @@ void game_editor_move(App *app, int direction)
 bool game_editor_close(App *app)
 {
     GameEditor *editor = &app->game_editor;
-    if (!game_options_write(app->root, editor->path, &editor->options)) {
+    bool changed =
+        memcmp(editor->options.values, editor->original.values, sizeof editor->options.values) != 0;
+    if (changed && !game_options_write(app->root, editor->path, &editor->options)) {
         path_copy(editor->status, "Save failed: check SD access", sizeof editor->status);
         return false;
     }
