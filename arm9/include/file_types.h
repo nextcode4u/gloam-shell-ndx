@@ -26,5 +26,6 @@ typedef struct {
 } EntryFileType;
 /* Presentation only: never opens files or changes associations/launch routes. */
 EntryFileType entry_file_type(const Entry *entry);
+EntryFileType file_type_for_path(const char *path);
 const char *placeholder_label(PlaceholderIcon icon);
 #endif
