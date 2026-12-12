@@ -117,6 +117,14 @@ class ConfigurationTests(unittest.TestCase):
                 config.import_configuration(self.target, bad)
             self.assertFalse((self.target / config.OWNER / "state.ini").exists())
 
+    def test_archive_without_manifest_has_a_clear_error(self):
+        missing = self.root / "missing-manifest.zip"
+        with zipfile.ZipFile(missing, "w") as archive:
+            archive.writestr("state.ini", b"version=1\n")
+        with self.assertRaisesRegex(ValueError, "missing manifest.json"):
+            config.import_configuration(self.target, missing)
+        self.assertEqual(list(self.target.iterdir()), [])
+
     def test_malformed_manifest_shapes_leave_the_target_untouched(self):
         with zipfile.ZipFile(self.archive) as archive:
             original = {name: archive.read(name) for name in archive.namelist()}

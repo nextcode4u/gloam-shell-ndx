@@ -189,6 +189,8 @@ def read_archive(source: Path) -> dict[str, bytes]:
                 > (MAX_TOTAL_BYTES if entry.filename == "manifest.json" else MAX_FILE_BYTES)
             ):
                 raise ValueError("Unsupported or oversized archive entry")
+        if "manifest.json" not in names:
+            raise ValueError("Configuration archive is missing manifest.json")
         manifest = json.loads(archive.read("manifest.json"))
         if (not isinstance(manifest, dict) or type(manifest.get("version")) is not int
                 or manifest["version"] != 1 or not isinstance(manifest.get("files"), list)):
