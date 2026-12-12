@@ -292,31 +292,41 @@ bool update_should_start(UpdateState *state, unsigned frames, unsigned idle_fram
     snprintf(state->status, sizeof state->status, "Checking releases...");
     return true;
 }
+static bool read_cache(UpdateState *state, const char *path)
+{
+    FILE *f = fopen(path, "rb");
+    if (!f)
+        return false;
+    char data[128];
+    size_t size = fread(data, 1, sizeof data - 1, f);
+    bool valid = fgetc(f) == EOF && !ferror(f) && !memchr(data, 0, size);
+    if (fclose(f))
+        valid = false;
+    data[size] = 0;
+    char tag[UPDATE_TAG_CAP], stamp[32], extra;
+    if (!valid || sscanf(data, "%47s %31s %c", tag, stamp, &extra) != 2)
+        return false;
+    char *end;
+    errno = 0;
+    long long timestamp = strtoll(stamp, &end, 10);
+    if (errno || *end || !update_version_valid(tag) || timestamp <= 0 || timestamp > 4102444800LL ||
+        (long long)(time_t)timestamp != timestamp)
+        return false;
+    snprintf(state->latest, sizeof state->latest, "%s", tag);
+    state->checked_at = (time_t)timestamp;
+    state->available = update_version_compare(tag, GLOAM_VERSION) > 0;
+    snprintf(state->status, sizeof state->status, "%s",
+             state->available ? "Update available" : "Last check: up to date");
+    return true;
+}
 void update_cache_load(UpdateState *state, const char *root)
 {
     state->cache_loaded = true;
     char path[PATH_CAP];
-    if (!path_join(path, root, "_nds/dsi-frontend/update-cache.txt"))
+    if (path_preferences_file(path, root, "update-cache.txt") && read_cache(state, path))
         return;
-    FILE *f = fopen(path, "r");
-    if (!f)
-        return;
-    char tag[UPDATE_TAG_CAP], stamp[32], extra;
-    int fields = fscanf(f, "%47s %31s %c", tag, stamp, &extra);
-    fclose(f);
-    if (fields != 2)
-        return;
-    char *end;
-    errno = 0;
-    long long timestamp = strtoll(stamp, &end, 10);
-    unsigned parsed[5];
-    if (!errno && !*end && version(tag, parsed) && timestamp > 0 && timestamp <= 4102444800LL) {
-        snprintf(state->latest, sizeof state->latest, "%s", tag);
-        state->checked_at = (time_t)timestamp;
-        state->available = update_version_compare(tag, GLOAM_VERSION) > 0;
-        snprintf(state->status, sizeof state->status, "%s",
-                 state->available ? "Update available" : "Last check: up to date");
-    }
+    if (path_preferences_file(path, root, "update-cache.bak"))
+        read_cache(state, path);
 }
 void update_complete(UpdateState *state, const char *root, const char *tag, time_t now)
 {

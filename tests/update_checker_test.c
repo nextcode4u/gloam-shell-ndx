@@ -115,6 +115,12 @@ int main(int argc, char **argv)
     assert(file);
     fputs("v999.0.0\n999999999999999999999999999999\n", file);
     fclose(file);
+    UpdateState recovered = {0};
+    update_cache_load(&recovered, argv[1]);
+    assert(recovered.cache_loaded && recovered.available && recovered.checked_at == 100000);
+    char backup[1024];
+    snprintf(backup, sizeof backup, "%s/_nds/dsi-frontend/update-cache.bak", argv[1]);
+    assert(!remove(backup));
     UpdateState invalid_cache = {0};
     update_cache_load(&invalid_cache, argv[1]);
     assert(invalid_cache.cache_loaded && !invalid_cache.available && !invalid_cache.checked_at);
