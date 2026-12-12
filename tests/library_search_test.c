@@ -171,6 +171,15 @@ int main(int argc, char **argv)
     library_search_page(&app, 1);
     finish();
     assert(app.search->page == 1 && !strstr(app.search->results[0], "Game0000"));
+    char second[PATH_CAP];
+    path_copy(second, app.search->results[0], PATH_CAP);
+    library_search_page(&app, 1);
+    finish();
+    assert(app.search->page == 2);
+    library_search_page(&app, -1);
+    finish();
+    assert(app.search->page == 1 && !strcmp(second, app.search->results[0]));
+    assert(app.search->decoded == SEARCH_PAGE_CAP + 1);
     library_search_page(&app, -1);
     finish();
     assert(app.search->page == 0 && !strcmp(first, app.search->results[0]));

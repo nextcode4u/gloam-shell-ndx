@@ -132,8 +132,10 @@ static bool open_index(App *app)
         failed(s, "Invalid search index. Rebuild it in desktop Setup > Library.");
         return false;
     }
-    if (s->signature && s->signature != le32(header + 28))
-        s->page = s->next_offset = s->next_record = 0;
+    if (s->signature != le32(header + 28)) {
+        s->page = 0;
+        memset(s->bookmarks, 0, sizeof s->bookmarks);
+    }
     s->signature = le32(header + 28);
     s->records = le32(header + 8);
     s->blocked = blocked;
@@ -192,20 +194,22 @@ static void begin(App *app)
     s->visited = s->count = s->selected = s->scroll = s->idle = 0;
     s->more = false;
     s->skip = s->page * SEARCH_PAGE_CAP;
-    if (s->page && s->next_offset) {
-        if (s->next_offset < s->record_start || s->next_offset >= s->record_end) {
+    unsigned bookmark = s->page % SEARCH_PAGE_BOOKMARKS;
+    if (s->page && s->bookmarks[bookmark].page == s->page) {
+        uint32_t offset = s->bookmarks[bookmark].offset;
+        uint32_t record = s->bookmarks[bookmark].record;
+        if (offset < s->record_start || offset >= s->record_end || record >= s->records) {
             failed(s, "Search position unavailable. Reopen search.");
             return;
         }
-        s->visited = s->next_record;
-        s->position = s->next_offset;
+        s->visited = record;
+        s->position = offset;
         if (!s->blocked && fseek(s->file, s->position, SEEK_SET)) {
             failed(s, "Search position unavailable. Reopen search.");
             return;
         }
         s->skip = 0;
     }
-    s->next_offset = s->next_record = 0;
     prepare_filter(app);
     s->editing = false;
     s->pending = true;
@@ -215,7 +219,8 @@ void library_search_start(App *app)
 {
     if (!app->search)
         return;
-    app->search->page = app->search->next_offset = app->search->next_record = 0;
+    app->search->page = 0;
+    memset(app->search->bookmarks, 0, sizeof app->search->bookmarks);
     begin(app);
 }
 static uint32_t fold(uint32_t c)
@@ -438,11 +443,13 @@ void library_search_step(App *app)
             if (s->skip)
                 s->skip--;
             else if (s->count == SEARCH_PAGE_CAP) {
-                s->next_offset = (uint32_t)offset;
-                s->next_record = s->visited - 1;
                 s->more = true;
                 if (!complete(s))
                     return;
+                unsigned page = s->page + 1, bookmark = page % SEARCH_PAGE_BOOKMARKS;
+                s->bookmarks[bookmark].page = page;
+                s->bookmarks[bookmark].offset = (uint32_t)offset;
+                s->bookmarks[bookmark].record = s->visited - 1;
                 strcpy(s->status, "A launch  Y locate  R next page");
                 return;
             } else {
@@ -459,10 +466,9 @@ void library_search_page(App *app, int direction)
         return;
     if (direction > 0 && s->more)
         s->page++;
-    else if (direction < 0 && s->page) {
+    else if (direction < 0 && s->page)
         s->page--;
-        s->next_offset = s->next_record = 0;
-    } else
+    else
         return;
     begin(app);
 }
@@ -484,7 +490,6 @@ static void changed(App *app)
     stop(s);
     s->editing = true;
     s->page = s->count = s->selected = s->scroll = 0;
-    s->next_offset = s->next_record = 0;
     s->more = false;
     strcpy(s->status, "Select Search to update the results.");
 }

@@ -5,6 +5,7 @@
 #define SEARCH_QUERY_CAP 64
 #define SEARCH_FILTER_BYTES 256
 #define SEARCH_BLOCK_SIZE 276
+#define SEARCH_PAGE_BOOKMARKS 8
 #define SEARCH_KEY_HEIGHT 20
 typedef struct {
     int x, y, width;
@@ -15,7 +16,11 @@ typedef struct LibrarySearch {
     void *file;
     char query[SEARCH_QUERY_CAP], scope[PATH_CAP], status[160], built[24];
     char results[SEARCH_PAGE_CAP][PATH_CAP];
-    uint32_t records, visited, bytes, signature, next_offset, next_record, skip;
+    uint32_t records, visited, bytes, signature, skip;
+    struct {
+        unsigned page;
+        uint32_t offset, record;
+    } bookmarks[SEARCH_PAGE_BOOKMARKS];
     uint32_t record_start, record_end, position, blocks, block_end, remaining, decoded;
     unsigned char required[SEARCH_FILTER_BYTES];
     bool blocked;
