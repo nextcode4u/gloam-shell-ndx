@@ -381,7 +381,7 @@ static void present_splash(App *state, void *context)
         boot->prepared = true;
         if (!boot->preview && (keysHeld() & ~KEY_LID))
             boot->skipped = true;
-        if (!boot->skipped && splash_load_selected(&boot->splash, state)) {
+        if (!boot->skipped && splash_load_selected(&boot->splash, state, boot->preview)) {
             boot->started = splash_clock;
             boot->drawn = UINT32_MAX;
             if (state->splash_sound && !state->reduced_motion && boot->splash.sound_bytes) {

@@ -12,11 +12,11 @@ static bool load_candidate(Splash *splash, const char *path, bool reduced_motion
     return false;
 }
 
-bool splash_load_selected(Splash *splash, const App *app)
+bool splash_load_selected(Splash *splash, const App *app, bool preview)
 {
     splash_close(splash);
     if (!app->storage_ready || app->storage_lost || app->recovery_mode ||
-        app->splash_mode == SPLASH_OFF)
+        (!preview && app->splash_mode == SPLASH_OFF))
         return false;
     if (app->splash_mode == SPLASH_CUSTOM && path_is_within_root(app->splash_path, app->root) &&
         load_candidate(splash, app->splash_path, app->reduced_motion))

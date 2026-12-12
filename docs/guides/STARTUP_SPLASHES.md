@@ -22,8 +22,9 @@ START → Appearance includes these controls in Simple and Advanced settings:
 - **Splash sound:** optional, off by default; uses UI sound volume. Theme music
   starts after the splash stops. Reduced motion uses the designated still frame
   and suppresses splash sound.
-- **Preview splash:** plays the selection without restarting. Any button returns
-  to settings; the preview does not save or change preferences.
+- **Preview splash** plays the selection without restarting. When startup playback
+  is Off, it previews the active theme’s splash or the shared default. Press any
+  button to return to settings.
 
 Any button or touch skips startup playback and cancels a pending auto-launch.
 Hold SELECT for recovery; it bypasses splash assets. SELECT held during startup
