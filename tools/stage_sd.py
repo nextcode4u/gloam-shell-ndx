@@ -15,6 +15,8 @@ def stage_sd(destination: Path, rom: Path) -> None:
     """Merge the template, preserve existing assets, then update our BOOT.NDS."""
     if not rom.is_file():
         raise FileNotFoundError(f"Build the launcher first: {rom}")
+    if not SD_TEMPLATE.is_dir():
+        raise FileNotFoundError(f"SD template is unavailable: {SD_TEMPLATE}")
 
     destination = destination.resolve()
 

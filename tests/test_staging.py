@@ -11,6 +11,16 @@ from tools.stage_sd import stage_sd
 
 
 class SdStagingTests(unittest.TestCase):
+    def test_missing_template_does_not_produce_a_boot_only_install(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            rom, sd = root / "frontend.nds", root / "sd"
+            rom.write_bytes(b"authored fixture")
+            with patch("tools.stage_sd.SD_TEMPLATE", root / "missing"):
+                with self.assertRaisesRegex(FileNotFoundError, "SD template is unavailable"):
+                    stage_sd(sd, rom)
+            self.assertFalse(sd.exists())
+
     def test_standard_layout_preserves_existing_homebrew_files(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
