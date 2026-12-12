@@ -57,13 +57,15 @@ int grid_touch_index(const App *app, int x, int y)
     int top = layout_list_top(app->category);
     if (!layout_is_grid(app) || x < 6 || x >= 250 || y < top || y >= layout_list_bottom(app))
         return -1;
-    if ((x - 6) / layout_grid_cell_width(app) >= layout_grid_columns(app))
+    int width = layout_grid_cell_width(app), height = layout_row_height(app);
+    int columns = layout_grid_columns(app), scroll = app->locations[app->category].scroll / columns;
+    /* The last pixel of each rendered card cell is a separator. Match the
+     * animated list offset so taps on these gaps do not move or open an item. */
+    int local_y = navigation_motion_scroll(app, scroll) * height / 256 + y - top;
+    if ((x - 6) / width >= columns || (x - 6) % width == width - 1 ||
+        local_y % height == height - 1)
         return -1;
-    int index = navigation_motion_index(
-                    app, app->locations[app->category].scroll / layout_grid_columns(app), top,
-                    layout_row_height(app), y) *
-                    layout_grid_columns(app) +
-                (x - 6) / layout_grid_cell_width(app);
+    int index = local_y / height * columns + (x - 6) / width;
     return index < app->entry_count ? index : -1;
 }
 

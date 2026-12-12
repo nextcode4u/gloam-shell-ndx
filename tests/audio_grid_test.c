@@ -390,7 +390,10 @@ int main(int argc, char **argv)
     render_app(&app, top.pixels, bottom.pixels, "12:00");
     assert(memcmp(empty_row, bottom.pixels + last_row * 256, sizeof empty_row));
     assert(grid_touch_index(&app, 15, last_row + 8) == 6);
-    assert(grid_touch_index(&app, 15 + 2 * layout_grid_cell_width(&app), UI_LIST_BOTTOM - 1) == 8);
+    int right_card = 15 + 2 * layout_grid_cell_width(&app);
+    assert(grid_touch_index(&app, right_card, UI_LIST_BOTTOM - 2) == 8);
+    assert(grid_touch_index(&app, right_card, UI_LIST_BOTTOM - 1) == -1);
+    assert(grid_touch_index(&app, 6 + layout_grid_cell_width(&app) - 1, last_row + 8) == -1);
     assert(grid_touch_index(&app, 15, UI_LIST_BOTTOM) == -1);
     browser_direction(&app, 0, 1);
     browser_direction(&app, 0, 1);
