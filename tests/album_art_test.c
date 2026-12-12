@@ -223,6 +223,17 @@ int main(int argc, char **argv)
     assert(embedded_album_art(&output.image, path));
     assert(path_join(path, argv[1], "uppercase-png.mp3"));
     assert(embedded_album_art(&output.image, path));
+    Artwork expected;
+    const char *covers[] = {"preferred-cover.mp3", "fallback-cover.mp3"};
+    const char *images[] = {"tests/fixtures/cover.jpg", "tests/fixtures/album-example.png"};
+    for (unsigned i = 0; i < sizeof covers / sizeof covers[0]; i++) {
+        assert(artwork_decode_image(&expected, images[i]));
+        assert(path_join(path, argv[1], covers[i]));
+        assert(embedded_album_art(&output.image, path));
+        assert(output.image.width == expected.width && output.image.height == expected.height);
+        assert(!memcmp(output.image.pixels, expected.pixels,
+                       (size_t)expected.width * expected.height * sizeof *expected.pixels));
+    }
     large_audio_payload(argv[1]);
     check_album_thumbnails(argv[1]);
     reject_empty_jpeg("tests/fixtures/cover.jpg");

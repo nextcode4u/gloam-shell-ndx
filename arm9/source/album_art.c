@@ -1,6 +1,7 @@
 /* Bounded ID3v2.3/v2.4 APIC extraction. Audio payloads are never read in full. */
 #include "image_decode.h"
 #include "image_input.h"
+#include "image_job.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -85,8 +86,11 @@ bool embedded_album_art(Artwork *artwork, const char *path)
             extended = UINT32_MAX;
         start = extended;
     }
-    size_t candidate = 0, candidate_size = 0;
-    unsigned chosen_type = 0;
+    /* Keep one front cover and one alternate. A broken primary image
+     * should not hide usable artwork or trigger an unbounded decode loop. */
+    struct {
+        size_t offset, size;
+    } covers[2] = {0};
     int frames = 0;
     while (start <= size && size - start >= 10 && ++frames <= 256) {
         const unsigned char *frame = tag + start;
@@ -101,17 +105,26 @@ bool embedded_album_art(Artwork *artwork, const char *path)
         if (!memcmp(frame, "APIC", 4) && !unsupported) {
             size_t offset;
             unsigned type;
-            if (picture(frame + 10, length, &offset, &type) &&
-                (!candidate_size || (type == 3 && chosen_type != 3))) {
-                candidate = start + 10 + offset;
-                candidate_size = length - offset;
-                chosen_type = type;
+            if (picture(frame + 10, length, &offset, &type)) {
+                unsigned index = type == 3 ? 0 : 1;
+                if (!covers[index].size) {
+                    covers[index].offset = start + 10 + offset;
+                    covers[index].size = length - offset;
+                }
+                if (covers[0].size && covers[1].size)
+                    break;
             }
         }
         start += 10 + length;
     }
-    bool decoded =
-        candidate_size && image_decode_album_cover(artwork, tag + candidate, candidate_size);
+    bool decoded = false;
+    for (unsigned i = 0; i < sizeof covers / sizeof covers[0] && !image_job_cancelled(); i++) {
+        if (covers[i].size &&
+            image_decode_album_cover(artwork, tag + covers[i].offset, covers[i].size)) {
+            decoded = true;
+            break;
+        }
+    }
     free(tag);
     return decoded;
 }

@@ -15,11 +15,20 @@ def syncsafe(size: int) -> bytes:
     return bytes((size >> shift) & 127 for shift in (21, 14, 7, 0))
 
 
-def make_tag(version: int, mime: bytes, data: bytes, encoding: int = 0, description: bytes = b"") -> bytes:
-    picture = bytes([encoding]) + mime + b"\0\x03" + description + b"\0" + data
+def picture_frame(version: int, mime: bytes, data: bytes, encoding: int = 0,
+                  description: bytes = b"", kind: int = 3) -> bytes:
+    picture = bytes([encoding]) + mime + b"\0" + bytes([kind]) + description + b"\0" + data
     length = struct.pack(">I", len(picture)) if version == 3 else syncsafe(len(picture))
-    frame = b"APIC" + length + b"\0\0" + picture
-    return b"ID3" + bytes([version, 0, 0]) + syncsafe(len(frame)) + frame
+    return b"APIC" + length + b"\0\0" + picture
+
+
+def tag_from_frames(version: int, *frames: bytes) -> bytes:
+    payload = b"".join(frames)
+    return b"ID3" + bytes([version, 0, 0]) + syncsafe(len(payload)) + payload
+
+
+def make_tag(version: int, mime: bytes, data: bytes, encoding: int = 0, description: bytes = b"") -> bytes:
+    return tag_from_frames(version, picture_frame(version, mime, data, encoding, description))
 
 
 def make_jpegs(destination: Path) -> None:
@@ -61,6 +70,11 @@ def main() -> None:
         (args.destination / f"invalid-v{version}.mp3").write_bytes(broken)
     (args.destination / "jpeg-alias.mp3").write_bytes(make_tag(3, b"image/JPG", jpeg))
     (args.destination / "uppercase-png.mp3").write_bytes(make_tag(4, b"IMAGE/PNG", png))
+    alternate = picture_frame(4, b"image/png", png, kind=4)
+    front = picture_frame(4, b"image/jpeg", jpeg)
+    broken_front = picture_frame(4, b"image/jpeg", b"damaged")
+    (args.destination / "preferred-cover.mp3").write_bytes(tag_from_frames(4, alternate, front))
+    (args.destination / "fallback-cover.mp3").write_bytes(tag_from_frames(4, broken_front, alternate))
     make_jpegs(args.destination)
     print("Wrote tagged image fixtures; they contain no playable audio")
 
