@@ -15,7 +15,7 @@
 
 /* Observe actual audio I/O, including read/close/metadata failures. */
 static bool watch_audio, short_read, close_failure, metadata_failure;
-static unsigned end_seeks, read_calls;
+static unsigned end_seeks, read_calls, seek_calls;
 int __real_fseek(FILE *, long, int);
 size_t __real_fread(void *, size_t, size_t, FILE *);
 #ifdef __GLIBC__
@@ -25,8 +25,11 @@ int __real_fclose(FILE *);
 int __real_fstat(int, struct stat *);
 int __wrap_fseek(FILE *file, long offset, int whence)
 {
-    if (watch_audio && whence == SEEK_END)
-        end_seeks++;
+    if (watch_audio) {
+        seek_calls++;
+        if (whence == SEEK_END)
+            end_seeks++;
+    }
     return __real_fseek(file, offset, whence);
 }
 size_t __wrap_fread(void *data, size_t size, size_t count, FILE *file)
@@ -104,6 +107,21 @@ static void audio_boundaries(const char *root, const char *valid_path)
         assert(loaded == (extra == 0));
         audio_free_clip(&clip);
     }
+    /* Odd ancillary chunks include a pad byte and must preserve PCM data. */
+    unsigned char with_junk[58] = {0};
+    memcpy(with_junk, wave, 36);
+    memcpy(with_junk + 36, "JUNK", 4);
+    put32(with_junk + 40, 1);
+    with_junk[44] = 0xAA;
+    memcpy(with_junk + 46, wave + 36, 12);
+    memcpy(with_junk + 54, "\x34\x12\x78\x56", 4);
+    put32(with_junk + 4, sizeof with_junk - 8);
+    FILE *padded = fopen(path, "wb");
+    assert(padded && fwrite(with_junk, 1, sizeof with_junk, padded) == sizeof with_junk &&
+           !fclose(padded));
+    assert(audio_read_wav(&clip, path, AUDIO_MUSIC_CAP));
+    assert(clip.bytes == 4 && !memcmp(clip.samples, with_junk + 54, 4));
+    audio_free_clip(&clip);
     /* A wrapped RIFF size must not conceal trailing bytes. */
     put32(wave + 4, UINT32_MAX - 7);
     FILE *file = fopen(path, "wb");
@@ -142,7 +160,7 @@ int main(int argc, char **argv)
     watch_audio = true;
     assert(audio_read_wav(&clip, argv[2], AUDIO_MUSIC_CAP));
     watch_audio = false;
-    assert(!end_seeks);
+    assert(!end_seeks && !seek_calls);
     assert(clip.samples && clip.rate == 16000 && clip.bytes == 128000);
     assert(((uintptr_t)clip.samples & 31) == 0);
     assert(!audio_read_wav(&clip, argv[2], AUDIO_MUSIC_CAP)); /* Never overwrite a live buffer. */

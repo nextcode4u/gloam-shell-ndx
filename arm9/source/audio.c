@@ -41,14 +41,17 @@ bool audio_read_wav(AudioClip *clip, const char *path, size_t limit)
     uint32_t end = valid ? (uint32_t)declared : 0;
     bool format = false;
     unsigned rate = 0, data_size = 0;
-    long data_start = 0;
+    uint32_t data_start = 0;
     unsigned chunks = 0;
-    for (uint32_t offset = 12; valid && offset < end;) {
+    uint32_t position = 12;
+    for (uint32_t offset = position; valid && offset < end;) {
         if (end - offset < 8 || ++chunks > 128) {
             valid = false;
             break;
         }
-        valid = !fseek(file, offset, SEEK_SET) && fread(header, 1, 8, file) == 8;
+        valid = (position == offset || !fseek(file, offset, SEEK_SET)) &&
+                fread(header, 1, 8, file) == 8;
+        position = offset + 8;
         uint32_t size = le32(header + 4);
         if (!valid || size > end - offset - 8) {
             valid = false;
@@ -59,6 +62,7 @@ bool audio_read_wav(AudioClip *clip, const char *path, size_t limit)
                 valid = false;
                 break;
             }
+            position += 16;
             rate = le32(header + 4);
             format = le16(header) == 1 && le16(header + 2) == 1 && rate >= 8000 && rate <= 48000 &&
                      le16(header + 12) == 2 && le16(header + 14) == 16 &&
@@ -93,7 +97,7 @@ bool audio_read_wav(AudioClip *clip, const char *path, size_t limit)
         /* Sound DMA length uses whole words; pad rather than reading beyond the allocation. */
         candidate.bytes = (data_size + 3) & ~3u;
         candidate.samples = aligned_alloc(32, (candidate.bytes + 31) & ~31u);
-        valid = candidate.samples && !fseek(file, data_start, SEEK_SET);
+        valid = candidate.samples && (position == data_start || !fseek(file, data_start, SEEK_SET));
         if (valid) {
             memset(candidate.samples, 0, candidate.bytes);
             valid = fread(candidate.samples, 1, data_size, file) == data_size;
