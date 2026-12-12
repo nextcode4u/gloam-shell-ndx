@@ -342,18 +342,18 @@ static void save_preflight_failures(const char *root, const char *game)
         FILE *file = fopen(paths[variant], "wb");
         assert(file && fputc(0x37, file) == 0x37 && !fseek(file, 8191, SEEK_SET));
         assert(fputc(0xA5, file) == 0xA5 && !fclose(file));
-        for (unsigned failure = 1; failure <= 2; failure++) {
-            probe_path = paths[variant];
-            probe_checks = 0;
-            fail_check = failure;
-            error[0] = 0;
-            assert(!launch_prepare(&app, game, &plan, error) && strstr(error, "inspect"));
-            probe_path = NULL;
-            file = fopen(paths[variant], "rb");
-            assert(file && fgetc(file) == 0x37 && !fseek(file, 8191, SEEK_SET));
-            assert(fgetc(file) == 0xA5 && !fclose(file));
-        }
+        probe_path = paths[variant];
+        probe_checks = 0;
+        fail_check = 1;
+        assert(!launch_prepare(&app, game, &plan, error) && strstr(error, "inspect"));
+        fail_check = 2;
+        probe_checks = 0;
         assert(launch_prepare(&app, game, &plan, error) && !strcmp(plan.save, paths[variant]));
+        assert(probe_checks == 1);
+        probe_path = NULL;
+        file = fopen(paths[variant], "rb");
+        assert(file && fgetc(file) == 0x37 && !fseek(file, 8191, SEEK_SET));
+        assert(fgetc(file) == 0xA5 && !fclose(file));
         assert(!remove(paths[variant]));
     }
     GameOptions options;

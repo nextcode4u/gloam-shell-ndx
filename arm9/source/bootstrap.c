@@ -36,7 +36,7 @@ static bool regular_size(const char *path, uint32_t *size)
     *size = (uint32_t)status.st_size;
     return true;
 }
-static bool save_path(const App *app, const char *target, LaunchPlan *plan, char error[160])
+static bool save_path(const char *target, LaunchPlan *plan, char error[160])
 {
     char directory[PATH_CAP], stem[PATH_CAP], candidate[PATH_CAP], name[PATH_CAP];
     path_copy(directory, target, PATH_CAP);
@@ -48,11 +48,18 @@ static bool save_path(const App *app, const char *target, LaunchPlan *plan, char
     char *dot = strrchr(stem, '.');
     if (dot)
         *dot = 0;
+    struct stat status;
     int slot = plan->options.values[GAME_SLOT];
     if (slot) {
         if (snprintf(name, sizeof name, "saves/%s.sav%d", stem, slot) >= (int)sizeof name ||
             !path_join(plan->save, directory, name))
             return false;
+        if (stat(plan->save, &status)) {
+            if (errno == ENOENT)
+                return true;
+            snprintf(error, 160, "Cannot inspect a save path. Check SD access and retry.");
+            return false;
+        }
     } else {
         int found = 0;
         for (int variant = 0; variant < 3; variant++) {
@@ -63,13 +70,14 @@ static bool save_path(const App *app, const char *target, LaunchPlan *plan, char
                                   variant == 1 ? strrchr(target, '/') + 1 : stem);
             if (length >= (int)sizeof name || !path_join(candidate, directory, name))
                 return false;
-            struct stat status;
-            if (!stat(candidate, &status)) {
-                if (!S_ISREG(status.st_mode)) {
+            struct stat candidate_status;
+            if (!stat(candidate, &candidate_status)) {
+                if (!S_ISREG(candidate_status.st_mode)) {
                     snprintf(error, 160, "A save path is occupied by a directory.");
                     return false;
                 }
                 path_copy(plan->save, candidate, PATH_CAP);
+                status = candidate_status;
                 found++;
             } else if (errno != ENOENT) {
                 snprintf(error, 160, "Cannot inspect a save path. Check SD access and retry.");
@@ -83,39 +91,29 @@ static bool save_path(const App *app, const char *target, LaunchPlan *plan, char
             return false;
         }
         if (!found) {
-            if (snprintf(name, sizeof name, "saves/%s.sav", stem) >= (int)sizeof name ||
-                !path_join(plan->save, directory, name))
-                return false;
+            /* The final candidate is the default path for a new slot-0 save. */
+            path_copy(plan->save, candidate, PATH_CAP);
+            return true;
         }
     }
-    struct stat status;
-    if (stat(plan->save, &status)) {
-        if (errno != ENOENT) {
-            snprintf(error, 160, "Cannot inspect a save path. Check SD access and retry.");
-            return false;
-        }
-    } else {
-        if (!S_ISREG(status.st_mode)) {
-            snprintf(error, 160,
-                     "A save path is occupied by a directory or unsupported file type.");
-            return false;
-        }
-        if (status.st_size <= 0 || (uint64_t)status.st_size > 64 * 1024 * 1024) {
-            snprintf(error, 160,
-                     "Existing save is empty or exceeds 64 MiB. Back it up and restore a valid "
-                     "copy before retrying; it was left unchanged.");
-            return false;
-        }
-        uint32_t existing = (uint32_t)status.st_size;
-        if (plan->save_bytes && existing != plan->save_bytes) {
-            snprintf(error, 160,
-                     "Existing save size differs from the expected size. Check title options; no "
-                     "resize was attempted.");
-            return false;
-        }
-        plan->save_bytes = existing;
+    if (!S_ISREG(status.st_mode)) {
+        snprintf(error, 160, "A save path is occupied by a directory or unsupported file type.");
+        return false;
     }
-    (void)app;
+    if (status.st_size <= 0 || (uint64_t)status.st_size > 64 * 1024 * 1024) {
+        snprintf(error, 160,
+                 "Existing save is empty or exceeds 64 MiB. Back it up and restore a valid "
+                 "copy before retrying; it was left unchanged.");
+        return false;
+    }
+    uint32_t existing = (uint32_t)status.st_size;
+    if (plan->save_bytes && existing != plan->save_bytes) {
+        snprintf(error, 160,
+                 "Existing save size differs from the expected size. Check title options; no "
+                 "resize was attempted.");
+        return false;
+    }
+    plan->save_bytes = existing;
     return true;
 }
 bool bootstrap_prepare(const App *app, const char *target, LaunchPlan *plan, char error[160])
@@ -165,11 +163,9 @@ bool bootstrap_prepare(const App *app, const char *target, LaunchPlan *plan, cha
                                : game_option_save_bytes(plan->options.values[GAME_SAVE_SIZE]);
         bool wants_save =
             plan->options.values[GAME_SAVE_SIZE] != 0 && !(known && plan->save_bytes == 0);
-        if (wants_save && !save_path(app, target, plan, error))
+        if (wants_save && !save_path(target, plan, error))
             return false;
-        uint32_t existing_save;
-        if (plan->options.values[GAME_SAVE_SIZE] < 0 && !known &&
-            !regular_size(plan->save, &existing_save)) {
+        if (plan->options.values[GAME_SAVE_SIZE] < 0 && !known && !plan->save_bytes) {
             snprintf(
                 error, 160,
                 "Unknown save type. Set the correct size in Title options before creating a save.");
