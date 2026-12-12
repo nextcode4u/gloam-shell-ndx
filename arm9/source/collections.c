@@ -172,10 +172,12 @@ void collections_scan(App *app)
         bool missing = stat(path, &status) != 0;
         if (browser_shortcut_hidden(app, path, !missing && S_ISDIR(status.st_mode)))
             continue;
-        const char *name = strrchr(path, '/');
+        const char *slash = strrchr(path, '/');
+        const char *name = slash ? slash + 1 : path;
+        if (!*name)
+            name = "SD card";
         char label[256];
-        snprintf(label, sizeof label, "%s%.*s", missing ? "Missing: " : "", 240,
-                 name ? name + 1 : path);
+        snprintf(label, sizeof label, "%s%.*s", missing ? "Missing: " : "", 240, name);
         browser_add_entry(app, label, path,
                           missing                   ? ITEM_MISSING
                           : S_ISDIR(status.st_mode) ? ITEM_DIRECTORY

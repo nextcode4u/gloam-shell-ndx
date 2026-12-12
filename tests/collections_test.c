@@ -171,6 +171,17 @@ int main(int argc, char **argv)
     assert(app.entry_count == 1 && app.entries[0].kind == ITEM_DIRECTORY);
     app_open(&app);
     assert(app.category == CATEGORY_FILES && app.collection_open == -1);
+    write_config(argv[1], "[collections]\nversion=1\n[collection.root]\nitem0=sd:/\n");
+    collections_load(&app);
+    app_category(&app, CATEGORY_HOME);
+    for (int i = 0; i < app.entry_count; i++)
+        if (app.entries[i].kind == ITEM_CATEGORY && app.entries[i].target == -1)
+            app.locations[CATEGORY_HOME].selected = i;
+    app_open(&app);
+    assert(app.entry_count == 1 && app.entries[0].kind == ITEM_DIRECTORY &&
+           !strcmp(app.entries[0].name, "SD card"));
+    app_open(&app);
+    assert(app.category == CATEGORY_FILES && app.collection_open == -1);
     write_config(argv[1],
                  "[collections]\nversion=1\n[collection.bad]\nlabel=First\nlabel=Second\n");
     collections_load(&app);
