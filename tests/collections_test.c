@@ -189,6 +189,14 @@ int main(int argc, char **argv)
     write_config(argv[1], "[collections]\nversion=1\n[collection.bad]\nitem+0=system:settings\n");
     collections_load(&app);
     assert(app.collections.invalid && !app.collections.count);
+    write_config(argv[1],
+                 "[collections]\nversion=1\n[collection.bad]\nitem0=system:settings\rextra\n");
+    collections_load(&app);
+    assert(app.collections.invalid && !app.collections.count);
+    write_config(argv[1], "[collections]\r\nversion=1\r\n[collection.good]\r\n"
+                          "item0=system:settings\r\n");
+    collections_load(&app);
+    assert(!app.collections.invalid && app.collections.count == 1);
     read_failures(argv[1]);
     app_init_mode(&app, argv[1], true, true, true);
     assert(!app.collections.count && app.collection_open == -1);

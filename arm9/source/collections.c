@@ -52,12 +52,20 @@ void collections_load(App *app)
     bool named[COLLECTION_CAP] = {false};
     bool valid = true, version = false;
     while (fgets(line, sizeof line, file)) {
-        bytes += strlen(line);
+        size_t length = strlen(line);
+        bytes += length;
         if (bytes > 65536 || (!strchr(line, '\n') && !feof(file))) {
             valid = false;
             break;
         }
-        line[strcspn(line, "\r\n")] = 0;
+        if (length && line[length - 1] == '\n')
+            line[--length] = 0;
+        if (length && line[length - 1] == '\r')
+            line[--length] = 0;
+        if (strchr(line, '\r')) {
+            valid = false;
+            break;
+        }
         if (!*line || *line == ';' || *line == '#')
             continue;
         if (!strcmp(line, "[collections]")) {
