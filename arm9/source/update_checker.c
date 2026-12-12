@@ -341,9 +341,12 @@ void update_complete(UpdateState *state, const char *root, const char *tag, time
     snprintf(state->latest, sizeof state->latest, "%s", tag);
     state->available = update_version_compare(tag, GLOAM_VERSION) > 0;
     state->failed = false;
-    state->checked_at = now;
     snprintf(state->status, sizeof state->status, "%s",
              state->available ? "Update available" : "Up to date");
+    /* Keep the previous on-disk notice if the clock cannot date this result. */
+    if (now <= 0 || (long long)now > 4102444800LL)
+        return;
+    state->checked_at = now;
     char path[PATH_CAP], temporary[PATH_CAP], backup[PATH_CAP];
     if (!path_join(path, root, "_nds/dsi-frontend/update-cache.txt") ||
         !path_join(temporary, root, "_nds/dsi-frontend/update-cache.tmp") ||

@@ -106,6 +106,11 @@ int main(int argc, char **argv)
     update_cache_load(&second_restart, argv[1]);
     assert(second_restart.checked_at == 100003 && !second_restart.available);
     assert(!strcmp(second_restart.latest, GLOAM_VERSION));
+    update_complete(&second_restart, argv[1], "v999.0.0", 0);
+    assert(second_restart.available && second_restart.checked_at == 100003);
+    UpdateState no_clock_restart = {0};
+    update_cache_load(&no_clock_restart, argv[1]);
+    assert(!no_clock_restart.available && no_clock_restart.checked_at == 100003);
     restored.enabled = false;
     restored.requested = true;
     assert(!update_should_start(&restored, 2000, 200, true, 100004));
