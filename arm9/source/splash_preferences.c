@@ -46,19 +46,19 @@ bool splash_thumbnail(Artwork *artwork, const char *path)
     Splash splash = {0};
     if (!splash_load(&splash, path))
         return false;
-    uint16_t *screens = malloc(2 * 256 * 192 * sizeof *screens);
-    if (screens && splash_prepare(&splash, 0, true)) {
-        splash_render(&splash, 0, true, screens, screens + 256 * 192);
+    uint16_t *pixels = malloc(256 * 192 * sizeof *pixels);
+    if (pixels && splash_prepare(&splash, 0, true)) {
         artwork->width = 64;
         artwork->height = 96;
-        for (int screen = 0; screen < 2; screen++)
+        for (int screen = 0; screen < 2; screen++) {
+            splash_render(&splash, 0, true, screen ? NULL : pixels, screen ? pixels : NULL);
             for (int y = 0; y < 48; y++)
                 for (int x = 0; x < 64; x++)
-                    artwork->pixels[(screen * 48 + y) * 64 + x] =
-                        screens[screen * 256 * 192 + y * 4 * 256 + x * 4];
+                    artwork->pixels[(screen * 48 + y) * 64 + x] = pixels[y * 4 * 256 + x * 4];
+        }
         artwork->ready = true;
     }
-    free(screens);
+    free(pixels);
     splash_close(&splash);
     return artwork->ready;
 }

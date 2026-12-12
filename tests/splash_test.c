@@ -264,6 +264,14 @@ int main(int argc, char **argv)
     assert(path_join(bad, argv[1], "missing.gsp"));
     assert(splash_thumbnail(&app.artwork, valid));
     assert(app.artwork.width == 64 && app.artwork.height == 96);
+    assert(splash_load(&splash, valid));
+    draw(&splash, 0, true);
+    for (int y = 0; y < 48; y++)
+        for (int x = 0; x < 64; x++) {
+            assert(app.artwork.pixels[y * 64 + x] == top.pixels[y * 4 * 256 + x * 4]);
+            assert(app.artwork.pixels[(y + 48) * 64 + x] == bottom.pixels[y * 4 * 256 + x * 4]);
+        }
+    splash_close(&splash);
     app_init(&app, argv[1], true, true);
     assert(app.splash_mode == SPLASH_THEME && !app.splash_once && !app.splash_sound);
     path_copy(app.splash_path, valid, PATH_CAP);

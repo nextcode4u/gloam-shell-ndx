@@ -340,19 +340,24 @@ bool splash_needs_frame(const Splash *splash, unsigned previous, unsigned ticks,
 void splash_render(const Splash *splash, unsigned ticks, bool reduced_motion,
                    uint16_t top[256 * 192], uint16_t bottom[256 * 192])
 {
-    for (unsigned p = 0; p < 256 * 192; p++)
-        top[p] = bottom[p] = splash->data ? splash->background : 0x8000;
+    uint16_t background = splash->data ? splash->background : 0x8000;
+    uint16_t *screens[] = {top, bottom};
+    for (unsigned screen = 0; screen < 2; screen++)
+        if (screens[screen])
+            for (unsigned p = 0; p < 256 * 192; p++)
+                screens[screen][p] = background;
     if (!splash->data)
         return;
     if (reduced_motion)
         ticks = splash->poster;
     for (unsigned i = 0; i < splash->count; i++) {
         const SplashLayer *layer = &splash->layers[i];
-        if (!reduced_motion && ticks < layer->delay)
+        uint16_t *destination = screens[layer->screen];
+        if (!destination || (!reduced_motion && ticks < layer->delay))
             continue;
         unsigned elapsed = ticks > layer->delay ? ticks - layer->delay : 0;
         if (layer->motion) {
-            render_motion(layer, elapsed, reduced_motion, layer->screen ? bottom : top);
+            render_motion(layer, elapsed, reduced_motion, destination);
             continue;
         }
         unsigned frame = elapsed / layer->hold;
@@ -367,7 +372,6 @@ void splash_render(const Splash *splash, unsigned ticks, bool reduced_motion,
         if (layer->effect == 3)
             x += (32 - progress) * 24 / 32;
         unsigned visible = layer->effect == 4 ? layer->width * progress / 32 : layer->width;
-        uint16_t *destination = layer->screen ? bottom : top;
         for (unsigned row = 0; row < layer->height && y + row < 192; row++)
             for (unsigned col = 0; col < visible && x + col < 256; col++) {
                 size_t pixel = (frame * layer->height + row) * layer->width + col;

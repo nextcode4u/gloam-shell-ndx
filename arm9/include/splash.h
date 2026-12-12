@@ -37,7 +37,7 @@ void splash_close(Splash *splash);
 /* Decode only changed compressed frames into buffers allocated at load time.
  * No I/O or allocations here. A failed decode must end playback. */
 bool splash_prepare(Splash *splash, unsigned ticks, bool reduced_motion);
-/* No allocation, file I/O or hardware access while rendering prepared assets. */
+/* No allocation, file I/O or hardware access. Either output may be NULL. */
 void splash_render(const Splash *splash, unsigned ticks, bool reduced_motion,
                    uint16_t top[256 * 192], uint16_t bottom[256 * 192]);
 bool splash_playing(const Splash *splash, unsigned ticks, bool loading, bool play_once,
