@@ -17,6 +17,11 @@
 
 static App app;
 static unsigned index_reads;
+static unsigned clock_line;
+static unsigned slow_storage_clock(void)
+{
+    return clock_line += 120;
+}
 static bool truncate_on_open, fail_close, fail_metadata;
 static FILE *index_file;
 FILE *__real_fopen(const char *, const char *);
@@ -151,8 +156,10 @@ int main(int argc, char **argv)
     strcpy(app.search->query, "no match anywhere");
     install(root, "large.gli");
     library_search_start(&app);
+    app.storage_clock = slow_storage_clock;
     library_search_step(&app);
-    assert(app.search->visited > 0 && app.search->decoded <= 64 && app.search->pending);
+    assert(app.search->visited == 64 && !app.search->decoded && app.search->pending);
+    app.storage_clock = NULL;
     app_back(&app);
     assert(!app.search && !app.launch_requested); /* In-flight cancellation closes the stream. */
     install(root, "valid.gli");

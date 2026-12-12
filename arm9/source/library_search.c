@@ -371,7 +371,7 @@ void library_search_step(App *app)
     s->idle++;
     if (!s->pending)
         return;
-    clock_t began = clock();
+    unsigned began = app_storage_now(app);
     size_t consumed = 0, metadata = 0;
     for (int slice = 0; slice < 64 && consumed < 4096 && metadata < 16384; slice++) {
         if (s->visited == s->records) {
@@ -386,7 +386,7 @@ void library_search_step(App *app)
                                   : "No matching files. Refresh the index after adding files.");
             return;
         }
-        if (slice && clock() - began > CLOCKS_PER_SEC / 1000)
+        if (slice && app_storage_budget_used(app, began))
             break;
         if (s->blocked && !s->remaining) {
             int block = prepare_block(s);
@@ -450,8 +450,6 @@ void library_search_step(App *app)
                 script_fonts_prepare_text(relative);
             }
         }
-        if ((slice & 3) == 3 && clock() - began > CLOCKS_PER_SEC / 1000)
-            break;
     }
 }
 void library_search_page(App *app, int direction)
