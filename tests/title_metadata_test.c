@@ -12,12 +12,15 @@
 static App app, restored;
 static unsigned char data[0xC40];
 static bool measure;
-static unsigned end_seeks;
+static unsigned end_seeks, seeks;
 int __real_fseek(FILE *, long, int);
 int __wrap_fseek(FILE *file, long offset, int origin)
 {
-    if (measure && origin == SEEK_END)
-        end_seeks++;
+    if (measure) {
+        seeks++;
+        if (origin == SEEK_END)
+            end_seeks++;
+    }
     return __real_fseek(file, offset, origin);
 }
 int main(int argc, char **argv)
@@ -65,6 +68,21 @@ int main(int argc, char **argv)
     assert(app_save(&app));
     app_init(&restored, argv[1], true, true);
     assert(restored.internal_titles && restored.title_language == 2);
+    app.detail_tab = 1;
+    app.selection_idle_frames = 2;
+    seeks = 0;
+    measure = true;
+    assert(title_metadata_tick(&app) && app.info_header_valid);
+    measure = false;
+    assert(seeks == 0 && !strcmp(app.info_title, "Jeu")); /* The list already has the title. */
+    app.entries[0].title_loaded = false;
+    app.entries[0].internal_title[0] = 0;
+    app_reset_preview(&app);
+    app.selection_idle_frames = 2;
+    assert(title_metadata_tick(&app) && app.entries[0].title_loaded);
+    assert(!strcmp(app.entries[0].internal_title, app.info_title));
+    app.entries[0].title_loaded = false;
+    app.entries[0].internal_title[0] = 0;
     app.internal_titles = false;
     browser_display_name(&app, &app.entries[0], display);
     assert(!strcmp(display, "Actual filename.nds"));

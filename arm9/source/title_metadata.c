@@ -3,6 +3,7 @@
 #include "browser.h"
 #include "icons.h"
 #include "layout.h"
+#include "paths.h"
 #include "text.h"
 #include "top_content.h"
 #include <limits.h>
@@ -46,7 +47,8 @@ bool title_metadata_read_banner(FILE *file, uint32_t bytes, uint32_t offset, int
 
 static bool read_title(const char *path, int language, char title[128], unsigned char *details)
 {
-    title[0] = 0;
+    if (title)
+        title[0] = 0;
     FILE *file = fopen(path, "rb");
     if (!file)
         return false;
@@ -58,7 +60,7 @@ static bool read_title(const char *path, int language, char title[128], unsigned
                         status.st_size >= (off_t)length && (uint64_t)status.st_size <= UINT32_MAX &&
                         status.st_size <= LONG_MAX && fread(header, 1, length, file) == length;
     bool banner_valid = false;
-    if (header_valid) {
+    if (header_valid && title) {
         uint32_t offset = header[0x68] | (uint32_t)header[0x69] << 8 |
                           (uint32_t)header[0x6A] << 16 | (uint32_t)header[0x6B] << 24;
         banner_valid =
@@ -68,7 +70,7 @@ static bool read_title(const char *path, int language, char title[128], unsigned
         header_valid = false;
         banner_valid = false;
     }
-    if (!banner_valid)
+    if (title && !banner_valid)
         title[0] = 0;
     return details ? header_valid : banner_valid;
 }
@@ -82,12 +84,23 @@ bool title_metadata_tick(App *app)
     if (!app->storage_ready || app->selection_idle_frames < 2)
         return false;
     /* Selected details are independent of cover decoding and list-name settings. */
-    const Entry *selected = app_selected(app);
+    const Location *location = &app->locations[app->category];
+    Entry *selected = app_selected(app) ? &app->entries[location->selected] : NULL;
     if (!app->info_loaded && (app->detail_tab || !app->show_covers || top_content_mode(app) == TOP_CONTENT_CONTEXT) && selected &&
         selected->kind == ITEM_FILE && icon_is_ds_title(selected->path)) {
         app->info_loaded = true;
         unsigned char header[0x160];
-        if (read_title(selected->path, app->title_language, app->info_title, header)) {
+        bool known_title = selected->title_loaded && *selected->internal_title;
+        if (read_title(selected->path, app->title_language, known_title ? NULL : app->info_title,
+                       header)) {
+            if (known_title)
+                path_copy(app->info_title, selected->internal_title, sizeof app->info_title);
+            else if (app->internal_titles && *app->info_title) {
+                path_copy(selected->internal_title, app->info_title,
+                          sizeof selected->internal_title);
+                selected->title_loaded = true;
+                app->library_index_dirty = true;
+            }
             app->info_header_valid = true;
             app->info_unit = header[0x12];
             app->info_revision = header[0x1e];
@@ -104,7 +117,6 @@ bool title_metadata_tick(App *app)
     }
     if (!app->internal_titles)
         return false;
-    const Location *location = &app->locations[app->category];
     int first = location->scroll, last = first + layout_visible_rows(app);
     if (last > app->entry_count)
         last = app->entry_count;
