@@ -143,14 +143,14 @@ static void save_preflight_failures(const char *root, const char *target,
                                   : "WARE",
                      extensions[extension]);
             assert(path_join(path, root, name));
-            for (unsigned failure = 1; failure <= (variant == 2 ? 2u : 1u); failure++) {
-                probe_save = path;
-                probe_checks = 0;
-                fail_check = failure;
-                error[0] = 0;
-                assert(!bootstrap_prepare(&app, target, plan, error) && strstr(error, "inspect"));
-                probe_save = NULL;
-            }
+            probe_save = path;
+            probe_checks = 0;
+            fail_check = 1;
+            assert(!bootstrap_prepare(&app, target, plan, error) && strstr(error, "inspect"));
+            probe_checks = 0;
+            fail_check = 2;
+            assert(bootstrap_prepare(&app, target, plan, error) && probe_checks == 1);
+            probe_save = NULL;
         }
         snprintf(name, sizeof name, "roms/saves/WARE.%s2", extensions[extension]);
         assert(path_join(path, root, name));

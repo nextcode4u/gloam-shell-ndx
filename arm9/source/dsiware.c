@@ -84,6 +84,8 @@ static bool choose_save(const char *target, const char *extension, int slot, uin
                          extension);
                 return false;
             }
+            if (variant == 2 && !found)
+                path_copy(output, path, PATH_CAP);
             continue;
         }
         if (!S_ISREG(status.st_mode) || (uint64_t)status.st_size != bytes) {
@@ -102,9 +104,8 @@ static bool choose_save(const char *target, const char *extension, int slot, uin
                  extension);
         return false;
     }
-    if (!found) {
-        int length = slot ? snprintf(name, sizeof name, "saves/%s.%s%d", stem, extension, slot)
-                          : snprintf(name, sizeof name, "saves/%s.%s", stem, extension);
+    if (slot) {
+        int length = snprintf(name, sizeof name, "saves/%s.%s%d", stem, extension, slot);
         if (length >= (int)sizeof name || !path_join(output, folder, name))
             return false;
         struct stat status;
