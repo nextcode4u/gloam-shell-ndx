@@ -8,7 +8,16 @@
 #include <string.h>
 #include <sys/stat.h>
 
-static bool watching, fail_open, short_read, fail_close, fail_metadata;
+static bool watching, fail_open, short_read, fail_close, fail_metadata, fail_directory;
+int __real_stat(const char *, struct stat *);
+int __wrap_stat(const char *path, struct stat *status)
+{
+    if (fail_directory) {
+        errno = EIO;
+        return -1;
+    }
+    return __real_stat(path, status);
+}
 FILE *__real_fopen(const char *, const char *);
 size_t __real_fread(void *, size_t, size_t, FILE *);
 #ifdef __GLIBC__
@@ -131,6 +140,11 @@ int main(int argc, char **argv)
     }
     reset(root, "roms/ScummVM/scummvm.nds");
     assert(scummvm_prepare_arguments(root, &plan, error) && plan.arguments.count == 1);
+    settings("[scummvm]\nauto_add=1\n");
+    fail_directory = true;
+    assert(!scummvm_prepare_arguments(root, &plan, error) && plan.arguments.count == 1);
+    assert(strstr(error, "titles folder"));
+    fail_directory = false;
     settings("[scummvm]\ntitles=/missing\n");
     reset(root, "roms/ScummVM/scummvm.nds");
     assert(scummvm_prepare_arguments(root, &plan, error) && plan.arguments.count == 1);

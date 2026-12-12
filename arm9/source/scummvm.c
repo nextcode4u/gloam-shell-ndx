@@ -100,7 +100,13 @@ bool scummvm_prepare_arguments(const char *root, LaunchPlan *plan, char error[16
         goto invalid;
     struct stat info;
     /* A moved or not-yet-created collection must not prevent opening ScummVM itself. */
-    if (stat(path, &info) || !S_ISDIR(info.st_mode))
+    if (stat(path, &info)) {
+        if (errno == ENOENT || errno == ENOTDIR)
+            return true;
+        snprintf(error, 160, "Could not inspect the ScummVM titles folder. Check the SD card.");
+        return false;
+    }
+    if (!S_ISDIR(info.st_mode))
         return true;
     char option[PATH_CAP + 8];
     snprintf(option, sizeof option, "--path=%s", path);
