@@ -5,6 +5,10 @@
 // Local modification: optional SD write-command compatibility for melonDS 1.1.
 // Based on BlocksDS v1.25.0 libnds commit e478cc660a8c7254fbffc54bda3ce0b93ab14c15.
 
+#include <blocksds_version.h>
+
+/* Normal 2.x builds link the SDK driver and its upstream recovery fixes. */
+#if !BLOCKSDS_VERSION_AT_LEAST(2, 0, 0) || FRONTEND_MELONDS_SD_COMPAT
 #include <stdalign.h>
 #include <string.h>
 
@@ -863,3 +867,5 @@ u32 SDMMC_getLastR1error(const u8 devNum)
 
     return status;
 }
+
+#endif

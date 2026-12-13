@@ -11,6 +11,7 @@
 // SD write-command compatibility is implemented in sdmmc_compat.twl.c.
 
 #include "hardware_protocol.h"
+#include <blocksds_version.h>
 #include <nds.h>
 
 #if defined(USE_MAXMOD) && defined(USE_LIBXM7)
@@ -54,7 +55,7 @@ void power_button_callback(void)
 void vblank_handler(void)
 {
     inputGetAndSend();
-#if defined(USE_DSWIFI)
+#if defined(USE_DSWIFI) && !BLOCKSDS_VERSION_AT_LEAST(2, 0, 0)
     Wifi_Update();
 #endif
 }

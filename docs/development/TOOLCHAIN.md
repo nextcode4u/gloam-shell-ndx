@@ -17,7 +17,7 @@ initialize internal NAND block length with CMD16. DMA and NAND write command
 selection remain upstream. The modified source retains its Zlib license.
 
 `MELONDS_SD_COMPAT=0` is the hardware/release default and selects upstream SD
-write commands. `make MELONDS_SD_COMPAT=1` explicitly enables historical
+write commands. BlocksDS 2.x links its own SD driver in this mode. `make MELONDS_SD_COMPAT=1` explicitly enables historical
 emulator workarounds for local diagnosis only. Switching
 between `0` and `1` invalidates both custom ARM7 objects automatically, including
 switching back without cleaning. CI builds both modes and restores `0` before packaging.
@@ -30,7 +30,7 @@ to a different SDK. This is an application dependency, not an emulator build.
 BlocksDS 1.25.0. `directory_scan.c` uses the SDK's `libnds_f_*` directory symbols
 to collect names, attributes, sizes and timestamps without per-entry pathname
 searches. No separate filesystem implementation is built. This optimization
-is version-gated to SDK 1.25.0; other SDKs fall back to POSIX. Review the exact
+is version-gated to SDK 1.25.0 and 2.0.2; other SDKs fall back to POSIX. Review the exact
 FatFs revision, configuration and symbol namespace when updating the SDK.
 The POSIX fallback skips entries removed mid-scan; other entry-metadata errors
 abort the snapshot rather than silently hiding files.

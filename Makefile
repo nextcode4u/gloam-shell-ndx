@@ -80,7 +80,7 @@ $(ARM7_CONFIG):
 ARM7_FLAGS := -g -Os -mthumb -mcpu=arm7tdmi -ffunction-sections -fdata-sections \
     -specs=$(BLOCKSDS)/sys/crts/ds_arm7.specs -I$(BLOCKSDS)/libs/libnds/include -Ithird_party/libnds -Icommon/include \
     -DFRONTEND_MELONDS_SD_COMPAT=$(MELONDS_SD_COMPAT) -DUSE_DSWIFI \
-    -I$(BLOCKSDS)/libs/dswifi/include
+    -I$(BLOCKSDS)/libs/dswifi/include -I$(BLOCKSDS)/libs/version/include
 
 build/arm7/main.o: arm7/source/main.c common/include/hardware_protocol.h Makefile $(ARM7_CONFIG)
 	@mkdir -p $(@D)
