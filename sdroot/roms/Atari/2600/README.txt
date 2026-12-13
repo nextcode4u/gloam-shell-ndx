@@ -14,7 +14,7 @@ Firmware: No separate Atari 2600 BIOS required.
 Add-on package: available; terms: GPL-2.0-or-later + BSD notices.
 
 Upstream: https://github.com/wavemotion-dave/StellaDS
-Release: https://github.com/wavemotion-dave/StellaDS/releases/tag/8.4a
+Release: https://github.com/wavemotion-dave/StellaDS/releases/tag/8.5
 
 Keep required companion files and saves together. Other emulator-supported
 formats may need its own browser or a per-file application choice. Changing an

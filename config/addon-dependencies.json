@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "reviewed": "2026-12-10",
+  "reviewed": "2026-12-12",
   "default_policy": "bundle approved entries with confirmed coverage; --noncommercial adds permitted no-profit packages; unconfirmed entries are direct-download only",
   "application_directory": "_nds/dsi-frontend/plugins/apps",
   "applications": [
@@ -3788,68 +3788,68 @@
     {
       "id": "stellads",
       "repository": "https://github.com/wavemotion-dave/StellaDS",
-      "version": "8.4a",
-      "commit": "1ff41dc60c4debacd4493bae5bb045cdbbef7800",
-      "release": "https://github.com/wavemotion-dave/StellaDS/releases/tag/8.4a",
+      "version": "8.5",
+      "commit": "f8883d341727971e49e7ac4be88f5817d5b8236a",
+      "release": "https://github.com/wavemotion-dave/StellaDS/releases/tag/8.5",
       "release_assets": [
         {
           "name": "Copyright.txt",
-          "url": "https://github.com/wavemotion-dave/StellaDS/releases/download/8.4a/Copyright.txt"
+          "url": "https://github.com/wavemotion-dave/StellaDS/releases/download/8.5/Copyright.txt"
         },
         {
           "name": "LICENSE",
-          "url": "https://github.com/wavemotion-dave/StellaDS/releases/download/8.4a/LICENSE"
+          "url": "https://github.com/wavemotion-dave/StellaDS/releases/download/8.5/LICENSE"
         },
         {
           "name": "README.md",
-          "url": "https://github.com/wavemotion-dave/StellaDS/releases/download/8.4a/README.md"
+          "url": "https://github.com/wavemotion-dave/StellaDS/releases/download/8.5/README.md"
         },
         {
           "name": "StellaDS.nds",
-          "url": "https://github.com/wavemotion-dave/StellaDS/releases/download/8.4a/StellaDS.nds"
+          "url": "https://github.com/wavemotion-dave/StellaDS/releases/download/8.5/StellaDS.nds"
         }
       ],
       "argv": "direct",
-      "argv_evidence": "https://github.com/wavemotion-dave/StellaDS/blob/1ff41dc60c4debacd4493bae5bb045cdbbef7800/arm9/source/main.cpp",
+      "argv_evidence": "https://github.com/wavemotion-dave/StellaDS/blob/f8883d341727971e49e7ac4be88f5817d5b8236a/arm9/source/main.cpp",
       "redistribution": "approved",
       "license": "GPL-2.0-or-later + BSD notices",
       "distribution_notes": "Retain LICENSE and Copyright.txt, including the Aaron Giles notice.",
       "bios": "No separate Atari 2600 BIOS required.",
       "package": {
         "source": {
-          "asset": "stellads-source.tar.gz",
-          "url": "https://codeload.github.com/wavemotion-dave/StellaDS/tar.gz/1ff41dc60c4debacd4493bae5bb045cdbbef7800",
-          "sha256": "80b91d19baa66e84653c6a79aaf53be702d1a583bee9567f8b948ac3963a4924"
+          "asset": "stellads-f8883d341727971e49e7ac4be88f5817d5b8236a-source.tar.gz",
+          "url": "https://codeload.github.com/wavemotion-dave/StellaDS/tar.gz/f8883d341727971e49e7ac4be88f5817d5b8236a",
+          "sha256": "7d49d5197774a05bcdfa1b4a45018ef4cefc76fcb47aa60826f6443b60fbde4b"
         },
         "files": [
           {
             "download": {
-              "asset": "stellads-StellaDS.nds",
-              "url": "https://github.com/wavemotion-dave/StellaDS/releases/download/8.4a/StellaDS.nds",
-              "sha256": "a5bea4e4e3af79fe940d2229767664a2a7cbf8096916bc94aea302c7da3cec1b"
+              "asset": "stellads-541523ed405f5b7d-StellaDS.nds",
+              "url": "https://github.com/wavemotion-dave/StellaDS/releases/download/8.5/StellaDS.nds",
+              "sha256": "541523ed405f5b7dd59cfc867cfbacc2042cd6420a414d7168abb39ac16a3e6d"
             },
             "format": "raw",
             "destination": "_nds/dsi-frontend/plugins/apps/StellaDS.nds",
-            "sha256": "a5bea4e4e3af79fe940d2229767664a2a7cbf8096916bc94aea302c7da3cec1b"
+            "sha256": "541523ed405f5b7dd59cfc867cfbacc2042cd6420a414d7168abb39ac16a3e6d"
           }
         ],
         "notices": [
           {
-            "member": "StellaDS-1ff41dc60c4debacd4493bae5bb045cdbbef7800/Copyright.txt",
+            "member": "StellaDS-f8883d341727971e49e7ac4be88f5817d5b8236a/Copyright.txt",
             "destination": "Copyright.txt"
           },
           {
-            "member": "StellaDS-1ff41dc60c4debacd4493bae5bb045cdbbef7800/LICENSE",
+            "member": "StellaDS-f8883d341727971e49e7ac4be88f5817d5b8236a/LICENSE",
             "destination": "LICENSE"
           },
           {
-            "member": "StellaDS-1ff41dc60c4debacd4493bae5bb045cdbbef7800/README.md",
+            "member": "StellaDS-f8883d341727971e49e7ac4be88f5817d5b8236a/README.md",
             "destination": "README.md"
           }
         ]
       },
-      "bios_evidence": "https://github.com/wavemotion-dave/StellaDS/blob/1ff41dc60c4debacd4493bae5bb045cdbbef7800/README.md",
-      "license_evidence": "https://github.com/wavemotion-dave/StellaDS/tree/1ff41dc60c4debacd4493bae5bb045cdbbef7800",
+      "bios_evidence": "https://github.com/wavemotion-dave/StellaDS/blob/f8883d341727971e49e7ac4be88f5817d5b8236a/README.md",
+      "license_evidence": "https://github.com/wavemotion-dave/StellaDS/tree/f8883d341727971e49e7ac4be88f5817d5b8236a",
       "content_guidance": "roms/Atari/2600/: .a26",
       "bios_mode": "none"
     },
