@@ -48,6 +48,7 @@
 #include <nds/arm9/cp15.h>
 #include <nds/arm9/dldi.h>
 #include <nds/arm9/sdmmc.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -60,24 +61,27 @@ static int music_channel = -1, effect_channel = -1;
 static int previous_music_volume = -1, previous_effect_volume = -1;
 
 /* No network allocation or radio initialization occurs on the boot path. */
-static bool update_cancel;
-static bool boot_timer_active;
+/* The main context publishes the frame gate. The worker owns network state. */
+static atomic_bool update_cancel;
+static atomic_bool update_idle;
+static atomic_bool update_connected;
+static atomic_bool update_expired;
 static unsigned update_started;
+static bool boot_timer_active;
 static time_t update_started_time;
 static bool update_network_initialized, update_network_attempted;
 static cothread_t update_thread = -1;
 static unsigned char *update_trust;
 static size_t update_trust_size;
 static char update_result[UPDATE_TAG_CAP];
+#if !BLOCKSDS_VERSION_AT_LEAST(2, 0, 0)
 static bool update_result_pending;
+#endif
 
 /* All filesystem work stays in the main context, including completion writes.
  * SDK 1.25 shares disk-cache scratch storage between volumes. */
-static void finish_update_checker(void)
+static void release_update_checker(void)
 {
-    if (!update_result_pending || update_thread >= 0)
-        return;
-    update_result_pending = false;
     free(update_trust);
     update_trust = NULL;
     update_trust_size = 0;
@@ -88,14 +92,28 @@ static void finish_update_checker(void)
         app.updates.status[0] = 0;
     }
 }
+static void finish_update_checker(void)
+{
+#if BLOCKSDS_VERSION_AT_LEAST(2, 0, 0)
+    if (update_thread < 0 || !cothread_has_joined(update_thread))
+        return;
+    cothread_delete(update_thread);
+    update_thread = -1;
+#else
+    if (!update_result_pending || update_thread >= 0)
+        return;
+    update_result_pending = false;
+#endif
+    release_update_checker();
+}
+
 static bool update_wait(void)
 {
     do {
         cothread_yield();
-        if (update_cancel || !app.updates.enabled || app.storage_lost ||
-            app.frame_count - update_started >= 45 * 60 || time(NULL) - update_started_time >= 45)
+        if (update_cancel || update_expired || time(NULL) - update_started_time >= 45)
             return false;
-    } while (app.selection_idle_frames < 30);
+    } while (!update_idle);
     return true;
 }
 
@@ -116,7 +134,7 @@ static int update_worker(void *unused)
                 break;
             if (status != ASSOCSTATUS_ASSOCIATED)
                 continue;
-            app.updates.connected = true;
+            update_connected = true;
             /* BlocksDS dswifi writes all four outputs, including unused ones. */
             struct in_addr gateway = {0}, subnet = {0}, dns = {0}, secondary_dns = {0};
             Wifi_GetIPInfo(&gateway, &subnet, &dns, &secondary_dns);
@@ -134,10 +152,12 @@ static int update_worker(void *unused)
         /* SDK 1.25.0 wifi_lwip_deinit deliberately crashes. Keep the initialized
          * stack for reuse; only the radio and this request are shut down. */
     }
+#if !BLOCKSDS_VERSION_AT_LEAST(2, 0, 0)
     update_result_pending = true;
     /* Detached workers are reclaimed by the SDK scheduler. Deleting another
      * thread here can invalidate its saved next-thread pointer in SDK 1.25. */
     update_thread = -1;
+#endif
     return 0;
 }
 static void stop_update_checker(void)
@@ -150,8 +170,11 @@ static void stop_update_checker(void)
         boot_timer_active = false;
     }
     update_cancel = true;
-    while (update_thread >= 0)
-        cothread_yield();
+    while (update_thread >= 0) {
+        finish_update_checker();
+        if (update_thread >= 0)
+            cothread_yield();
+    }
     finish_update_checker();
 }
 static void update_checker_tick(void)
@@ -171,7 +194,10 @@ static void update_checker_tick(void)
                              !app.launch_requested && !app.startup_due, time(NULL)))
         return;
     update_cancel = false;
+    update_expired = false;
     update_started = app.frame_count;
+    update_idle = app.selection_idle_frames >= 30;
+    update_connected = false;
     update_started_time = time(NULL);
     char ca[PATH_CAP];
     if (!path_join(ca, app.root, "_nds/dsi-frontend/update-ca.pem") ||
@@ -179,11 +205,14 @@ static void update_checker_tick(void)
         update_complete(&app.updates, app.root, NULL, time(NULL));
         return;
     }
+#if BLOCKSDS_VERSION_AT_LEAST(2, 0, 0)
+    update_thread = cothread_create(update_worker, NULL, 24 * 1024, 0);
+#else
     update_thread = cothread_create(update_worker, NULL, 24 * 1024, COTHREAD_DETACHED);
+#endif
     if (update_thread < 0) {
         update_result[0] = 0;
-        update_result_pending = true;
-        finish_update_checker();
+        release_update_checker();
     }
 }
 
@@ -1027,6 +1056,14 @@ int main(int argc, char **argv)
                     app_panel(&app, PANEL_MESSAGE);
                 }
             }
+        }
+        if (update_thread >= 0) {
+            update_idle = app.selection_idle_frames >= 30;
+            if (!app.updates.enabled || app.storage_lost)
+                update_cancel = true;
+            if (app.frame_count - update_started >= 45 * 60)
+                update_expired = true;
+            app.updates.connected = update_connected;
         }
         update_console_status();
         if (!layout_panel_quiet_frame(&app) && !settings_entering) {
