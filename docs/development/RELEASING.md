@@ -65,8 +65,9 @@ noncommercial notices with that package; download-only/unconfirmed apps stay in
 the shared downloader regardless of this input.
 
 When add-ons are requested, upstream checks must report unchanged reviewed pins.
-A changed recipe or newer release stops preparation: review and commit the
-catalog update first. This avoids creating release artifacts from uncommitted
+An unreviewed release stops preparation. Review and commit the catalog update
+first. An explicit `upstream_hold` applies only to its named tag and keeps
+verifying the current pin. This avoids creating release artifacts from uncommitted
 pin changes. Download-only applications remain installer instructions; their
 binary/source/notice payloads never enter the bundled collections.
 

@@ -235,6 +235,10 @@
       "version": "11.1",
       "commit": "29596955995526a10c8a9ca8c17d39b642f54dbf",
       "release": "https://github.com/wavemotion-dave/ColecoDS/releases/tag/11.1",
+      "upstream_hold": {
+        "tag": "11.2",
+        "reason": "ColecoDS 11.2 cannot load save states from earlier versions."
+      },
       "release_assets": [
         {
           "name": "cbios.txt",

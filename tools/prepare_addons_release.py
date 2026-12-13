@@ -211,7 +211,9 @@ def inspect_catalog(root, lock):
                 tag = release_url.split("/releases/tag/", 1)[1]
                 releases = github(f"repos/{repo}/releases?per_page=100")
                 newer = newer_release(releases, tag)
-                if newer:
+                hold = app.get("upstream_hold", {})
+                held = newer and hold.get("tag") == newer["tag_name"]
+                if newer and not held:
                     row["candidate"] = newer["tag_name"]
                     proposed["applications"][index] = updated_recipe(app, newer, cache, report_dir)
                     row["status"] = "updated"
@@ -246,7 +248,11 @@ def inspect_catalog(root, lock):
                                 checked[url] = checksum(get_blob(url))
                             if checked[url] != item["download"]["sha256"]:
                                 raise ReviewRequired("Pinned release bytes changed without a version update")
-                    row["status"] = "current"
+                    if held:
+                        row.update(status="held", candidate=newer["tag_name"], detail=hold["reason"])
+                        print(f"  Holding {newer['tag_name']}: {hold['reason']}", flush=True)
+                    else:
+                        row["status"] = "current"
         except ReviewRequired as error:
             row.update(status="review-required", detail=str(error))
         except (OSError, ValueError, KeyError, tarfile.TarError, zipfile.BadZipFile,

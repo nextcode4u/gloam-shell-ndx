@@ -142,6 +142,29 @@ class PrepareAddonTests(unittest.TestCase):
         self.assertEqual(report[0]['status'], 'review-required')
         self.assertIn('bytes changed', report[0]['detail'])
 
+    def test_hold_is_tag_specific_and_still_checks_the_current_asset(self):
+        download = self.app['package']['files'][0]['download']
+        asset = {'browser_download_url': download['url'], 'digest': 'sha256:' + download['sha256']}
+        current = {**self.release, 'tag_name': 'v1', 'published_at': '2026-01-01T00:00:00Z',
+                   'assets': [asset]}
+        self.app['upstream_hold'] = {'tag': 'v2', 'reason': 'Older save states are incompatible'}
+        lock = {'format': 1, 'applications': [self.app]}
+        with patch('tools.prepare_addons_release.github', return_value=[current, self.release]):
+            proposed, report = inspect_catalog(self.root, lock)
+            self.assertEqual(proposed, lock)
+            self.assertEqual(report[0]['status'], 'held')
+            self.assertEqual(report[0]['candidate'], 'v2')
+            asset['digest'] = 'sha256:' + '1' * 64
+            _, report = inspect_catalog(self.root, lock)
+            self.assertEqual(report[0]['status'], 'review-required')
+            self.assertIn('replaced', report[0]['detail'])
+        newest = {**self.release, 'tag_name': 'v3', 'published_at': '2026-12-01T00:00:00Z'}
+        with patch('tools.prepare_addons_release.github', return_value=[current, self.release, newest]), \
+                patch('tools.prepare_addons_release.updated_recipe', return_value=self.app) as refresh:
+            _, report = inspect_catalog(self.root, lock)
+            self.assertEqual(report[0]['status'], 'updated')
+            self.assertEqual(refresh.call_args.args[1], newest)
+
     def test_component_asset_is_verified_against_its_own_explicit_release(self):
         original = self.app['package']['files'][0]
         current = {**self.release, 'tag_name': 'v1', 'assets': [{
