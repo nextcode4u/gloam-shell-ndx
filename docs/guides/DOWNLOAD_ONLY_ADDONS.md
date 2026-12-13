@@ -37,3 +37,10 @@ those source/license questions or authorize redistributing the downloaded files.
 The installer also offers noncommercial packages omitted from a default build,
 with the explicit noncommercial option. Apps without reviewed runtime pins are
 listed for manual setup instead of guessed downloads. See [usage](ADDONS.md).
+
+## Settings and saves
+
+A full SD setup creates `/data/S8DS/` and `/data/nitroswan/`. If you are
+adding either emulator to an older card, create its folder so it can write
+settings and saves. An existing `/S8DS/` or `/nitroswan/` folder at the
+SD root works too.
