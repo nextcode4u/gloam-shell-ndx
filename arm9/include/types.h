@@ -14,7 +14,7 @@
 #define TAB_ID_CAP 32
 #define TAB_LABEL_CAP 64
 #define FAVORITE_CAP 64
-#define ICON_CACHE_CAP 16
+#define ICON_CACHE_CAP 64 /* Retain a full 10 × 6 viewport without evicting visible icons. */
 #define LIBRARY_INDEX_GROUPS 29
 #define ASSOCIATION_CAP 48
 #define USER_ASSOCIATION_CAP 32
@@ -263,6 +263,15 @@ typedef struct {
 } PickerState;
 /* Serialized values stay stable: Small=0, Large=1, Medium=2. */
 typedef enum { ICON_SMALL, ICON_LARGE, ICON_MEDIUM, ICON_SIZE_COUNT } IconSize;
+typedef enum {
+    GRID_ZOOM_THEME,
+    GRID_ZOOM_3X2,
+    GRID_ZOOM_4X3,
+    GRID_ZOOM_6X4,
+    GRID_ZOOM_8X5,
+    GRID_ZOOM_10X6,
+    GRID_ZOOM_COUNT
+} GridZoom;
 /* Keep 0/1 stable: saved Modern preferences now select Extended. */
 typedef enum {
     BROWSER_CLASSIC,
@@ -454,7 +463,7 @@ typedef struct {
     } navigation_motion;
     unsigned char tab_details[TAB_CAP];
     struct {
-        unsigned char view, icons, labels;
+        unsigned char view, icons, labels, grid_zoom;
         bool saved;
     } tab_display[TAB_CAP];
     unsigned tab_config_skipped;
@@ -488,6 +497,7 @@ typedef struct {
     SortMode sort_mode;
     bool show_hidden, show_system, show_extensions, show_covers, filter_recognized, clock_12_hour;
     bool show_icon_labels;
+    GridZoom grid_zoom;
     bool hide_save_folders, hide_bios_folders;
     char startup_tab[TAB_ID_CAP];
     char interface_language[32];

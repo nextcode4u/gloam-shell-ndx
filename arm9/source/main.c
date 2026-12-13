@@ -783,6 +783,7 @@ int main(int argc, char **argv)
         if (!app.storage_lost && (down & KEY_TOUCH)) {
             touchPosition t;
             touchRead(&t);
+            int zoom = grid_zoom_touch_direction(&app, t.px, t.py);
             audio_event(&app, AUDIO_CURSOR);
             if (app.search && !app.picker.open && app.panel == PANEL_NONE)
                 library_search_touch(&app, t.px, t.py);
@@ -812,6 +813,8 @@ int main(int argc, char **argv)
                 app_panel_adjust(&app, 1);
             else if (app.panel != PANEL_NONE)
                 app_back(&app);
+            else if (zoom)
+                grid_zoom_adjust(&app, zoom, false);
             else if (t.py < 20 && t.px > 180)
                 settings_open(&app);
             else if (!app.rail_focus && t.px >= UI_BROWSER_LIST_LEFT &&

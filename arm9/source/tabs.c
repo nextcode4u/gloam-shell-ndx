@@ -56,6 +56,7 @@ void tabs_display_remember(App *app)
     app->tab_display[index].view = app->browser_style;
     app->tab_display[index].icons = app->icon_size;
     app->tab_display[index].labels = app->show_icon_labels;
+    app->tab_display[index].grid_zoom = app->grid_zoom;
     app->tab_display[index].saved = true;
 }
 
@@ -67,6 +68,7 @@ void tabs_display_restore(App *app)
     app->browser_style = app->tab_display[index].view;
     app->icon_size = app->tab_display[index].icons;
     app->show_icon_labels = app->tab_display[index].labels;
+    app->grid_zoom = app->tab_display[index].grid_zoom;
 }
 
 const char *tabs_label(const App *app, int index)

@@ -186,6 +186,8 @@ int main(int argc, char **argv)
     app_category(&app, CATEGORY_GAMES);
     assert(app.entry_count == 17);
     app.browser_style = BROWSER_GRID;
+    assert(app.grid_zoom == GRID_ZOOM_4X3);
+    app.grid_zoom = GRID_ZOOM_THEME;
     app.icon_size = ICON_SMALL;
     browser_reflow(&app);
     assert(layout_visible_rows(&app) == 12 && layout_list_bottom(&app) == 167);
@@ -393,6 +395,7 @@ int main(int argc, char **argv)
     app.browser_style = BROWSER_GRID;
     app.icon_size = ICON_LARGE;
     app.themes.active.large_grid_columns = 3;
+    app.grid_zoom = GRID_ZOOM_THEME;
     app.themes.active.row_padding = 12;
     app.themes.active.font.height = 16;
     app.reduced_motion = true;

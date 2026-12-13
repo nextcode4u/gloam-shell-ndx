@@ -1083,11 +1083,17 @@ static void draw_grid(const App *app, uint16_t *pixels, Palette colors)
     int height = layout_row_height(app), size = layout_icon_size(app);
     int columns = layout_grid_columns(app), width = layout_grid_cell_width(app);
     int label_height = layout_grid_font_height(app), bezel = layout_grid_bezel(app);
-    bool labels = app->show_icon_labels, stacked = app->icon_size != ICON_SMALL;
+    const GridPreset *preset = layout_active_grid_preset(app);
+    bool labels = layout_grid_labels(app);
+    bool stacked = preset->rows || app->icon_size != ICON_SMALL;
+    if (preset->rows)
+        size = preset->icon_size;
     int label_y = stacked ? height - label_height - 2 : (height - label_height) / 2;
     int icon_space = labels && stacked ? label_y - 2 * bezel : height - 2 * bezel;
     if (size > icon_space)
         size = icon_space;
+    if (preset->rows && size > width - 2 * bezel - 2)
+        size = width - 2 * bezel - 2;
     int icon_y = bezel + (icon_space - size) / 2;
     int icon_x = labels && !stacked ? 4 : (width - size) / 2;
     int label_x = stacked ? 5 : icon_x + size + bezel + 2;
@@ -1184,8 +1190,19 @@ static void render_content(const App *app, uint16_t *top, uint16_t *bottom, cons
                            : app->category == CATEGORY_SYSTEM && app->installed_open
                                ? ui_text(&app->language, UI_INSTALLED_TITLES)
                                : tabs_label(app, app->category),
-                           themes_header_color(&app->themes.active, colors.text), 161,
+                           themes_header_color(&app->themes.active, colors.text),
+                           app->browser_style == BROWSER_GRID ? UI_GRID_ZOOM_LEFT - 16 : 161,
                            app->frame_count - app->tab_text_started_frame, !app->reduced_motion);
+    if (app->browser_style == BROWSER_GRID && app->panel == PANEL_NONE && !app->rail_focus) {
+        for (int button = 0; button < 2; button++) {
+            int x = UI_GRID_ZOOM_LEFT + button * UI_GRID_ZOOM_BUTTON;
+            int y = (UI_GRID_ZOOM_TOP + UI_GRID_ZOOM_BOTTOM) / 2;
+            uint16_t color = themes_header_link_color(&app->themes.active);
+            draw_rectangle(bottom, x + 5, y, 14, 2, color);
+            if (button)
+                draw_rectangle(bottom, x + 11, y - 6, 2, 14, color);
+        }
+    }
     draw_text_scrolling(bottom, 188, 7, ui_text(&app->language, UI_SETTINGS),
                         themes_header_link_color(&app->themes.active), 58, app->frame_count,
                         !app->reduced_motion);

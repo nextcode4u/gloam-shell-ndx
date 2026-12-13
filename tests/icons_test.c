@@ -433,6 +433,22 @@ int main(int argc, char **argv)
         assert(icons_for_entry(&app, find_entry(name))->pixels[1] == (0x8000 | (i + 1)));
     }
     assert(app.icon_reads == reads && app.icon_snapshot_hits > 0);
+    /* Dense Grid must settle with every visible banner resident. */
+    app.browser_style = BROWSER_GRID;
+    app.grid_zoom = GRID_ZOOM_10X6;
+    app_move(&app, find_entry("Title 00.nds") - app.locations[app.category].selected);
+    for (int frame = 0; frame < ICON_CACHE_CAP; frame++) {
+        app.frame_count++;
+        icons_tick(&app);
+    }
+    int first = app.locations[app.category].scroll;
+    for (int i = first; i < first + layout_visible_rows(&app); i++)
+        if (icon_is_ds_title(app.entries[i].path))
+            assert(icons_for_entry(&app, i));
+    assert(!icons_tick(&app));
+    app.browser_style = BROWSER_CLASSIC;
+    browser_ensure_visible(&app);
+
     /* Explicit refresh must discard the folder snapshot as well as decoded icons. */
     icons_reset(&app);
     select_entry("Title 00.nds");

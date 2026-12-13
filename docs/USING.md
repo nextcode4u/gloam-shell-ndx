@@ -37,6 +37,12 @@ Tap an item to select it, then tap again to open it.
 ## Make it yours
 
 Press **START → Appearance** to change the view, icon size or theme.
+In **Grid** view, tap **−** to fit more titles or **+** to enlarge them. Each
+tab remembers its zoom. Use **START → Appearance → Grid zoom** to pick an
+exact size from **3 × 2** through **10 × 6**, or choose **Theme** to follow the
+theme and icon size. The two densest grids show icons only. The top screen
+still shows the selected title.
+
 Use **SELECT** on a title for favorites, game settings and cheats where available.
 
 [Choose a theme →](THEMES.md) · [Help with games and emulators →](HELP.md)

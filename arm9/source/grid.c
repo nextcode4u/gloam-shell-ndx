@@ -38,6 +38,33 @@ void browser_direction(App *app, int horizontal, int vertical)
     if (target != selected)
         app_move(app, target - selected);
 }
+/* Denser presets have higher indices. Only Settings cycles through Theme. */
+void grid_zoom_adjust(App *app, int direction, bool wrap)
+{
+    int zoom = app->grid_zoom;
+    if (!wrap && zoom == GRID_ZOOM_THEME)
+        zoom = GRID_ZOOM_4X3;
+    zoom += direction;
+    if (wrap)
+        zoom = (zoom + GRID_ZOOM_COUNT) % GRID_ZOOM_COUNT;
+    if (zoom < (wrap ? GRID_ZOOM_THEME : GRID_ZOOM_3X2) || zoom >= GRID_ZOOM_COUNT ||
+        zoom == (int)app->grid_zoom)
+        return;
+    app->grid_zoom = zoom;
+    browser_ensure_visible(app);
+    app->navigation_motion.ready = false;
+    app_mark_preferences_dirty(app);
+}
+
+int grid_zoom_touch_direction(const App *app, int x, int y)
+{
+    int local = x - UI_GRID_ZOOM_LEFT;
+    if (app->browser_style != BROWSER_GRID || app->rail_focus || y < UI_GRID_ZOOM_TOP ||
+        y >= UI_GRID_ZOOM_BOTTOM || local < 0 || local >= 2 * UI_GRID_ZOOM_BUTTON)
+        return 0;
+    return local < UI_GRID_ZOOM_BUTTON ? 1 : -1;
+}
+
 int grid_touch_index(const App *app, int x, int y)
 {
     if (app->browser_style == BROWSER_SHELF) {

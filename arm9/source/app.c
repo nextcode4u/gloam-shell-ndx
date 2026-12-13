@@ -139,6 +139,8 @@ void app_init_progress(App *app, const char *root, bool storage, bool dsi, bool 
         app->storage_ready = false;
     script_fonts_configure(root, app->storage_ready && !recovery);
     tabs_load(app);
+    for (int index = 0; index < app->tab_count; index++)
+        app->tab_display[index].grid_zoom = GRID_ZOOM_4X3;
     if (app->storage_ready)
         preferences_load(app);
     tabs_display_init(app);
@@ -1057,6 +1059,10 @@ static void prepare_script_fonts(const App *app)
         script_fonts_prepare_text(tabs_label(app, i));
     int first = app->locations[app->category].scroll;
     int count = layout_visible_rows(app);
+    if (app->browser_style == BROWSER_GRID && !layout_grid_labels(app)) {
+        first = app->locations[app->category].selected;
+        count = 1;
+    }
     for (int i = first; i < app->entry_count && i < first + count; i++) {
         script_fonts_prepare_text(app->entries[i].name);
         script_fonts_prepare_text(app->entries[i].internal_title);

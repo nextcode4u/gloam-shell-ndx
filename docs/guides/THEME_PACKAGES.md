@@ -306,6 +306,10 @@ Appearance choices can override them afterward and remain saved across restart.
 Preview/cancel does not change browser preferences. Named presets retain their
 explicit icon/view choices independently of these apply-time defaults.
 
+With Grid zoom set to **Theme**, the theme's icon size, spacing and
+`large_grid_columns` determine the grid. A numbered zoom sets a fixed row and
+column count for the tab and continues to use the theme's artwork and colors.
+
 Medium icons require Gloam 1.2.0 or later. Existing small/large settings
 keep their stored values; medium uses `icon_size=2` in state.ini. Theme files use
 `icon_size=medium`. List stays text-only. The browser shares icon, row and touch
