@@ -21,7 +21,7 @@ addons.zip/addon-installer, or install directly from upstream. Existing files
 are preserved by default.
 
 Upstream: https://github.com/FluBBaOfWard/NitroSwan
-Release: https://github.com/FluBBaOfWard/NitroSwan/releases/tag/v0.7.7
+Release: https://github.com/FluBBaOfWard/NitroSwan/releases/tag/v0.7.8
 
 Keep required companion files and saves together. Other emulator-supported
 formats may need its own browser or a per-file application choice. Changing an

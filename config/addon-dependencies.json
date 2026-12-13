@@ -2759,67 +2759,67 @@
     {
       "id": "nitroswan",
       "repository": "https://github.com/FluBBaOfWard/NitroSwan",
-      "version": "v0.7.7",
-      "commit": "564e171fb93c2c11f98f38607493675727676c2c",
-      "release": "https://github.com/FluBBaOfWard/NitroSwan/releases/tag/v0.7.7",
+      "version": "v0.7.8",
+      "commit": "8216a848d00fe649dfe16ce70837a2e2354debb1",
+      "release": "https://github.com/FluBBaOfWard/NitroSwan/releases/tag/v0.7.8",
       "release_assets": [
         {
           "name": "NitroSwan.zip",
-          "url": "https://github.com/FluBBaOfWard/NitroSwan/releases/download/v0.7.7/NitroSwan.zip"
+          "url": "https://github.com/FluBBaOfWard/NitroSwan/releases/download/v0.7.8/NitroSwan.zip"
         }
       ],
       "argv": "direct",
-      "argv_evidence": "https://github.com/FluBBaOfWard/NitroSwan/blob/564e171fb93c2c11f98f38607493675727676c2c/source/Main.c",
+      "argv_evidence": "https://github.com/FluBBaOfWard/NitroSwan/blob/8216a848d00fe649dfe16ce70837a2e2354debb1/source/Main.c",
       "redistribution": "download-only",
       "license": "Project-wide redistribution grant not found",
       "distribution_notes": "Not bundled: redistribution permission or complete component coverage remains unconfirmed. Use the shared downloader to obtain the pinned files directly from their recorded upstream/host URLs.",
       "bios": "Built-in startup handling permits games without original firmware; optional WS/WSC/Crystal BIOS can be selected in the emulator.",
-      "bios_evidence": "https://github.com/FluBBaOfWard/NitroSwan/blob/564e171fb93c2c11f98f38607493675727676c2c/README.md",
-      "license_evidence": "https://github.com/FluBBaOfWard/NitroSwan/tree/564e171fb93c2c11f98f38607493675727676c2c",
+      "bios_evidence": "https://github.com/FluBBaOfWard/NitroSwan/blob/8216a848d00fe649dfe16ce70837a2e2354debb1/README.md",
+      "license_evidence": "https://github.com/FluBBaOfWard/NitroSwan/tree/8216a848d00fe649dfe16ce70837a2e2354debb1",
       "permission_confirmed": false,
       "license_findings": "No project-wide grant found at this release; several source headers reserve rights. Submodule licenses do not automatically license the main program. Seek explicit redistribution terms before bundling.",
       "package": {
         "source": {
-          "asset": "nitroswan-source.tar.gz",
-          "url": "https://codeload.github.com/FluBBaOfWard/NitroSwan/tar.gz/564e171fb93c2c11f98f38607493675727676c2c",
-          "sha256": "086aaefab2c2e0370f563375733eb15480f0d64575e90493a2bd893c35fcbb40"
+          "asset": "nitroswan-8216a848d00fe649dfe16ce70837a2e2354debb1-source.tar.gz",
+          "url": "https://codeload.github.com/FluBBaOfWard/NitroSwan/tar.gz/8216a848d00fe649dfe16ce70837a2e2354debb1",
+          "sha256": "ee688f58754c66bef19bab6d993b0cd49eb5d56af2208cd832db877efa83d4b4"
         },
         "files": [
           {
             "download": {
-              "asset": "nitroswan-NitroSwan.zip",
-              "url": "https://github.com/FluBBaOfWard/NitroSwan/releases/download/v0.7.7/NitroSwan.zip",
-              "sha256": "5f573fed26071943c5d7c68f159a7c2803e7773fd2c52485c839ac1e361d4008"
+              "asset": "nitroswan-858e01adb3f34138-NitroSwan.zip",
+              "url": "https://github.com/FluBBaOfWard/NitroSwan/releases/download/v0.7.8/NitroSwan.zip",
+              "sha256": "858e01adb3f341389877f65124c6c0cd644dfdfd036f16ede98a05d7dfad9d3a"
             },
             "format": "zip",
             "member": "NitroSwan.nds",
             "destination": "_nds/dsi-frontend/plugins/apps/NitroSwan.nds",
-            "sha256": "48c7104b90324943da34c667c82f0f6711e77afa8a36398fafc4cf9bbecce3f0"
+            "sha256": "91a454005342615618c92c4bb99373b26cdbe2abab24854ea726e52ab858b96b"
           }
         ],
         "notices": [
           {
-            "member": "NitroSwan-564e171fb93c2c11f98f38607493675727676c2c/README.md",
+            "member": "NitroSwan-8216a848d00fe649dfe16ce70837a2e2354debb1/README.md",
             "destination": "README.md"
           }
         ],
         "extra_sources": [
           {
             "download": {
-              "asset": "FluBBaOfWard-NDS_Shared-d5166c2dbb1052cbdf238a1f2a6293c0fc18180e.tar.gz",
-              "url": "https://codeload.github.com/FluBBaOfWard/NDS_Shared/tar.gz/d5166c2dbb1052cbdf238a1f2a6293c0fc18180e",
-              "sha256": "772f3c95901a1211320e498a63088437d5e556b1b2a896f7a22ea3b176b8973d"
+              "asset": "FluBBaOfWard-NDS_Shared-e5983976433169aa4e442507d87db812679ac419-source.tar.gz",
+              "url": "https://codeload.github.com/FluBBaOfWard/NDS_Shared/tar.gz/e5983976433169aa4e442507d87db812679ac419",
+              "sha256": "7233dcfe7248a9da0492e07ba72e8cb82fd7e575174bf3114a571823b858584c"
             },
             "path": "submodules/source/Shared.tar.gz",
             "repository": "https://github.com/FluBBaOfWard/NDS_Shared",
-            "commit": "d5166c2dbb1052cbdf238a1f2a6293c0fc18180e",
+            "commit": "e5983976433169aa4e442507d87db812679ac419",
             "notices": [
               {
-                "member": "NDS_Shared-d5166c2dbb1052cbdf238a1f2a6293c0fc18180e/LICENSE.txt",
+                "member": "NDS_Shared-e5983976433169aa4e442507d87db812679ac419/LICENSE.txt",
                 "destination": "LICENSE.txt"
               },
               {
-                "member": "NDS_Shared-d5166c2dbb1052cbdf238a1f2a6293c0fc18180e/README.md",
+                "member": "NDS_Shared-e5983976433169aa4e442507d87db812679ac419/README.md",
                 "destination": "README.md"
               }
             ]
@@ -2842,64 +2842,64 @@
           },
           {
             "download": {
-              "asset": "FluBBaOfWard-ARMV30MZ-146f5fb4d664f8874792299d3a6e4bd8415df287.tar.gz",
-              "url": "https://codeload.github.com/FluBBaOfWard/ARMV30MZ/tar.gz/146f5fb4d664f8874792299d3a6e4bd8415df287",
-              "sha256": "799237c756394fb614d42c3be4f863bac595e6ea49b3f30bcffd0ea4a87d4b58"
+              "asset": "FluBBaOfWard-ARMV30MZ-cbfcdd8553fe749cb0095fcae7a4f129ed0c8fa3-source.tar.gz",
+              "url": "https://codeload.github.com/FluBBaOfWard/ARMV30MZ/tar.gz/cbfcdd8553fe749cb0095fcae7a4f129ed0c8fa3",
+              "sha256": "f27ac40828c76d2151368069f216662c23b3785500d0b20a7c617016dff6748a"
             },
             "path": "submodules/source/ARMV30MZ.tar.gz",
             "repository": "https://github.com/FluBBaOfWard/ARMV30MZ",
-            "commit": "146f5fb4d664f8874792299d3a6e4bd8415df287",
+            "commit": "cbfcdd8553fe749cb0095fcae7a4f129ed0c8fa3",
             "notices": [
               {
-                "member": "ARMV30MZ-146f5fb4d664f8874792299d3a6e4bd8415df287/README.md",
+                "member": "ARMV30MZ-cbfcdd8553fe749cb0095fcae7a4f129ed0c8fa3/README.md",
                 "destination": "README.md"
               }
             ]
           },
           {
             "download": {
-              "asset": "FluBBaOfWard-Sphinx-8b625f118caa5a58f09c9fb2a32e1d1b70746f78.tar.gz",
-              "url": "https://codeload.github.com/FluBBaOfWard/Sphinx/tar.gz/8b625f118caa5a58f09c9fb2a32e1d1b70746f78",
-              "sha256": "87d544b9a2b363170183d4f3234d98bb8f97aca98ae0a5c2ae4d32fc85d0fa03"
+              "asset": "FluBBaOfWard-Sphinx-bcaf111391594a92fd7e3c636ac921247af7dddc-source.tar.gz",
+              "url": "https://codeload.github.com/FluBBaOfWard/Sphinx/tar.gz/bcaf111391594a92fd7e3c636ac921247af7dddc",
+              "sha256": "26cff874d0ab23d5e7015ef51706e5b1d5610f093817ef994a94e17b678700f6"
             },
             "path": "submodules/source/Sphinx.tar.gz",
             "repository": "https://github.com/FluBBaOfWard/Sphinx",
-            "commit": "8b625f118caa5a58f09c9fb2a32e1d1b70746f78",
+            "commit": "bcaf111391594a92fd7e3c636ac921247af7dddc",
             "notices": [
               {
-                "member": "Sphinx-8b625f118caa5a58f09c9fb2a32e1d1b70746f78/README.md",
+                "member": "Sphinx-bcaf111391594a92fd7e3c636ac921247af7dddc/README.md",
                 "destination": "README.md"
               }
             ]
           },
           {
             "download": {
-              "asset": "FluBBaOfWard-WSCart-0d330edfce53a4a3089a7691474fce236f4b6df6.tar.gz",
-              "url": "https://codeload.github.com/FluBBaOfWard/WSCart/tar.gz/0d330edfce53a4a3089a7691474fce236f4b6df6",
-              "sha256": "32864413d16a53d89b0343ecad0b46511dbc69b2cb0d25b2c3e54c00dd3e1dc2"
+              "asset": "FluBBaOfWard-WSCart-31be79534ca0bd4d012a02eab0e14e19667b1da5-source.tar.gz",
+              "url": "https://codeload.github.com/FluBBaOfWard/WSCart/tar.gz/31be79534ca0bd4d012a02eab0e14e19667b1da5",
+              "sha256": "a9eceb24725e6dadf7c890868c6e29e019332988bf796c2609690113803c954d"
             },
             "path": "submodules/source/WSCart.tar.gz",
             "repository": "https://github.com/FluBBaOfWard/WSCart",
-            "commit": "0d330edfce53a4a3089a7691474fce236f4b6df6",
+            "commit": "31be79534ca0bd4d012a02eab0e14e19667b1da5",
             "notices": [
               {
-                "member": "WSCart-0d330edfce53a4a3089a7691474fce236f4b6df6/README.md",
+                "member": "WSCart-31be79534ca0bd4d012a02eab0e14e19667b1da5/README.md",
                 "destination": "README.md"
               }
             ]
           },
           {
             "download": {
-              "asset": "FluBBaOfWard-WSRTC-4d6c2450f2010a64d5b0b6b20104719a4abdd9ba.tar.gz",
-              "url": "https://codeload.github.com/FluBBaOfWard/WSRTC/tar.gz/4d6c2450f2010a64d5b0b6b20104719a4abdd9ba",
-              "sha256": "37039df9ecc48d91ffe8e56f6b857321fb1077f76b964374385a1f6bce4cbac9"
+              "asset": "FluBBaOfWard-WSRTC-0ba101b1bcc3d60ec4ec518b7826d0407c169f16-source.tar.gz",
+              "url": "https://codeload.github.com/FluBBaOfWard/WSRTC/tar.gz/0ba101b1bcc3d60ec4ec518b7826d0407c169f16",
+              "sha256": "7571ca393300e221d22756bfe10fe0db1464aef58dcb8e05e19af2e6c3648ebb"
             },
             "path": "submodules/source/WSCart/WSRTC.tar.gz",
             "repository": "https://github.com/FluBBaOfWard/WSRTC",
-            "commit": "4d6c2450f2010a64d5b0b6b20104719a4abdd9ba",
+            "commit": "0ba101b1bcc3d60ec4ec518b7826d0407c169f16",
             "notices": [
               {
-                "member": "WSRTC-4d6c2450f2010a64d5b0b6b20104719a4abdd9ba/README.md",
+                "member": "WSRTC-0ba101b1bcc3d60ec4ec518b7826d0407c169f16/README.md",
                 "destination": "README.md"
               }
             ]
@@ -2924,9 +2924,9 @@
         "runtime_notices": [
           {
             "download": {
-              "asset": "nitroswan-NitroSwan.zip",
-              "url": "https://github.com/FluBBaOfWard/NitroSwan/releases/download/v0.7.7/NitroSwan.zip",
-              "sha256": "5f573fed26071943c5d7c68f159a7c2803e7773fd2c52485c839ac1e361d4008"
+              "asset": "nitroswan-858e01adb3f34138-NitroSwan.zip",
+              "url": "https://github.com/FluBBaOfWard/NitroSwan/releases/download/v0.7.8/NitroSwan.zip",
+              "sha256": "858e01adb3f341389877f65124c6c0cd644dfdfd036f16ede98a05d7dfad9d3a"
             },
             "format": "zip",
             "member": "README.md",
