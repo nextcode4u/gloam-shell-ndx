@@ -19,7 +19,7 @@ permission is inferred from availability, age or the absence of an explicit ban.
 | ngpds | v0.6.0 | Direct download; not bundled. |
 | nitrografx | v0.9.2 | Direct download; not bundled. |
 | nitroswan | v0.7.7 | Direct download; not bundled. |
-| s8ds | v1.1.8 | Direct download; not bundled. |
+| s8ds | v1.1.9 | Direct download; not bundled. |
 | tuna-vids | v1.2-clut | Direct download; not bundled. |
 | wasabids | v0.2.6-audio-init.1 | Temporary startup-fix fork; direct download, not bundled. |
 

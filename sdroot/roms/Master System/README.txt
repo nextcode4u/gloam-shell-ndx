@@ -21,7 +21,7 @@ addons.zip/addon-installer, or install directly from upstream. Existing files
 are preserved by default.
 
 Upstream: https://github.com/FluBBaOfWard/S8DS
-Release: https://github.com/FluBBaOfWard/S8DS/releases/tag/v1.1.8
+Release: https://github.com/FluBBaOfWard/S8DS/releases/tag/v1.1.9
 
 Keep required companion files and saves together. Other emulator-supported
 formats may need its own browser or a per-file application choice. Changing an
