@@ -66,8 +66,9 @@ the shared downloader regardless of this input.
 
 When add-ons are requested, upstream checks must report unchanged reviewed pins.
 An unreviewed release stops preparation. Review and commit the catalog update
-first. An explicit `upstream_hold` applies only to its named tag and keeps
-verifying the current pin. This avoids creating release artifacts from uncommitted
+first. An `upstream_hold` with `tag` skips one release. Use `until_review: true`
+when later releases also need a compatibility check, such as loading older
+save states. Both forms keep verifying the current pin. This avoids creating release artifacts from uncommitted
 pin changes. Download-only applications remain installer instructions; their
 binary/source/notice payloads never enter the bundled collections.
 

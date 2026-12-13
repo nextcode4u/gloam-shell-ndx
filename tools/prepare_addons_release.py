@@ -212,7 +212,8 @@ def inspect_catalog(root, lock):
                 releases = github(f"repos/{repo}/releases?per_page=100")
                 newer = newer_release(releases, tag)
                 hold = app.get("upstream_hold", {})
-                held = newer and hold.get("tag") == newer["tag_name"]
+                held = newer and (hold.get("until_review") is True or
+                                  hold.get("tag") == newer["tag_name"])
                 if newer and not held:
                     row["candidate"] = newer["tag_name"]
                     proposed["applications"][index] = updated_recipe(app, newer, cache, report_dir)
