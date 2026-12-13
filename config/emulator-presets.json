@@ -241,7 +241,7 @@
       "application": "MicroDS",
       "formats": ".c10 tapes; optional Alice .k7 tapes",
       "addon": "microds",
-      "notes": "Select the appropriate machine in MicroDS. .k7 is for compatible Alice tapes, not a generic tape format."
+      "notes": "Select the appropriate machine in MicroDS. Use its own browser for .bas and .bin files with the optional MCX32-SD expansion."
     },
     {
       "folder": "roms/Watara Supervision",

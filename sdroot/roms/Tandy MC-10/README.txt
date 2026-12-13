@@ -16,10 +16,10 @@ Optional expansions require a user-supplied mcx128.bin or mcx32-sd.bin in
 Add-on package: available; terms: MIT base + README noncommercial condition.
 
 Upstream: https://github.com/wavemotion-dave/MicroDS
-Release: https://github.com/wavemotion-dave/MicroDS/releases/tag/1.3
+Release: https://github.com/wavemotion-dave/MicroDS/releases/tag/1.3a
 
-Select the appropriate machine in MicroDS. .k7 is for compatible Alice tapes,
-not a generic tape format.
+Select the appropriate machine in MicroDS. Use its own browser for .bas and
+.bin files with the optional MCX32-SD expansion.
 
 Keep required companion files and saves together. Other emulator-supported
 formats may need its own browser or a per-file application choice. Changing an
