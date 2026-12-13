@@ -1,5 +1,6 @@
 #include "app.h"
 #include "image_decode.h"
+#include "lodepng.h"
 #include "paths.h"
 #include "picker.h"
 #include "preferences.h"
@@ -16,6 +17,24 @@ static struct {
     uint16_t pixels[256 * 192];
     unsigned after;
 } top, bottom;
+
+static void empty_final_deflate_block(void)
+{
+    /* BFINAL with a stored block whose LEN and NLEN end at the input boundary. */
+    const unsigned char block[] = {1, 0, 0, 255, 255};
+    unsigned char *output = NULL;
+    size_t size = 0;
+    assert(lodepng_inflate(&output, &size, block, sizeof block,
+                           &lodepng_default_decompress_settings) == 0);
+    assert(size == 0);
+    free(output);
+
+    output = NULL;
+    size = 0;
+    assert(lodepng_inflate(&output, &size, block, sizeof block - 1,
+                           &lodepng_default_decompress_settings) != 0);
+    free(output);
+}
 
 static void reading_surfaces(const char *root)
 {
@@ -132,6 +151,7 @@ int main(int argc, char **argv)
     assert(top.pixels[0] == 0x8421);
     assert(image_decode_background(top.pixels, data, bytes, 0x8421, 100));
     assert(!image_decode_background(top.pixels, data, bytes, 0x8421, 101));
+    empty_final_deflate_block();
     reading_surfaces(argv[1]);
     restored.advanced_settings = true;
     settings_open(&restored);
