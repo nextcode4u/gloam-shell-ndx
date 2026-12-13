@@ -54,10 +54,12 @@ There are 48 total slots: six built-ins and up to 42 custom tabs. Configurations
 
 ## Navigation and overflow
 
-View, icon size and bottom-screen icon labels are remembered separately for every
+View, icon size, grid zoom and bottom-screen icon labels are saved separately for every
 tab, including Home, System and custom tabs. Open START settings while on the tab
 you want to change, or use Quick controls for its view/icon size. All folders
-within that tab share its display choices. Sorting and file filters remain global.
+within that tab share its display choices. New installations default to 4 × 3
+in Grid view. Existing installations start with the theme layout. Sorting and
+file filters remain global.
 
 Existing state files without per-tab records retain their previous global display
 choices across all tabs. Display records use stable tab IDs, so reordering custom

@@ -12,6 +12,10 @@
 #define UI_BROWSER_LIST_LEFT 6
 #define UI_BROWSER_LIST_RIGHT 250
 #define UI_LIST_BOTTOM 169
+#define UI_GRID_ZOOM_LEFT 127
+#define UI_GRID_ZOOM_BUTTON 26
+#define UI_GRID_ZOOM_TOP 2
+#define UI_GRID_ZOOM_BOTTOM 20
 #define UI_BROWSE_IDLE_FRAMES 12
 #define UI_ARTWORK_IDLE_FRAMES 2
 #define UI_ICON_IDLE_FRAMES 1
@@ -59,11 +63,39 @@ static inline bool layout_is_grid(const App *app)
     return app->browser_style == BROWSER_GRID || app->browser_style == BROWSER_SHELF;
 }
 
-/* Small icons sit beside longer names; large icons retain square tiles. */
+typedef struct {
+    int columns, rows, icon_size;
+    bool labels;
+    const char *name;
+} GridPreset;
+
+static inline const GridPreset *layout_grid_preset(GridZoom zoom)
+{
+    static const GridPreset presets[] = {
+        [GRID_ZOOM_THEME] = {0, 0, 0, false, "Theme"},
+        [GRID_ZOOM_3X2] = {3, 2, 32, true, "3 x 2"},
+        [GRID_ZOOM_4X3] = {4, 3, 28, true, "4 x 3"},
+        [GRID_ZOOM_6X4] = {6, 4, 22, true, "6 x 4"},
+        [GRID_ZOOM_8X5] = {8, 5, 20, false, "8 x 5"},
+        [GRID_ZOOM_10X6] = {10, 6, 16, false, "10 x 6"},
+    };
+    return &presets[(unsigned)zoom < GRID_ZOOM_COUNT ? zoom : GRID_ZOOM_THEME];
+}
+
+static inline const GridPreset *layout_active_grid_preset(const App *app)
+{
+    return layout_grid_preset(app->browser_style == BROWSER_GRID ? app->grid_zoom
+                                                                 : GRID_ZOOM_THEME);
+}
+
+/* Small theme icons sit beside longer names; large icons retain square tiles. */
 static inline int layout_grid_columns(const App *app)
 {
     if (app->browser_style == BROWSER_SHELF)
         return 3;
+    const GridPreset *preset = layout_active_grid_preset(app);
+    if (preset->columns)
+        return preset->columns;
     unsigned columns = app->themes.active.large_grid_columns;
     return app->icon_size == ICON_LARGE && columns >= 2 && columns <= 4 ? (int)columns
            : app->icon_size == ICON_LARGE                               ? 4
@@ -151,8 +183,11 @@ static inline int layout_row_height(const App *app)
     if (padding > 12)
         padding = 0;
     int available = UI_LIST_BOTTOM - layout_list_top(app->category);
-    if (layout_is_grid(app))
-        return layout_grid_row_height(app, available, (int)padding);
+    if (layout_is_grid(app)) {
+        const GridPreset *preset = layout_active_grid_preset(app);
+        return preset->rows ? available / preset->rows
+                            : layout_grid_row_height(app, available, (int)padding);
+    }
 
     int text = layout_text_height(app);
     int content = text;
@@ -176,9 +211,21 @@ static inline int layout_row_height(const App *app)
     int rows = available / minimum;
     return rows > 0 ? available / rows : minimum;
 }
+static inline bool layout_grid_labels(const App *app)
+{
+    const GridPreset *preset = layout_active_grid_preset(app);
+    if (!preset->rows)
+        return app->show_icon_labels;
+    int icon_space =
+        layout_row_height(app) - layout_grid_font_height(app) - 2 * layout_grid_bezel(app) - 2;
+    return app->show_icon_labels && preset->labels && icon_space >= 16;
+}
+
 static inline int layout_visible_rows(const App *app)
 {
-    int rows = (UI_LIST_BOTTOM - layout_list_top(app->category)) / layout_row_height(app);
+    int rows = layout_active_grid_preset(app)->rows;
+    if (!rows)
+        rows = (UI_LIST_BOTTOM - layout_list_top(app->category)) / layout_row_height(app);
     return layout_is_grid(app) ? rows * layout_grid_columns(app) : rows;
 }
 static inline int layout_list_bottom(const App *app)

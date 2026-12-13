@@ -74,18 +74,20 @@ static void check_display_preferences(const char *root)
     for (int i = 0; i < app.tab_count; i++) {
         app_category(&app, i);
         assert(app.browser_style == BROWSER_GRID && app.icon_size == ICON_MEDIUM &&
-               !app.show_icon_labels);
+               !app.show_icon_labels && app.grid_zoom == GRID_ZOOM_THEME);
     }
     app_category(&app, CATEGORY_GAMES);
     app.browser_style = BROWSER_SHELF;
     app.icon_size = ICON_LARGE;
     app.show_icon_labels = true;
+    app.grid_zoom = GRID_ZOOM_6X4;
     app_category(&app, CATEGORY_APPS);
     assert(app.browser_style == BROWSER_GRID && app.icon_size == ICON_MEDIUM);
     app.browser_style = BROWSER_LIST;
     app_category(&app, tabs_find(&app, "books"));
     app.browser_style = BROWSER_EXTENDED;
     app.icon_size = ICON_SMALL;
+    app.grid_zoom = GRID_ZOOM_8X5;
     assert(app_save(&app));
     /* ID-based records survive custom-tab reordering and startup-tab overrides. */
     write_file(root, config,
@@ -93,13 +95,14 @@ static void check_display_preferences(const char *root)
                "[tab.books]\npath=roms/A\n");
     app_init(&restored, root, true, true);
     assert(restored.category == tabs_find(&restored, "books"));
+    assert(restored.grid_zoom == GRID_ZOOM_8X5);
     assert(restored.browser_style == BROWSER_EXTENDED && restored.icon_size == ICON_SMALL);
     app_category(&restored, CATEGORY_GAMES);
     assert(restored.browser_style == BROWSER_SHELF && restored.icon_size == ICON_LARGE &&
-           restored.show_icon_labels);
+           restored.show_icon_labels && restored.grid_zoom == GRID_ZOOM_6X4);
     app_category(&restored, CATEGORY_APPS);
     assert(restored.browser_style == BROWSER_LIST && restored.icon_size == ICON_MEDIUM &&
-           !restored.show_icon_labels);
+           !restored.show_icon_labels && restored.grid_zoom == GRID_ZOOM_THEME);
     strcpy(restored.startup_tab, "games");
     assert(app_save(&restored));
     app_init(&app, root, true, true);
@@ -117,11 +120,13 @@ static void check_display_preferences(const char *root)
                "version=1\nactive_tab=games\nbrowser_style=1\nicon_size=2\n"
                "tab_display=games,99,0,1\ntab_display=apps,1,99,1\n"
                "tab_display=books,1,0,2\ntab_display=music,0,0,1junk\n"
-               "tab_display=missing,0,0,1\n");
+               "tab_display=missing,0,0,1\n"
+               "tab_grid_zoom=games,6\ntab_grid_zoom=apps,3junk\n");
     app_init(&app, root, true, true);
     for (int i = 0; i < app.tab_count; i++) {
         app_category(&app, i);
         assert(app.browser_style == BROWSER_EXTENDED && app.icon_size == ICON_MEDIUM);
+        assert(app.grid_zoom == GRID_ZOOM_THEME);
     }
 }
 

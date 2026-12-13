@@ -134,6 +134,9 @@ static bool read_state_file(App *app, const char *filename)
     char active_tab[TAB_ID_CAP] = "";
     bool has_active_tab = false;
     bool reset_locations[TAB_CAP] = {false};
+    /* Existing state files keep the theme's grid unless a tab overrides it. */
+    for (int index = 0; index < app->tab_count; index++)
+        app->tab_display[index].grid_zoom = GRID_ZOOM_THEME;
     while (*cursor) {
         cursor += strspn(cursor, "\r\n");
         size_t length = strcspn(cursor, "\r\n");
@@ -277,6 +280,15 @@ static bool read_state_file(App *app, const char *filename)
                     app->tab_display[index].labels = labels;
                     app->tab_display[index].saved = true;
                 }
+            }
+        } else if (!strncmp(line, "tab_grid_zoom=", 14)) {
+            char id[TAB_ID_CAP];
+            const char *cursor = line + 14;
+            if (read_tab_id(&cursor, id) && read_integer(&cursor, '\0', &value) &&
+                value >= GRID_ZOOM_THEME && value < GRID_ZOOM_COUNT) {
+                int index = tabs_find(app, id);
+                if (index >= 0)
+                    app->tab_display[index].grid_zoom = value;
             }
         } else if (!strncmp(line, "tab_detail=", 11)) {
             char id[TAB_ID_CAP];
@@ -441,6 +453,9 @@ static void write_state(FILE *file, const App *app)
                 (unsigned)(active ? app->browser_style : app->tab_display[index].view),
                 (unsigned)(active ? app->icon_size : app->tab_display[index].icons),
                 (unsigned)(active ? app->show_icon_labels : app->tab_display[index].labels));
+        unsigned zoom = active ? app->grid_zoom : app->tab_display[index].grid_zoom;
+        if (zoom != GRID_ZOOM_THEME)
+            fprintf(file, "tab_grid_zoom=%s,%u\n", app->tabs[index].id, zoom);
     }
     for (int category = 1; category < CATEGORY_COUNT; category++) {
         const Location *location = &app->locations[category];

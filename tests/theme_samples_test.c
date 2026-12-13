@@ -349,6 +349,7 @@ int main(int argc, char **argv)
         if (theme == 1 || theme == 4 || (theme >= 6 && theme <= 8))
             assert(app.themes.active.font.glyph_count == FONT_GLYPHS);
         assert(app.themes.active.row_padding == padding[theme]);
+        app.grid_zoom = GRID_ZOOM_THEME;
         if (sizes[theme] == ICON_LARGE && views[theme] == BROWSER_GRID)
             assert(layout_grid_columns(&app) == columns[theme]);
         for (int screen = 0; screen < 2; screen++) {

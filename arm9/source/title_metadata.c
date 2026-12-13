@@ -118,6 +118,10 @@ bool title_metadata_tick(App *app)
     if (!app->internal_titles)
         return false;
     int first = location->scroll, last = first + layout_visible_rows(app);
+    if (layout_active_grid_preset(app)->rows && !layout_grid_labels(app)) {
+        first = location->selected;
+        last = first + 1;
+    }
     if (last > app->entry_count)
         last = app->entry_count;
     for (int pass = -1; pass < last - first; pass++) {

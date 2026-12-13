@@ -260,6 +260,7 @@ static void scrollbar_tracks_viewport(void)
     app.browser_style = BROWSER_GRID;
     app.icon_size = ICON_LARGE;
     app.themes.active.large_grid_columns = 3;
+    app.grid_zoom = GRID_ZOOM_THEME;
     app.show_icon_labels = true;
     app.reduced_motion = true;
     app.entry_count = 17; /* Five full rows and a partial sixth. */
@@ -277,6 +278,49 @@ static void scrollbar_tracks_viewport(void)
     assert(top + size == layout_list_bottom(&app) - layout_list_top(app.category));
     app.entry_count = layout_visible_rows(&app);
     assert(!navigation_browser_scrollbar(&app, &top, &size));
+}
+
+static void grid_zoom_reflows_selection_and_touch(void)
+{
+    app = baseline;
+    app.category = CATEGORY_GAMES;
+    app.browser_style = BROWSER_GRID;
+    app.storage_ready = true;
+    app.entry_count = 81;
+    app.show_icon_labels = true;
+    for (int i = 0; i < app.entry_count; i++)
+        app.entries[i] = choices[i % 24];
+    Location *location = &app.locations[app.category];
+    location->selected = 79;
+    app.grid_zoom = GRID_ZOOM_THEME;
+    assert(grid_zoom_touch_direction(&app, UI_GRID_ZOOM_LEFT - 1, 10) == 0);
+    assert(grid_zoom_touch_direction(&app, UI_GRID_ZOOM_LEFT, 10) == 1);
+    assert(grid_zoom_touch_direction(&app, UI_GRID_ZOOM_LEFT + UI_GRID_ZOOM_BUTTON, 10) == -1);
+    assert(grid_touch_index(&app, UI_GRID_ZOOM_LEFT, 10) == -1);
+    grid_zoom_adjust(&app, -1, false);
+    assert(app.grid_zoom == GRID_ZOOM_3X2);
+    grid_zoom_adjust(&app, -1, false);
+    assert(app.grid_zoom == GRID_ZOOM_3X2);
+    const int counts[] = {6, 12, 24, 40, 60};
+    for (int i = 0; i < 5; i++) {
+        assert(layout_visible_rows(&app) == counts[i]);
+        assert(location->selected == 79 && app.preferences_dirty);
+        assert(!app.navigation_motion.ready);
+        navigation_motion_tick(&app);
+        int column_count = layout_grid_columns(&app);
+        int offset = location->selected - location->scroll;
+        assert(offset >= 0 && offset < counts[i] && location->scroll % column_count == 0);
+        int x = UI_BROWSER_LIST_LEFT + (offset % column_count) * layout_grid_cell_width(&app) + 5;
+        int y = layout_list_top(app.category) + offset / column_count * layout_row_height(&app) + 5;
+        assert(grid_touch_index(&app, x, y) == 79);
+        if (app.grid_zoom >= GRID_ZOOM_8X5)
+            assert(!layout_grid_labels(&app));
+        rendered();
+        grid_zoom_adjust(&app, 1, false);
+    }
+    assert(app.grid_zoom == GRID_ZOOM_10X6 && ICON_CACHE_CAP >= layout_visible_rows(&app));
+    grid_zoom_adjust(&app, 1, true);
+    assert(app.grid_zoom == GRID_ZOOM_THEME && location->selected == 79);
 }
 
 static void action_touch_bounds(void)
@@ -492,6 +536,7 @@ int main(int argc, char **argv)
     action_touch_bounds();
     action_entry_motion();
     scrollbar_tracks_viewport();
+    grid_zoom_reflows_selection_and_touch();
     modal_controls_replace_browser_legend();
     touched_rows_stay_visible();
     collapsed_cheat_group_fills_window();

@@ -327,6 +327,9 @@ bool icons_tick(App *app)
     }
     if (last > app->entry_count)
         last = app->entry_count;
+    /* Keep dense pages static around the selected tile. Eagerly reading and
+     * animating dozens of large banner payloads would compete with browsing. */
+    bool dense = layout_active_grid_preset(app)->columns >= 6;
     bool animated[ICON_CACHE_CAP] = {false};
     for (int i = first; i < last; i++)
         if (app->entries[i].kind == ITEM_SYSTEM && app->entries[i].target == 6 &&
@@ -338,8 +341,10 @@ bool icons_tick(App *app)
         int slot = app->entry_icons[i];
         if (slot >= 0 && !animated[slot]) {
             app->icons[slot].last_used = app->frame_count;
-            icon_animate(&app->icons[slot], app->reduced_motion);
-            animated[slot] = true;
+            if (!dense || i == selection) {
+                icon_animate(&app->icons[slot], app->reduced_motion);
+                animated[slot] = true;
+            }
         }
     }
     if (app->navigation_held) {
@@ -366,7 +371,8 @@ bool icons_tick(App *app)
         return true;
     }
     if (!app->reduced_motion) {
-        for (int pass = -1; pass < last - first; pass++) {
+        int count = dense ? 0 : last - first;
+        for (int pass = -1; pass < count; pass++) {
             int index = pass < 0 ? location->selected : first + pass;
             if (index < first || index >= last)
                 continue;

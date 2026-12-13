@@ -14,9 +14,11 @@
 #include "dashboard.h"
 #include "diagnostics.h"
 #include "game_options.h"
+#include "grid.h"
 #include "icons.h"
 #include "inspection.h"
 #include "launch.h"
+#include "layout.h"
 #include "localization.h"
 #include "navigation_motion.h"
 #include "paths.h"
@@ -113,7 +115,8 @@ enum {
     OPT_ROUTE_DOWNLOAD,
     OPT_ROUTE_MENU,
     OPT_ICON_LABELS,
-    OPT_INTERFACE_LANGUAGE
+    OPT_INTERFACE_LANGUAGE,
+    OPT_GRID_ZOOM
 };
 
 static const char *option_keys[] = {
@@ -136,6 +139,7 @@ static const char *option_keys[] = {
     [OPT_MOTION] = "motion",
     [OPT_ICONS] = "icons",
     [OPT_ICON_LABELS] = "icon_labels",
+    [OPT_GRID_ZOOM] = "grid_zoom",
     [OPT_INTERFACE_LANGUAGE] = "interface_language",
     [OPT_VIEW] = "view",
     [OPT_COVERS] = "covers",
@@ -290,7 +294,11 @@ static const SettingsOption appearance[] = {
      true, OPT_INTERFACE_LANGUAGE},
     {"Top screen",
      "Follow the theme, choose a layout, or use Neighbors or Smart. Press Y for item details.",
-     true, OPT_TOP_CONTENT}};
+     true, OPT_TOP_CONTENT},
+    {"Grid zoom",
+     "Choose the number of tiles in this tab's Grid view. The densest grids show icons "
+     "only. Theme follows the icon size and theme layout.",
+     true, OPT_GRID_ZOOM}};
 static const SettingsOption browser[] = {
     {"Sort order",
      "Folders stay first. Sort files by name, extension or modification date. Selection follows "
@@ -553,7 +561,8 @@ static const int simple_appearance[] = {OPT_SETTINGS_MODE,
                                         OPT_SPLASH_SOUND,
                                         OPT_SPLASH_PREVIEW,
                                         OPT_ICON_LABELS,
-                                        OPT_INTERFACE_LANGUAGE};
+                                        OPT_INTERFACE_LANGUAGE,
+                                        OPT_GRID_ZOOM};
 static const int simple_browser[] = {OPT_SORT,      OPT_EXTENSIONS, OPT_HIDE_SAVES,
                                      OPT_HIDE_BIOS, OPT_SPEED,      OPT_TITLE_SOURCE};
 static const int simple_audio[] = {OPT_MUSIC_MODE, OPT_MUSIC_PATH, OPT_MUSIC_VOLUME, OPT_EFFECTS,
@@ -813,6 +822,9 @@ void settings_adjust(App *app, int direction)
         app->show_icon_labels = !app->show_icon_labels;
         browser_ensure_visible(app);
         break;
+    case OPT_GRID_ZOOM:
+        grid_zoom_adjust(app, direction, true);
+        return;
     case OPT_VIEW:
         app_adjust_control(app, QUICK_BROWSER_STYLE, direction);
         return;
@@ -1382,6 +1394,10 @@ void settings_value(const App *app, const SettingsOption *option, char *out, siz
         break;
     case OPT_ICON_LABELS:
         value = app->show_icon_labels ? "On" : "Off";
+        break;
+    case OPT_GRID_ZOOM:
+        value = layout_grid_preset(app->grid_zoom)->name;
+        translate = app->grid_zoom == GRID_ZOOM_THEME;
         break;
     case OPT_VIEW: {
         static const char *names[] = {"Classic", "Extended", "List", "Grid", "Shelf", "Index"};
