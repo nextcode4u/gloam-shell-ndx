@@ -124,6 +124,16 @@ void icons_reset(App *app)
     icons_rebind(app);
 }
 
+/* Rebuild this small lookup table only when a directory is published.
+ * A full grid can retain 64 paths with a long shared folder prefix. */
+static unsigned icon_bucket(const char *path)
+{
+    unsigned hash = 5381;
+    while (*path)
+        hash = hash * 33u + (unsigned char)*path++;
+    return hash % ICON_CACHE_CAP;
+}
+
 void icons_rebind(App *app)
 {
     for (int index = 0; index < ENTRY_CAP; index++) {
@@ -133,14 +143,28 @@ void icons_rebind(App *app)
     app->icons_idle_frames = 0;
     /* An explicit refresh clears occupied flags. Ordinary tab/folder changes
      * can reconnect known assignments without reopening their INI or banner. */
-    for (int entry = 0; entry < app->entry_count; entry++) {
-        if (!*app->entries[entry].path)
+    int heads[ICON_CACHE_CAP] = {0}, next[ICON_CACHE_CAP];
+    bool any = false;
+    /* Store slot + 1 so zero terminates each chain. Reverse insertion keeps
+     * the original first-slot priority when several paths map to one slot. */
+    for (int slot = ICON_CACHE_CAP - 1; slot >= 0; slot--) {
+        const BrowserIcon *icon = &app->icons[slot];
+        if (!icon->occupied || !icon->ready || !*icon->content_path)
             continue;
-        for (int slot = 0; slot < ICON_CACHE_CAP; slot++) {
-            BrowserIcon *icon = &app->icons[slot];
-            if (icon->occupied && icon->ready &&
-                !strcmp(icon->content_path, app->entries[entry].path)) {
-                app->entry_icons[entry] = slot;
+        unsigned bucket = icon_bucket(icon->content_path);
+        next[slot] = heads[bucket];
+        heads[bucket] = slot + 1;
+        any = true;
+    }
+    if (!any)
+        return;
+    for (int entry = 0; entry < app->entry_count; entry++) {
+        const char *path = app->entries[entry].path;
+        if (!*path)
+            continue;
+        for (int link = heads[icon_bucket(path)]; link; link = next[link - 1]) {
+            if (!strcmp(app->icons[link - 1].content_path, path)) {
+                app->entry_icons[entry] = link - 1;
                 break;
             }
         }
@@ -241,14 +265,18 @@ static bool load_path(App *app, int index, const char *path, bool png, int syste
             app->icons[i].last_used = app->frame_count;
             return app->icons[i].ready;
         }
-        if (!app->icons[i].occupied || app->icons[i].last_used < app->icons[slot].last_used)
+        if (!app->icons[i].occupied ||
+            (app->icons[slot].occupied && app->frame_count - app->icons[i].last_used >
+                                              app->frame_count - app->icons[slot].last_used))
             slot = i;
     }
     /* Unlink every old reference before reusing a slot. */
-    for (int i = 0; i < app->entry_count; i++)
-        if (app->entry_icons[i] == slot)
-            app->entry_icons[i] = -1;
     BrowserIcon *icon = &app->icons[slot];
+    if (icon->occupied) {
+        for (int i = 0; i < app->entry_count; i++)
+            if (app->entry_icons[i] == slot)
+                app->entry_icons[i] = -1;
+    }
     path_copy(icon->path, path, sizeof icon->path);
     path_copy(icon->content_path, app->entries[index].path, PATH_CAP);
     icon->occupied = true;
@@ -331,13 +359,12 @@ bool icons_tick(App *app)
      * animating dozens of large banner payloads would compete with browsing. */
     bool dense = layout_active_grid_preset(app)->columns >= 6;
     bool animated[ICON_CACHE_CAP] = {false};
-    for (int i = first; i < last; i++)
-        if (app->entries[i].kind == ITEM_SYSTEM && app->entries[i].target == 6 &&
-            app->slot1.icon.ready) {
-            icon_animate(&app->slot1.icon, app->reduced_motion);
-            break;
-        }
+    bool slot1_pending = app->slot1.icon.ready;
     for (int i = first; i < last; i++) {
+        if (slot1_pending && app->entries[i].kind == ITEM_SYSTEM && app->entries[i].target == 6) {
+            icon_animate(&app->slot1.icon, app->reduced_motion);
+            slot1_pending = false;
+        }
         int slot = app->entry_icons[i];
         if (slot >= 0 && !animated[slot]) {
             app->icons[slot].last_used = app->frame_count;
@@ -358,11 +385,7 @@ bool icons_tick(App *app)
         int index = pass < 0 ? location->selected : first + pass;
         if (index < first || index >= last)
             continue;
-        if (app->entry_icons[index] >= 0) {
-            app->icons[app->entry_icons[index]].last_used = app->frame_count;
-            continue;
-        }
-        if (app->entry_icons[index] == -2 ||
+        if (app->entry_icons[index] != -1 ||
             (app->entries[index].kind != ITEM_FILE && app->entries[index].kind != ITEM_DIRECTORY &&
              app->entries[index].kind != ITEM_SYSTEM &&
              app->entries[index].kind != ITEM_INSTALLED_TITLE))

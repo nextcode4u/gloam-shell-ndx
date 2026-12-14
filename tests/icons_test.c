@@ -449,6 +449,17 @@ int main(int argc, char **argv)
     app.browser_style = BROWSER_CLASSIC;
     browser_ensure_visible(&app);
 
+    /* Rebind a dense page without losing entries that share a hash bucket. */
+    reads = app.icon_reads;
+    icons_rebind(&app);
+    for (int i = first; i < first + layout_visible_rows(&app); i++) {
+        unsigned title;
+        if (sscanf(app.entries[i].name, "Title %u.nds", &title) == 1) {
+            const BrowserIcon *icon = icons_for_entry(&app, i);
+            assert(icon && icon->pixels[1] == (0x8000 | (title + 1)));
+        }
+    }
+    assert(app.icon_reads == reads);
     /* Explicit refresh must discard the folder snapshot as well as decoded icons. */
     icons_reset(&app);
     select_entry("Title 00.nds");
