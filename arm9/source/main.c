@@ -320,9 +320,10 @@ __attribute__((target("arm"))) static bool slot1_key_seed(uint32_t words[0x412])
      * boot chains clear it; those retain the ordinary cartridge fallback. */
     if (!(control & (1u << 18)) || ((setting >> 1) & 31) < 16)
         return false;
-    /* Access the physical ITCM offset through the SDK's mapped 32 KiB
-     * alias. The boot-ROM alias at 0x01FFC894 is outside its MPU window. */
-    const volatile uint32_t *seed = (const volatile uint32_t *)0x01004894;
+    /* The linker selects the readable 32 KiB ITCM mirror for this SDK.
+     * The physical offset stays the same when BlocksDS moves the mirror. */
+    extern char __itcm_start[];
+    const volatile uint32_t *seed = (const volatile uint32_t *)((uintptr_t)__itcm_start + 0x4894);
     if (seed[0] != 0x5F20D599 || seed[1] != 0xB9F54457)
         return false;
     for (unsigned i = 0; i < 0x412; i++)
