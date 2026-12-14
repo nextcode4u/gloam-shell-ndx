@@ -73,6 +73,44 @@ class DownloadAddonTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 parse_selection(text, apps)
 
+    def test_pasted_selection_accepts_mixed_case_and_trailing_commas(self):
+        self.assertEqual(parse_selection('Demo, DEMO, 1, ', [self.app]), ['demo'])
+        with self.assertRaises(ValueError):
+            parse_selection(' , ', [self.app])
+
+    def test_archive_index_is_shared_and_preserved_configs_are_not_hashed(self):
+        with patch('tools.download_addons.zipfile.ZipFile', wraps=zipfile.ZipFile) as opened:
+            self.assertEqual(self.run_stage(), (2, 0))
+            self.assertEqual(opened.call_count, 1)
+        with patch('tools.download_addons.file_digest', return_value=digest(self.binary)) as hashed:
+            self.assertEqual(self.run_stage(update=True), (0, 2))
+            hashed.assert_called_once_with(self.sd / self.name)
+
+    def test_empty_support_and_directory_collision(self):
+        self.app['version'] = 'v1'
+        self.run_stage()
+        (self.sd / '_gba/configs/ABCE01.json').write_bytes(b'')
+        output = io.StringIO()
+        with redirect_stdout(output):
+            check_updates(self.manifest, self.sd)
+        self.assertIn('missing support files', output.getvalue())
+        binary = self.sd / self.name
+        binary.unlink()
+        binary.mkdir()
+        with self.assertRaisesRegex(ValueError, 'folder occupies'):
+            self.run_stage()
+
+    def test_partial_remote_response_uses_local_pins_and_bad_release_does_not_abort(self):
+        from http.client import IncompleteRead
+        self.app.update(version='v1', release_tag='v1', repository='https://github.com/example/demo')
+        with patch('tools.download_addons.read_remote_json', side_effect=IncompleteRead(b'')):
+            self.assertEqual(update_manifest(self.manifest)['applications'], [self.app])
+        with patch('tools.download_addons.read_remote_json', return_value={}):
+            output = io.StringIO()
+            with redirect_stdout(output):
+                check_updates(self.manifest, self.sd, upstream=True)
+            self.assertIn('Upstream check unavailable', output.getvalue())
+
     def test_menu_target_retry_and_cancel_are_read_only(self):
         with patch('tools.download_addons.removable_drives', return_value=[(self.sd, "fixture drive")]), \
                 patch('builtins.input', side_effect=[str(self.root / 'missing'), '1']), redirect_stdout(io.StringIO()):

@@ -147,6 +147,11 @@ class WindowsInstallerMenuTests(unittest.TestCase):
         config = self.target / relative
         self.assertFalse(config.exists())
         config.parent.mkdir(parents=True)
+        config.touch()
+        for command, option in ((python, '--check-updates'), (powershell, '-CheckUpdates')):
+            result = subprocess.run(command + [option], text=True, capture_output=True, timeout=45)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('missing support files', result.stdout)
         config.write_bytes(b'{"custom":true}')
         for command, option in ((python, '--check-updates'), (powershell, '-CheckUpdates')):
             result = subprocess.run(command + [option], text=True, capture_output=True, timeout=45)
@@ -313,7 +318,7 @@ class WindowsInstallerMenuTests(unittest.TestCase):
     def test_install_and_read_only_update_check_return_to_menu(self):
         self.manifest['applications'] = []  # Bundled apps appear only in the update catalog.
         self.write_manifest()
-        output = self.run_menu(self.ps + self.options, '1\n1\ny\n\n0\n')
+        output = self.run_menu(self.ps + self.options, '1\nDemo, DEMO,\ny\n\n0\n')
         self.assertGreaterEqual(output.count('Gloam Add-on Installer'), 2)
         self.assertEqual(self.binary.read_bytes(), self.payload)
         before = self.binary.stat().st_mtime_ns
