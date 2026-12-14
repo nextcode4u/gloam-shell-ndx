@@ -8,7 +8,7 @@
 
 void browser_direction(App *app, int horizontal, int vertical)
 {
-    if (!app->entry_count)
+    if (!app->entry_count || (!horizontal && !vertical))
         return;
     if (app->browser_style == BROWSER_INDEX && horizontal) {
         browser_index_jump(app, horizontal);
@@ -30,9 +30,10 @@ void browser_direction(App *app, int horizontal, int vertical)
         return;
     }
     int selected = app->locations[app->category].selected;
-    int rows = (app->entry_count + layout_grid_columns(app) - 1) / layout_grid_columns(app);
-    int row = (selected / layout_grid_columns(app) + vertical + rows) % rows;
-    int target = row * layout_grid_columns(app) + selected % layout_grid_columns(app);
+    int columns = layout_grid_columns(app);
+    int rows = (app->entry_count + columns - 1) / columns;
+    int row = (selected / columns + vertical % rows + rows) % rows;
+    int target = row * columns + selected % columns;
     if (target >= app->entry_count)
         target = app->entry_count - 1;
     if (target != selected)
@@ -42,9 +43,23 @@ void browser_direction(App *app, int horizontal, int vertical)
 void grid_zoom_adjust(App *app, int direction, bool wrap)
 {
     int zoom = app->grid_zoom;
-    if (!wrap && zoom == GRID_ZOOM_THEME)
-        zoom = GRID_ZOOM_4X3;
-    zoom += direction;
+    if (!direction)
+        return;
+    if (!wrap && zoom == GRID_ZOOM_THEME) {
+        /* Compare the actual theme capacity so minus never shows fewer tiles. */
+        int capacity = layout_visible_rows(app);
+        zoom = direction > 0 ? GRID_ZOOM_3X2 : GRID_ZOOM_10X6;
+        while (zoom >= GRID_ZOOM_3X2 && zoom < GRID_ZOOM_COUNT) {
+            const GridPreset *preset = layout_grid_preset(zoom);
+            int tiles = preset->rows * preset->columns;
+            if (direction > 0 ? tiles > capacity : tiles < capacity)
+                break;
+            zoom += direction > 0 ? 1 : -1;
+        }
+        if (zoom < GRID_ZOOM_3X2)
+            zoom = GRID_ZOOM_3X2;
+    } else
+        zoom += direction;
     if (wrap)
         zoom = (zoom + GRID_ZOOM_COUNT) % GRID_ZOOM_COUNT;
     if (zoom < (wrap ? GRID_ZOOM_THEME : GRID_ZOOM_3X2) || zoom >= GRID_ZOOM_COUNT ||
@@ -59,10 +74,14 @@ void grid_zoom_adjust(App *app, int direction, bool wrap)
 int grid_zoom_touch_direction(const App *app, int x, int y)
 {
     int local = x - UI_GRID_ZOOM_LEFT;
-    if (app->browser_style != BROWSER_GRID || app->rail_focus || y < UI_GRID_ZOOM_TOP ||
-        y >= UI_GRID_ZOOM_BOTTOM || local < 0 || local >= 2 * UI_GRID_ZOOM_BUTTON)
+    if (app->browser_style != BROWSER_GRID || app->rail_focus || app->panel != PANEL_NONE ||
+        y < UI_GRID_ZOOM_TOP || y >= UI_GRID_ZOOM_BOTTOM || local < 0 ||
+        local >= 2 * UI_GRID_ZOOM_BUTTON)
         return 0;
-    return local < UI_GRID_ZOOM_BUTTON ? 1 : -1;
+    bool denser = local < UI_GRID_ZOOM_BUTTON;
+    if (app->grid_zoom == (denser ? GRID_ZOOM_10X6 : GRID_ZOOM_3X2))
+        return 0;
+    return denser ? 1 : -1;
 }
 
 int grid_touch_index(const App *app, int x, int y)
@@ -82,17 +101,17 @@ int grid_touch_index(const App *app, int x, int y)
         return -1;
     }
     int top = layout_list_top(app->category);
-    if (!layout_is_grid(app) || x < 6 || x >= 250 || y < top || y >= layout_list_bottom(app))
+    x -= layout_grid_left(app);
+    if (!layout_is_grid(app) || x < 0 || y < top || y >= layout_list_bottom(app))
         return -1;
     int width = layout_grid_cell_width(app), height = layout_row_height(app);
     int columns = layout_grid_columns(app), scroll = app->locations[app->category].scroll / columns;
     /* The last pixel of each rendered card cell is a separator. Match the
      * animated list offset so taps on these gaps do not move or open an item. */
     int local_y = navigation_motion_scroll(app, scroll) * height / 256 + y - top;
-    if ((x - 6) / width >= columns || (x - 6) % width == width - 1 ||
-        local_y % height == height - 1)
+    if (x / width >= columns || x % width == width - 1 || local_y % height == height - 1)
         return -1;
-    int index = local_y / height * columns + (x - 6) / width;
+    int index = local_y / height * columns + x / width;
     return index < app->entry_count ? index : -1;
 }
 
