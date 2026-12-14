@@ -293,7 +293,9 @@ class AddonTests(unittest.TestCase):
         self.app["package"]["runtime_notices"] = [{"download": download, "format": "zip",
             "member": "README.md", "destination": "release/README.md"}]
         self.write_lock()
-        runtime, _, notices, _ = addon_files(self.root, offline=True)
+        with patch("tools.build_addons.archive_members", wraps=archive_members) as unpack:
+            runtime, _, notices, _ = addon_files(self.root, offline=True)
+        self.assertEqual(sum(call.args[1] == "zip" for call in unpack.call_args_list), 1)
         self.assertEqual(runtime, {"apps/demo.nds": self.binary})
         self.assertEqual(notices["addons/demo/release/README.md"], b"Synthetic author attribution")
         self.assertFalse(any("__MACOSX" in name for name in runtime))

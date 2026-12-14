@@ -142,9 +142,9 @@ def gba_config_files(data: bytes, hashes: dict[str, str]) -> dict[str, bytes]:
 def addon_files(root: Path, offline: bool = False, noncommercial: bool = False,
                 only: list[str] | None = None) -> tuple[dict, dict, dict, dict]:
     if __package__:
-        from .build_release import download
+        from .build_release import download_bytes
     else:
-        from build_release import download
+        from build_release import download_bytes
 
     if __package__:
         from .download_addons import READER_FONTS, PROFILE_OWNERS
@@ -156,6 +156,14 @@ def addon_files(root: Path, offline: bool = False, noncommercial: bool = False,
     runtime, sources, notices = {}, {}, {}
     cache = root / "build/addons-cache"
     downloaded = {}
+    destinations = set()
+
+    def install(target, data):
+        key = target.casefold()
+        if key in destinations:
+            raise ValueError("Add-ons install overlapping paths")
+        destinations.add(key)
+        runtime[target] = data
 
     def fetch(item: dict) -> bytes:
         name = item["asset"]
@@ -167,7 +175,7 @@ def addon_files(root: Path, offline: bool = False, noncommercial: bool = False,
             raise ValueError("Add-on downloads require HTTPS")
         identity = (name, item["sha256"])
         if identity not in downloaded:
-            downloaded[identity] = download({**item, "id": name}, cache, offline).read_bytes()
+            downloaded[identity] = download_bytes({**item, "id": name}, cache, offline)
         return downloaded[identity]
 
     for app in selected:
@@ -213,9 +221,18 @@ def addon_files(root: Path, offline: bool = False, noncommercial: bool = False,
             extra_members = archive_members(blob, "tar.gz")
             keep_notices(extra.get("notices", []), extra_members,
                          extra["path"].removesuffix(".tar.gz") + "/")
+        # Notices, executable files and fonts often share one upstream ZIP.
+        archives = {}
+
+        def unpack(item):
+            data = fetch(item["download"])
+            key = (item["download"]["sha256"], item["format"])
+            if key not in archives:
+                archives[key] = archive_members(data, item["format"])
+            return archives[key]
+
         for item in package.get("runtime_notices", []):
-            archive = archive_members(fetch(item["download"]), item["format"])
-            keep_notices([item], archive, "")
+            keep_notices([item], unpack(item), "")
         for item in package.get("nested_notices", []):
             relative_path(item["destination"])
             nested = archive_members(members[item["archive_member"]], "tar.gz")
@@ -235,9 +252,7 @@ def addon_files(root: Path, offline: bool = False, noncommercial: bool = False,
             content = read_input(root, item["path"])
             if content != item["content"].encode("utf-8") or sha256(content) != item["sha256"]:
                 raise ValueError("Add-on default differs from the reviewed template")
-            if item["destination"] in runtime:
-                raise ValueError("Add-ons install overlapping paths")
-            runtime[item["destination"]] = content
+            install(item["destination"], content)
         for item in package["files"]:
             target = item["destination"]
             relative_path(target)
@@ -247,22 +262,19 @@ def addon_files(root: Path, offline: bool = False, noncommercial: bool = False,
             free_boot = app["id"] == "gameyob-dsi" and target == "roms/bios/gbc_bios.bin"
             if not (application or reader_font or free_boot):
                 raise ValueError("Add-on executable outside configured application folder")
-            if target.casefold() in {name.casefold() for name in runtime}:
-                raise ValueError("Add-ons install overlapping paths")
-            data = fetch(item["download"])
-            if item["format"] != "raw":
-                data = archive_members(data, item["format"])[item["member"]]
+            if item["format"] == "raw":
+                data = fetch(item["download"])
+            else:
+                data = unpack(item)[item["member"]]
             if sha256(data) != item["sha256"]:
                 raise ValueError(f"Add-on member hash mismatch: {target}")
-            runtime[target] = data
+            install(target, data)
         if "game_configs" in package:
             if app["id"] != "gbarunner3":
                 raise ValueError("GBARunner3 game configs assigned to another application")
             configs = package["game_configs"]
             for target, content in gba_config_files(fetch(configs["download"]), configs["files"]).items():
-                if target.casefold() in {name.casefold() for name in runtime}:
-                    raise ValueError("Add-ons install overlapping paths")
-                runtime[target] = content
+                install(target, content)
     for notice in lock.get("common_notices", []):
         notices["addons/common/" + notice["asset"]] = fetch(notice)
     downloads = {"applications": []}
