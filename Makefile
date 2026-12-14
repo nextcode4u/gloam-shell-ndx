@@ -21,6 +21,14 @@ override SOURCES_C := $(sort $(shell find -L $(SOURCEDIRS) -name "*.c"))
 override SOURCES_CPP := $(sort $(shell find -L $(SOURCEDIRS) -name "*.cpp"))
 include $(BLOCKSDS)/sys/default_makefiles/rom_arm9/Makefile
 
+# An SDK switch can leave older object files newer than the new SDK headers.
+SDK_STAMP := build/compiler-profile/sdk-$(strip $(file <$(BLOCKSDS)/version.txt)).stamp
+$(SDK_STAMP):
+	@mkdir -p $(@D)
+	@rm -f build/compiler-profile/sdk-*.stamp
+	@touch $@
+$(OBJS_SOURCES) build/arm7/main.o build/arm7/sdmmc.twl.c.o build/homebrew-loader/load.bin: $(SDK_STAMP)
+
 # Verify/build the pinned HTTPS libraries before compiling their consumers.
 # The builder preserves output mtimes when the verified build is unchanged.
 MBEDTLS_OFFLINE ?= 0
