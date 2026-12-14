@@ -38,7 +38,8 @@ def sprite(image, component=True):
         raise ValueError("Theme sprites must be 32x32")
     colors = bytearray()
     coverage = bytearray(256)
-    for i, (r, g, b, a) in enumerate(image.convert("RGBA").getdata()):
+    rgba = image.convert("RGBA").tobytes()
+    for i, (r, g, b, a) in enumerate(struct.iter_unpack("4B", rgba)):
         alpha = (a * 3 + 127) // 255 if component else (3 if a >= 128 else 0)
         color = 0x8000 | (r >> 3) | ((g >> 3) << 5) | ((b >> 3) << 10)
         colors += struct.pack("<H", color if alpha else 0)

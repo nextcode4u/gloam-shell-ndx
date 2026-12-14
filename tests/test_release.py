@@ -1,6 +1,8 @@
 """Release integrity checks use synthetic archives, never game or BIOS fixtures."""
 
 import hashlib
+import io
+from unittest.mock import patch
 import subprocess
 import tempfile
 import unittest
@@ -58,6 +60,39 @@ class ReleaseTests(unittest.TestCase):
             download(dependency, self.root, True)
         (self.root / "backend.zip").write_bytes(b"expected")
         self.assertEqual(download(dependency, self.root, True).read_bytes(), b"expected")
+
+    def test_cache_refresh_is_verified_and_atomic(self):
+        dependency = {"asset": "backend.zip", "sha256": digest(b"new"), "id": "demo",
+                      "url": "https://example.invalid/backend.zip"}
+        path = self.root / "backend.zip"
+        path.write_bytes(b"old")
+        with patch("urllib.request.urlopen", return_value=io.BytesIO(b"bad")):
+            with self.assertRaisesRegex(ValueError, "hash mismatch"):
+                download(dependency, self.root, False)
+        self.assertEqual(path.read_bytes(), b"old")
+        with patch("urllib.request.urlopen", return_value=io.BytesIO(b"new")), \
+                patch("os.replace", side_effect=OSError("full")):
+            with self.assertRaises(OSError):
+                download(dependency, self.root, False)
+        self.assertEqual(list(self.root.iterdir()), [path])
+        self.assertEqual(path.read_bytes(), b"old")
+        with patch("urllib.request.urlopen", return_value=io.BytesIO(b"new")):
+            self.assertEqual(download(dependency, self.root, False).read_bytes(), b"new")
+
+    def test_invalid_dependency_inputs(self):
+        for name in ("../out", "a/b", "/tmp/out"):
+            with self.assertRaises(ValueError):
+                download({"asset": name}, self.root, False)
+        with self.assertRaisesRegex(ValueError, "HTTPS"):
+            download({"asset": "demo", "url": "http://example.invalid", "sha256": ""}, self.root, False)
+        path = self.archive({"loader.nds": b"authored synthetic bytes"})
+        dep = self.dependency()
+        dep["files"].append({**dep["files"][0], "destination": "_NDS/LOADER.nds"})
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            release_files(path, dep)
+        dep["files"][0]["member"] = "missing"
+        with self.assertRaisesRegex(ValueError, "Missing dependency member"):
+            release_files(path, dep)
 
     def test_exact_clean_source_and_build_script_modes(self):
         directory = self.root / "source"

@@ -171,6 +171,8 @@ int main(int argc, char **argv)
     assert(!app.search && !app.launch_requested); /* In-flight cancellation closes the stream. */
     install(root, "valid.gli");
     assert(library_search_open(&app));
+    query("  gAmE  0012  ");
+    assert(app.search->count == 1);
     query("gAmE");
     assert(app.search->count == 16 && app.search->more && app.search->page == 0);
     char first[PATH_CAP];
@@ -350,9 +352,20 @@ int main(int argc, char **argv)
     library_search_touch(&app, 167, 150); /* Between Backspace and Search. */
     library_search_touch(&app, 170, 165); /* Below Search. */
     assert(app.search->editing && !*app.search->query);
+    library_search_touch(&app, 9, 192);
+    assert(app.search);
+    library_search_touch(&app, 10, 150);
+    assert(!*app.search->query);
+    memset(app.search->query, 'q', SEARCH_QUERY_CAP - 1);
+    library_search_touch(&app, 9, 55);
+    assert(strstr(app.search->status, "full"));
+    app.search->query[0] = 0;
+    app.search->idle = 300;
     library_search_touch(&app, 9, 55); /* First key: q. */
+    assert(!app.search->idle);
     assert(!strcmp(app.search->query, "q"));
     library_search_touch(&app, 10, 150); /* Space. */
+    library_search_touch(&app, 10, 150);
     assert(!strcmp(app.search->query, "q "));
     library_search_touch(&app, 90, 150); /* Backspace. */
     assert(!strcmp(app.search->query, "q"));
@@ -410,7 +423,7 @@ int main(int argc, char **argv)
         app_back(&app);
         assert(!app.search);
     }
-    for (int n = 0; n < 8; n++) {
+    for (int n = 0; n < 13; n++) {
         char name[64];
         snprintf(name, sizeof name, "bad-path-%d.gli", n);
         install(root, name);

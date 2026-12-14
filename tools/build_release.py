@@ -13,8 +13,10 @@ import zipfile
 from pathlib import Path
 
 if __package__:
+    from .download_addons import cached_download, write_atomic
     from .package_development import json_bytes, package, relative_path, sha256, write_archive
 else:
+    from download_addons import cached_download, write_atomic
     from package_development import json_bytes, package, relative_path, sha256, write_archive
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,23 +29,38 @@ def git(directory: Path, *arguments: str) -> str:
 
 
 def download(dependency: dict, cache: Path, offline: bool) -> Path:
+    download_bytes(dependency, cache, offline)
+    return cache / dependency["asset"]
+
+
+def download_bytes(dependency: dict, cache: Path, offline: bool) -> bytes:
     """Verify cached or downloaded bytes before parsing any archive members."""
     cache.mkdir(parents=True, exist_ok=True)
-    destination = cache / dependency["asset"]
+    name = relative_path(dependency["asset"])
+    if len(name.parts) != 1:
+        raise ValueError("Expected a dependency filename")
+    destination = cache / name
+    if destination.is_symlink():
+        raise ValueError(f"Dependency cache entry is a symlink: {destination}")
     expected = dependency["sha256"]
     if destination.exists():
-        if destination.is_symlink() or sha256(destination.read_bytes()) != expected:
+        data = cached_download(destination)
+        if data is not None and sha256(data) == expected:
+            return data
+        if offline:
             raise ValueError(f"Dependency cache hash mismatch: {destination}")
-        return destination
+        print(f"Refreshing damaged dependency cache: {destination.name}")
     if offline:
         raise ValueError(f"Offline cache missing: {destination}")
+    if not dependency["url"].startswith("https://"):
+        raise ValueError("Release downloads require HTTPS")
     request = urllib.request.Request(dependency["url"], headers={"User-Agent": "Gloam-build"})
     with urllib.request.urlopen(request, timeout=60) as response:
         data = response.read(MAX_DOWNLOAD + 1)
     if len(data) > MAX_DOWNLOAD or sha256(data) != expected:
         raise ValueError(f"Downloaded dependency hash mismatch: {dependency['id']}")
-    destination.write_bytes(data)
-    return destination
+    write_atomic(destination, data)
+    return data
 
 
 def release_files(archive: Path, dependency: dict) -> dict[str, bytes]:
@@ -59,14 +76,19 @@ def release_files(archive: Path, dependency: dict) -> dict[str, bytes]:
             seen.add(name)
             if info.file_size > MAX_DOWNLOAD or (info.external_attr >> 28) == 0xA:
                 raise ValueError("Oversized or symlink dependency archive member")
+        destinations = set()
         for item in dependency["files"]:
             relative_path(item["member"])
             relative_path(item["destination"])
+            if item["member"] not in source.NameToInfo:
+                raise ValueError(f"Missing dependency member: {item['member']}")
             data = source.read(item["member"])
             if sha256(data) != item["sha256"]:
                 raise ValueError(f"Installed member hash mismatch: {item['member']}")
-            if item["destination"] in result:
+            key = item["destination"].casefold()
+            if key in destinations:
                 raise ValueError("Duplicate installed destination")
+            destinations.add(key)
             result[item["destination"]] = data
     return result
 
@@ -92,9 +114,14 @@ def source_checkout(dependency: dict, cache: Path, offline: bool) -> Path:
 
 def core_asset(dependency: dict, cache: Path, offline: bool) -> Path:
     """Reuse a verified flat cache entry or isolate the newly selected bytes."""
-    legacy = cache / dependency["asset"]
-    if legacy.is_file() and not legacy.is_symlink() and sha256(legacy.read_bytes()) == dependency["sha256"]:
-        return legacy
+    name = relative_path(dependency["asset"])
+    if len(name.parts) != 1:
+        raise ValueError("Expected a dependency filename")
+    legacy = cache / name
+    if legacy.is_file() and not legacy.is_symlink():
+        data = cached_download(legacy)
+        if data is not None and sha256(data) == dependency["sha256"]:
+            return legacy
     return download(dependency, cache / dependency["sha256"], offline)
 
 

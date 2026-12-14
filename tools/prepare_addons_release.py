@@ -18,8 +18,10 @@ import urllib.request
 import zipfile
 
 if __package__:
+    from .download_addons import write_atomic, cached_download
     from .build_addons import archive_members, selected_applications
 else:
+    from download_addons import write_atomic, cached_download
     from build_addons import archive_members, selected_applications
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -61,26 +63,34 @@ def newer_release(releases, current_tag):
         raise ReviewRequired("Pinned release is absent from the release list; do not guess a replacement")
     if not current.get("published_at"):
         raise ReviewRequired("Pinned release has no publication date")
-    choices = [r for r in releases if not r["draft"]
+    choices = [r for r in releases if not r["draft"] and r.get("published_at")
                and (current["prerelease"] or not r["prerelease"])
                and r["published_at"] > current["published_at"]]
     if not choices:
         return None
     latest = max(choices, key=lambda r: r["published_at"])
-    old_numbers = re.match(r"^v?(\d+)(?:\.(\d+))?", current_tag)
-    new_numbers = re.match(r"^v?(\d+)(?:\.(\d+))?", latest["tag_name"])
-    if old_numbers and new_numbers:
-        numbers = lambda match: tuple(int(part or 0) for part in match.groups())
-        if numbers(new_numbers) < numbers(old_numbers):
-            raise ReviewRequired("Newer publication appears to be an older version branch; select the track explicitly")
+
+    def version_numbers(tag):
+        match = re.match(r"^[vV]?(\d+(?:\.\d+)*)", tag)
+        return tuple(map(int, match[1].split("."))) if match else ()
+
+    old = version_numbers(current_tag)
+    new = version_numbers(latest["tag_name"])
+    width = max(len(old), len(new))
+    if old and new and new + (0,) * (width - len(new)) < old + (0,) * (width - len(old)):
+        raise ReviewRequired("Newer publication appears to be an older version branch; select the track explicitly")
     return latest
 
 
 def source_files(download, cache):
     path = cache / download["asset"]
-    data = path.read_bytes() if path.exists() else get_blob(download["url"])
-    if checksum(data) != download["sha256"]:
+    if path.is_symlink() or path.parent != cache:
+        raise ValueError("Invalid source cache filename")
+    data = cached_download(path) if path.exists() else get_blob(download["url"])
+    if data is None or checksum(data) != download["sha256"]:
         raise ValueError("Pinned source cache/download hash mismatch")
+    if not path.exists():
+        write_atomic(path, data)
     return archive_members(data, "tar.gz")
 
 
@@ -152,6 +162,7 @@ def updated_recipe(app, release, cache, report_dir):
             raise ReviewRequired("Changed argv code needs a content-loading review")
     assets = {a["name"]: a for a in release["assets"]}
     downloaded = {}
+    archives = {}
     for item in result["package"]["files"]:
         if item["format"] not in {"raw", "zip"}:
             raise ReviewRequired("Custom payload archive requires a recipe review")
@@ -169,16 +180,18 @@ def updated_recipe(app, release, cache, report_dir):
             download = {"asset": f"{app['id']}-{digest[:16]}-{name}",
                         "url": asset["browser_download_url"], "sha256": digest}
             downloaded[name] = (blob, download)
-            (cache / download["asset"]).write_bytes(blob)
+            write_atomic(cache / download["asset"], blob)
         blob, download = downloaded[name]
         item["download"] = download
         if item["format"] == "zip":
-            members = archive_members(blob, "zip")
+            if name not in archives:
+                archives[name] = archive_members(blob, "zip")
+            members = archives[name]
             if item["member"] not in members:
                 raise ReviewRequired("ZIP member layout changed")
             blob = members[item["member"]]
         item["sha256"] = checksum(blob)
-    (cache / source["asset"]).write_bytes(data)
+    write_atomic(cache / source["asset"], data)
     result.update(version=release["tag_name"], commit=commit, release=release["html_url"],
                   release_assets=[{"name": a["name"], "url": a["browser_download_url"]}
                                   for a in release["assets"]])

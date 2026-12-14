@@ -1100,11 +1100,12 @@ static void draw_grid(const App *app, uint16_t *pixels, Palette colors)
     DrawList list = draw_list_begin(app, location->selected / columns, location->scroll / columns,
                                     layout_list_top(app->category), height,
                                     layout_visible_rows(app) / columns, app->panel == PANEL_NONE);
+    int left = layout_grid_left(app);
     for (int cell = 0; cell < list.rows * columns; cell++) {
         int index = list.first * columns + cell;
         if (index >= app->entry_count)
             break;
-        int x = 6 + (cell % columns) * width;
+        int x = left + (cell % columns) * width;
         int y = draw_list_y(&list, index / columns);
         bool selected = index == location->selected;
         bool skinned = draw_theme_component(&app->themes.active, pixels,
@@ -1197,6 +1198,8 @@ static void render_content(const App *app, uint16_t *top, uint16_t *bottom, cons
         for (int button = 0; button < 2; button++) {
             int x = UI_GRID_ZOOM_LEFT + button * UI_GRID_ZOOM_BUTTON;
             int y = (UI_GRID_ZOOM_TOP + UI_GRID_ZOOM_BOTTOM) / 2;
+            if (!grid_zoom_touch_direction(app, x, y))
+                continue;
             uint16_t color = themes_header_link_color(&app->themes.active);
             draw_rectangle(bottom, x + 5, y, 14, 2, color);
             if (button)

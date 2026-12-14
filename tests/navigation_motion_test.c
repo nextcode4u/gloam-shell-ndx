@@ -301,6 +301,7 @@ static void grid_zoom_reflows_selection_and_touch(void)
     assert(app.grid_zoom == GRID_ZOOM_3X2);
     grid_zoom_adjust(&app, -1, false);
     assert(app.grid_zoom == GRID_ZOOM_3X2);
+    assert(!grid_zoom_touch_direction(&app, UI_GRID_ZOOM_LEFT + UI_GRID_ZOOM_BUTTON, 10));
     const int counts[] = {6, 12, 24, 40, 60};
     for (int i = 0; i < 5; i++) {
         assert(layout_visible_rows(&app) == counts[i]);
@@ -319,8 +320,18 @@ static void grid_zoom_reflows_selection_and_touch(void)
         grid_zoom_adjust(&app, 1, false);
     }
     assert(app.grid_zoom == GRID_ZOOM_10X6 && ICON_CACHE_CAP >= layout_visible_rows(&app));
+    assert(!grid_zoom_touch_direction(&app, UI_GRID_ZOOM_LEFT, 10));
+    assert(grid_touch_index(&app, 6, layout_list_top(app.category)) == -1);
+    assert(grid_touch_index(&app, layout_grid_left(&app), layout_list_top(app.category)) ==
+           location->scroll);
     grid_zoom_adjust(&app, 1, true);
     assert(app.grid_zoom == GRID_ZOOM_THEME && location->selected == 79);
+    app.icon_size = ICON_SMALL;
+    int capacity = layout_visible_rows(&app);
+    grid_zoom_adjust(&app, 1, false);
+    assert(layout_visible_rows(&app) > capacity);
+    app.panel = PANEL_ACTIONS;
+    assert(!grid_zoom_touch_direction(&app, UI_GRID_ZOOM_LEFT, 10));
 }
 
 static void action_touch_bounds(void)

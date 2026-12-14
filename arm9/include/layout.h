@@ -104,7 +104,13 @@ static inline int layout_grid_columns(const App *app)
 }
 static inline int layout_grid_cell_width(const App *app)
 {
-    return 244 / layout_grid_columns(app);
+    return (UI_BROWSER_LIST_RIGHT - UI_BROWSER_LIST_LEFT) / layout_grid_columns(app);
+}
+
+static inline int layout_grid_left(const App *app)
+{
+    int width = layout_grid_cell_width(app) * layout_grid_columns(app);
+    return (UI_BROWSER_LIST_LEFT + UI_BROWSER_LIST_RIGHT - width) / 2;
 }
 
 static inline bool layout_has_icons(const App *app)

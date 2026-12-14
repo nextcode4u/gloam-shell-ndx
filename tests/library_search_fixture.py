@@ -108,7 +108,9 @@ def prepare(root):
     for n, (path, flags) in enumerate([(b'../outside', 0), (b'/absolute', 0), (b'roms/../outside', 0),
                                       (b'roms/\x80.txt', 0), (b'roms/a\x00b.txt', 0),
                                       (b'roms/a.txt', 4), (b'roms/a.txt', 256),
-                                      (b'roms/' + b'x' * 768, 0)]):
+                                      (b'roms/' + b'x' * 768, 0), (b'roms//a.nds', 0),
+                                      (b'./roms/a.nds', 0), (b'roms/./a.nds', 0),
+                                      (b'roms/.', 0), (b'roms/a.nds/', 0)]):
         (root / f'bad-path-{n}.gli').write_bytes(package([(path, flags)]))
     for n in range(32):
         (root / f'truncated-{n}.gli').write_bytes(data[:n])

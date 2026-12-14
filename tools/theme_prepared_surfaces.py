@@ -85,13 +85,14 @@ def screens(root, config, inside):
                 crop_h = width * 192 // 256
             crop_w, crop_h = max(1, crop_w), max(1, crop_h)
             x0, y0 = (width - crop_w) // 2, (height - crop_h) // 2
-            source = list(background.getdata())
+            # Sample the original image directly, without a tuple for every source pixel.
+            source = background.load()
+            columns = [x0 + x * crop_w // 256 for x in range(256)]
             bg = [((matte >> shift) & 31) * 255 // 31 for shift in (0, 5, 10)]
             for y in range(192):
-                for x in range(256):
-                    r, g, b, a = source[
-                        (y0 + y * crop_h // 192) * width + x0 + x * crop_w // 256
-                    ]
+                source_y = y0 + y * crop_h // 192
+                for x, source_x in enumerate(columns):
+                    r, g, b, a = source[source_x, source_y]
                     alpha = a * strength
                     rgb = [
                         (channel * alpha + base * (25500 - alpha)) // 25500
@@ -112,7 +113,7 @@ def screens(root, config, inside):
         if surface:
             if surface.size != (256, 192):
                 raise ValueError("Reading surfaces must be 256x192")
-            for i, (r, g, b, a) in enumerate(surface.getdata()):
+            for i, (r, g, b, a) in enumerate(struct.iter_unpack("4B", surface.tobytes())):
                 alpha = a * opacity
                 if alpha:
                     old = pixels[i]
@@ -164,7 +165,7 @@ def materials(root, config, inside):
         if image.size != (256, 192):
             raise ValueError("Material maps must be 256x192")
         packed = bytearray(PIXELS // 2)
-        for i, (r, g, b, a) in enumerate(image.getdata()):
+        for i, (r, g, b, a) in enumerate(struct.iter_unpack("4B", image.tobytes())):
             if a != 255:
                 raise ValueError("Material maps must be opaque")
             shade = ((77 * r + 150 * g + 29 * b) >> 8) >> 4

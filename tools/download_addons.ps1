@@ -45,6 +45,15 @@ function Get-Digest([byte[]]$Data) {
     finally { $hash.Dispose() }
 }
 
+function Get-FileDigest([string]$Path) {
+    $stream = [IO.File]::OpenRead($Path)
+    try {
+        $hash = [Security.Cryptography.SHA256]::Create()
+        try { return ([BitConverter]::ToString($hash.ComputeHash($stream))).Replace('-', '').ToLowerInvariant() }
+        finally { $hash.Dispose() }
+    } finally { $stream.Dispose() }
+}
+
 function Convert-ReviewedCatalog($Data) {
     if ($Data.format -ne 1) { throw 'Unsupported update catalog' }
     if ($Data.PSObject.Properties.Name -contains 'updates') { return $Data.updates }
@@ -341,7 +350,6 @@ function Get-Download($Item) {
         [IO.Directory]::CreateDirectory($Cache) | Out-Null
         Write-CompleteFile $path $bytes
     }
-    if ($bytes.Length -gt $MaxDownload -or (Get-Digest $bytes) -ne $Item.sha256) { throw "Download size/hash mismatch: $($Item.asset)" }
     return ,$bytes
 }
 
@@ -424,15 +432,18 @@ function Read-MenuApps($Applications, [string]$Folder) {
         $names = @()
         $valid = $true
         foreach ($token in ($answer -split '[,\s]+')) {
+            if (-not $token) { continue }
             $number = 0
             $id = $token
             if ([int]::TryParse($token, [ref]$number) -and $number -ge 1 -and $number -le $Applications.Count) {
                 $id = $Applications[$number - 1].id
             }
-            if ($id -cnotin @($Applications | ForEach-Object { $_.id })) { $valid = $false; break }
+            $entry = $Applications | Where-Object { $_.id -eq $id } | Select-Object -First 1
+            if (-not $entry) { $valid = $false; break }
+            $id = $entry.id
             if ($id -notin $names) { $names += $id }
         }
-        if ($valid) { return $names }
+        if ($valid -and $names.Count) { return $names }
         Write-Host 'Choose listed numbers or application IDs, separated by spaces or commas.'
     }
 }
@@ -553,15 +564,20 @@ try {
                 $path = Get-Destination $root $item.destination
                 if (Test-Path -LiteralPath $path -PathType Leaf) {
                     $present = $true
-                    if ((Get-Digest ([IO.File]::ReadAllBytes($path))) -ne $item.sha256) { $current = $false }
+                    if ((Get-FileDigest $path) -ne $item.sha256) { $current = $false }
                 } else { $current = $false }
             }
             $status = if (-not $present) { 'not installed' } elseif ($current) { 'up to date' } else { 'differs from reviewed executable' }
-            $missingSupport = @($files | Where-Object {
-                $_.destination -notmatch '\.(nds|srl)$' -and
-                -not (Test-Path -LiteralPath (Get-Destination $root $_.destination) -PathType Leaf)
-            }).Count -gt 0
-            if ($status -eq 'up to date' -and $missingSupport) { $status = 'missing support files' }
+            if ($status -eq 'up to date') {
+                foreach ($support in $files) {
+                    if ($support.destination -match '\.(nds|srl)$') { continue }
+                    $path = Get-Destination $root $support.destination
+                    if (-not [IO.File]::Exists($path) -or [IO.FileInfo]::new($path).Length -eq 0) {
+                        $status = 'missing support files'
+                        break
+                    }
+                }
+            }
             Write-Output "$($app.id): $status; reviewed $($app.version)"
             if ($Upstream -and $app.PSObject.Properties.Name -contains 'release_tag') {
                 $repository = $app.repository.Replace('https://github.com/', '') -replace '\.git$', ''
@@ -596,7 +612,9 @@ try {
             $planned.Add([pscustomobject]@{ Id = $name; Item = $item; Path = $path })
         }
     }
-    $fetched = @{}
+    $lastDownload = $null
+    $archive = $null
+    $payload = $null
     $installed = 0
     $skipped = 0
     $failed = @{}; $changed = @{}
@@ -605,9 +623,13 @@ try {
         try {
             $item = $plan.Item
             $replace = $Overwrite -or ($Update -and $item.destination -match '\.(nds|srl)$')
-            if ($Update -and (Test-Path -LiteralPath $plan.Path -PathType Leaf) -and
-                (Get-Digest ([IO.File]::ReadAllBytes($plan.Path))) -eq $item.sha256) { $skipped++; continue }
-            if ((Test-Path -LiteralPath $plan.Path) -and -not $replace) {
+            if ([IO.Directory]::Exists($plan.Path)) { throw 'A folder occupies the file destination' }
+            $exists = [IO.File]::Exists($plan.Path)
+            if ($exists -and $Update -and $replace -and (Get-FileDigest $plan.Path) -eq $item.sha256) {
+                $skipped++
+                continue
+            }
+            if ($exists -and -not $replace) {
                 Write-Output "Keep existing: $($item.destination)"
                 $skipped++
                 continue
@@ -620,20 +642,39 @@ try {
                 }
             } else {
                 $key = "$($item.download.asset):$($item.download.sha256)"
-                if (-not $fetched.ContainsKey($key)) { $fetched[$key] = Get-Download $item.download }
-                [byte[]]$data = $fetched[$key]
+                if ($lastDownload -cne $key) {
+                    if ($archive) { $archive.Dispose(); $archive = $null }
+                    $lastDownload = $null
+                    $payload = Get-Download $item.download
+                    $lastDownload = $key
+                }
+                [byte[]]$data = $payload
             }
             if ($item.format -eq 'zip') {
-                $memory = [IO.MemoryStream]::new($data, $false)
-                $archive = [IO.Compression.ZipArchive]::new($memory, [IO.Compression.ZipArchiveMode]::Read)
+                # Index the archive once, including the full GBARunner3 config set.
+                if (-not $archive) {
+                    $memory = [IO.MemoryStream]::new($payload, $false)
+                    $archive = [IO.Compression.ZipArchive]::new($memory, [IO.Compression.ZipArchiveMode]::Read)
+                    $members = [Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)
+                    foreach ($entry in $archive.Entries) {
+                        if ($members.ContainsKey($entry.FullName)) {
+                            $archive.Dispose()
+                            $archive = $null
+                            throw 'Duplicate archive member'
+                        }
+                        $members.Add($entry.FullName, $entry)
+                    }
+                }
+                $entry = $members[$item.member]
+                if (-not $entry -or -not $entry.Name -or $entry.Length -gt $MaxDownload) {
+                    throw 'Missing, non-regular or oversized archive member'
+                }
+                $stream = $entry.Open()
                 try {
-                    $entries = @($archive.Entries | Where-Object { $_.FullName -ceq $item.member })
-                    if ($entries.Count -ne 1 -or $entries[0].Length -gt $MaxDownload) { throw 'Missing, duplicate or oversized archive member' }
-                    $stream = $entries[0].Open()
-                    $output = [IO.MemoryStream]::new()
-                    try { $stream.CopyTo($output); $data = $output.ToArray() }
-                    finally { $output.Dispose(); $stream.Dispose() }
-                } finally { $archive.Dispose(); $memory.Dispose() }
+                    $data = [byte[]]::new([int]$entry.Length)
+                    Read-Exact $stream $data $data.Length
+                    if ($stream.ReadByte() -ne -1) { throw 'Oversized archive member' }
+                } finally { $stream.Dispose() }
             } elseif ($item.format -eq 'tar.gz') { $data = Read-TarMember $data $item.member }
             elseif ($item.format -notin @('raw', 'inline')) { throw 'Unsupported download format' }
             if ((Get-Digest $data) -ne $item.sha256) { throw "Member hash mismatch: $($item.destination)" }
@@ -643,10 +684,12 @@ try {
             }
             $path = Get-Destination $root $item.destination
             if ($Update -and (Test-Path -LiteralPath $path -PathType Leaf)) {
-                $previous = [IO.File]::ReadAllBytes($path)
-                $backup = Join-Path (Join-Path (Join-Path $Cache 'previous-files') (Get-Digest $previous)) ([IO.Path]::GetFileName($path))
+                $previous = Get-CachedDownload $path
+                if ($null -eq $previous) { throw 'Existing file exceeds the backup size limit' }
+                $previousHash = Get-Digest $previous
+                $backup = Join-Path (Join-Path (Join-Path $Cache 'previous-files') $previousHash) ([IO.Path]::GetFileName($path))
                 [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($backup)) | Out-Null
-                if (-not [IO.File]::Exists($backup) -or (Get-Digest ([IO.File]::ReadAllBytes($backup))) -ne (Get-Digest $previous)) {
+                if (-not [IO.File]::Exists($backup) -or (Get-FileDigest $backup) -ne $previousHash) {
                     Write-CompleteFile $backup $previous
                 }
             }
@@ -667,6 +710,7 @@ try {
             Write-Output "FAILED $($plan.Id): $($failed[$plan.Id]); continuing with other apps."
         }
     }
+    if ($archive) { $archive.Dispose() }
     # Paired launcher/core files may remain staged, but are not reported complete
     # when a required app failed. Preserve them for the next retry.
     do {

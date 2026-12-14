@@ -10,6 +10,7 @@ import os
 from pathlib import Path, PurePosixPath
 import re
 import shutil
+import stat
 import sys
 import tarfile
 import tempfile
@@ -109,7 +110,7 @@ def update_manifest(manifest, catalog=None, offline=False):
             if remote.get("reviewed", "") < manifest.get("reviewed", ""):
                 print("Remote catalog is older than this package; keeping packaged reviewed pins.")
                 apps = manifest.get("updates", manifest["applications"])
-        except OSError as error:
+        except (OSError, HTTPException, json.JSONDecodeError) as error:
             print(f"Remote catalog unavailable ({error}); using packaged reviewed pins.")
             apps = manifest.get("updates", manifest["applications"])
     return {"format": 1, "applications": apps, "manual": manifest.get("manual", [])}
@@ -140,6 +141,20 @@ def select_apps(manifest, only, noncommercial):
     return selected
 
 
+def file_digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def support_present(path, expected_size=None):
+    try:
+        info = path.stat()
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    return (stat.S_ISREG(info.st_mode) and info.st_size > 0
+            and (not expected_size or info.st_size == expected_size))
+
+
 def check_updates(manifest, target, only=None, noncommercial=False, upstream=False):
     root = Path(target).resolve(strict=True)
     if not root.is_dir():
@@ -149,12 +164,12 @@ def check_updates(manifest, target, only=None, noncommercial=False, upstream=Fal
         files = [f for f in all_files if f["destination"].endswith((".nds", ".srl"))]
         paths = [destination(root, f["destination"]) for f in files]
         status = "not installed"
-        if any(p.exists() for p in paths):
-            current = all(p.is_file() and digest(p.read_bytes()) == f["sha256"]
+        if any(p.is_file() for p in paths):
+            current = all(p.is_file() and file_digest(p) == f["sha256"]
                           for p, f in zip(paths, files))
             status = "up to date" if current else "differs from reviewed executable"
         support = [f for f in all_files if not f["destination"].endswith((".nds", ".srl"))]
-        if status == "up to date" and any(not destination(root, f["destination"]).is_file() for f in support):
+        if status == "up to date" and any(not support_present(destination(root, f["destination"])) for f in support):
             status = "missing support files"
         print(f"{app['id']}: {status}; reviewed {app['version']}")
         if upstream and app.get("release_tag"):
@@ -165,7 +180,7 @@ def check_updates(manifest, target, only=None, noncommercial=False, upstream=Fal
                 release = read_remote_json(f"https://api.github.com/repos/{repository}/releases/latest")
                 if release["tag_name"] != app["release_tag"]:
                     print(f"  Other upstream release: {release['tag_name']} (not selected; review required).")
-            except OSError as error:
+            except (OSError, HTTPException, ValueError, KeyError, TypeError) as error:
                 print(f"  Upstream check unavailable: {error}")
 
 
@@ -215,7 +230,7 @@ def check_support(manifest, target, only=None):
         for item in application_files(app):
             if not item["destination"].endswith((".nds", ".srl")):
                 path = destination(root, item["destination"])
-                if not path.is_file() or not path.stat().st_size:
+                if not support_present(path):
                     print("  MISSING support file: " + item["destination"])
                     missing += 1
         for requirement in app.get("support_requirements", []):
@@ -228,8 +243,9 @@ def check_support(manifest, target, only=None):
                 for name in paths:
                     path = sd_path(root, name, ignore_case=True)
                     size = requirement.get("sizes", {}).get(PurePosixPath(name).name)
-                    if not path.is_file() or not path.stat().st_size or (size and path.stat().st_size != size):
+                    if not support_present(path, size):
                         valid = False
+                        break
                 if valid:
                     found = paths
                     break
@@ -310,17 +326,14 @@ def fetch(item, cache, offline):
         print(f"Replacing incomplete or corrupt cache: {name}")
     elif offline:
         raise ValueError(f"Offline cache missing: {name}")
-    if not offline:
-        print(f"Downloading {item['asset']}...")
-        request = urllib.request.Request(item["url"], headers={"User-Agent": "Gloam-addon-installer"})
-        with urllib.request.urlopen(request, timeout=60) as response:
-            data = response.read(MAX_DOWNLOAD + 1)
-        if len(data) > MAX_DOWNLOAD or digest(data) != item["sha256"]:
-            raise ValueError(f"Download size/hash mismatch: {name}")
-        cache.mkdir(parents=True, exist_ok=True)
-        write_atomic(path, data)
+    print(f"Downloading {item['asset']}...")
+    request = urllib.request.Request(item["url"], headers={"User-Agent": "Gloam-addon-installer"})
+    with urllib.request.urlopen(request, timeout=60) as response:
+        data = response.read(MAX_DOWNLOAD + 1)
     if len(data) > MAX_DOWNLOAD or digest(data) != item["sha256"]:
         raise ValueError(f"Download size/hash mismatch: {name}")
+    cache.mkdir(parents=True, exist_ok=True)
+    write_atomic(path, data)
     return data
 
 
@@ -358,17 +371,22 @@ def stage(manifest, target, cache, only=None, noncommercial=False, overwrite=Fal
                 raise ValueError("Applications have overlapping destinations")
             seen.add(key)
             planned.append((app["id"], item, path))
-    fetched, installed, skipped = {}, 0, 0
+    installed = skipped = 0
+    last_download = None
+    archive = None
     failed, changed = {}, set()
     for name, item, path in planned:
         if name in failed:
             continue
         try:
             replace = overwrite or (update and path.suffix.lower() in {".nds", ".srl"})
-            if path.is_file() and update and digest(path.read_bytes()) == item["sha256"]:
+            exists = path.exists()
+            if exists and not path.is_file():
+                raise ValueError("A folder occupies the file destination")
+            if exists and update and replace and file_digest(path) == item["sha256"]:
                 skipped += 1
                 continue
-            if path.exists() and not replace:
+            if exists and not replace:
                 print(f"Keep existing: {item['destination']}")
                 skipped += 1
                 continue
@@ -383,28 +401,39 @@ def stage(manifest, target, cache, only=None, noncommercial=False, overwrite=Fal
                 data = item["content"].encode("utf-8")
             else:
                 download = item["download"]
-            identity = ("inline", item["sha256"]) if inline else (download["asset"], download["sha256"])
-            if not inline:
-                if identity not in fetched:
-                    fetched[identity] = fetch(download, Path(cache), offline)
-                data = fetched[identity]
+                # Each archive supplies adjacent files (hundreds for GBARunner3).
+                # Release its memory when switching downloads.
+                if download != last_download:
+                    if archive is not None:
+                        archive.close()
+                        archive = None
+                    last_download = None
+                    payload = fetch(download, Path(cache), offline)
+                    last_download = download
+                data = payload
             if item["format"] == "zip":
-                with zipfile.ZipFile(io.BytesIO(data)) as archive:
-                    entries = [m for m in archive.infolist() if m.filename == item["member"]]
-                    if len(entries) != 1 or entries[0].file_size > MAX_DOWNLOAD:
-                        raise ValueError("Missing, duplicate or oversized archive member")
-                    data = archive.read(entries[0])
+                if archive is None:
+                    archive = zipfile.ZipFile(io.BytesIO(data))
+                    if len(archive.NameToInfo) != len(archive.infolist()):
+                        archive.close()
+                        archive = None
+                        raise ValueError("Duplicate archive member")
+                member = archive.NameToInfo.get(item["member"])
+                if (member is None or member.is_dir() or member.file_size > MAX_DOWNLOAD
+                        or stat.S_ISLNK(member.external_attr >> 16) or member.flag_bits & 1):
+                    raise ValueError("Missing, encrypted, non-regular or oversized archive member")
+                data = archive.read(member)
             elif item["format"] == "tar.gz":
                 found, total = [], 0
-                with tarfile.open(fileobj=io.BytesIO(data), mode="r|gz") as archive:
-                    for member in archive:
+                with tarfile.open(fileobj=io.BytesIO(data), mode="r|gz") as tar:
+                    for member in tar:
                         total += member.size
                         if total > 256 * 1024 * 1024:
                             raise ValueError("Oversized tar archive")
                         if member.name == item["member"]:
                             if not member.isfile() or member.size > MAX_DOWNLOAD:
                                 raise ValueError("Non-regular or oversized archive member")
-                            found.append(archive.extractfile(member).read())
+                            found.append(tar.extractfile(member).read())
                 if len(found) != 1:
                     raise ValueError("Missing or duplicate archive member")
                 data = found[0]
@@ -416,10 +445,13 @@ def stage(manifest, target, cache, only=None, noncommercial=False, overwrite=Fal
                 raise ValueError("Game config must be a JSON object")
             destination(target, item["destination"])
             if update and path.is_file():
-                previous = path.read_bytes()
-                backup = Path(cache) / "previous-files" / digest(previous) / path.name
+                previous = cached_download(path)
+                if previous is None:
+                    raise ValueError("Existing file exceeds the backup size limit")
+                previous_hash = digest(previous)
+                backup = Path(cache) / "previous-files" / previous_hash / path.name
                 backup.parent.mkdir(parents=True, exist_ok=True)
-                if not backup.exists() or digest(backup.read_bytes()) != digest(previous):
+                if not backup.exists() or file_digest(backup) != previous_hash:
                     write_atomic(backup, previous)
             path.parent.mkdir(parents=True, exist_ok=True)
             temporary = None
@@ -436,9 +468,11 @@ def stage(manifest, target, cache, only=None, noncommercial=False, overwrite=Fal
             finally:
                 if temporary is not None:
                     temporary.unlink(missing_ok=True)
-        except (OSError, ValueError, KeyError, EOFError, HTTPException, zipfile.BadZipFile, tarfile.TarError, zlib.error) as error:
+        except (OSError, ValueError, KeyError, EOFError, NotImplementedError, HTTPException, zipfile.BadZipFile, tarfile.TarError, zlib.error) as error:
             failed[name] = f"{item['destination']}: {error}"
             print(f"FAILED {name}: {failed[name]}; continuing with other apps.")
+    if archive is not None:
+        archive.close()
     # A paired launcher/core is incomplete if either member failed, even when
     # this app's own files were written successfully. Keep those files for retry.
     while True:
@@ -527,17 +561,20 @@ def show_applications(apps, target=None):
 
 
 def parse_selection(answer, apps):
-    if answer.lower() == "all":
+    if answer.strip().lower() == "all":
         return [a["id"] for a in apps if not a.get("noncommercial") and not a.get("experimental")]
-    names = {a["id"] for a in apps}
+    names = {a["id"].casefold(): a["id"] for a in apps}
     selected = []
-    for token in re.split(r"[,\s]+", answer.strip()):
+    for token in re.findall(r"[^,\s]+", answer):
         if token.isdigit() and 1 <= int(token) <= len(apps):
             token = apps[int(token) - 1]["id"]
-        if token not in names:
+        token = names.get(token.casefold())
+        if token is None:
             raise ValueError("Choose listed numbers or application IDs, separated by spaces or commas.")
         if token not in selected:
             selected.append(token)
+    if not selected:
+        raise ValueError("Choose at least one application.")
     return selected
 
 
@@ -592,7 +629,8 @@ def interactive_menu(manifest, args):
             elif action == "6":
                 check_support(current, target, [a["id"] for a in apps])
             elif action == "2":
-                check_updates(current, target, [a["id"] for a in apps], noncommercial=True)
+                check_updates(current, target, [a["id"] for a in apps], noncommercial=True,
+                              upstream=getattr(args, "upstream", False) and not args.offline)
             else:
                 names = choose_applications(apps, target)
                 if names:

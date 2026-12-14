@@ -7,6 +7,7 @@ from pathlib import Path
 import tarfile
 import tempfile
 import unittest
+import zipfile
 from unittest.mock import patch
 
 from tools.prepare_addons_release import (ReviewRequired, checksum, newer_release,
@@ -95,6 +96,31 @@ class PrepareAddonTests(unittest.TestCase):
         backport = {**self.release, 'tag_name': 'v0.9', 'published_at': '2026-12-01T00:00:00Z'}
         with self.assertRaisesRegex(ReviewRequired, 'older version branch'):
             newer_release([self.release, backport], 'v2')
+
+    def test_backports_and_undated_candidates_do_not_downgrade_pins(self):
+        for old, new in [('v2.10.3', 'v2.10.2'), ('1.5.0.1', '1.5.0'), ('V3.1', 'V3.0')]:
+            current = {**self.release, 'tag_name': old}
+            other = {**self.release, 'tag_name': new, 'published_at': '2026-12-01T00:00:00Z'}
+            with self.assertRaises(ReviewRequired):
+                newer_release([current, other], old)
+            other['published_at'] = None
+            self.assertIsNone(newer_release([current, other], old))
+
+    def test_multiple_members_share_one_download_and_extraction(self):
+        from tools.prepare_addons_release import archive_members
+        packed = io.BytesIO()
+        with zipfile.ZipFile(packed, 'w') as zip_file:
+            zip_file.writestr('demo.nds', self.binary)
+            zip_file.writestr('second.nds', b'second')
+        self.binary = packed.getvalue()
+        self.release['assets'][0]['digest'] = 'sha256:' + checksum(self.binary)
+        files = self.app['package']['files']
+        files[0].update(format='zip', member='demo.nds')
+        files.append({**files[0], 'member': 'second.nds'})
+        with patch('tools.prepare_addons_release.archive_members', wraps=archive_members) as unpack:
+            refreshed = self.update()
+        self.assertEqual(sum(call.args[1] == 'zip' for call in unpack.call_args_list), 1)
+        self.assertEqual(refreshed['package']['files'][1]['sha256'], checksum(b'second'))
 
     def test_refresh_updates_hashes_sources_and_never_promotes_permission(self):
         result = self.update()
