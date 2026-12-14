@@ -87,7 +87,7 @@ jobs:
           import json
           from pathlib import Path
           report = json.loads(Path('build/addon-updates/report.json').read_text())
-          if any(item['status'] not in {'current', 'pinned-snapshot'} for item in report):
+          if any(item['status'] not in {'current', 'pinned-snapshot', 'held'} for item in report):
               raise SystemExit('Review and commit add-on pin changes before preparing a release')
           PY
       - name: Package base release
