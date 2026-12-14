@@ -74,7 +74,8 @@ void library_search_back(App *app)
 static void failed(LibrarySearch *s, const char *message)
 {
     stop(s);
-    s->count = 0;
+    s->count = s->page = s->selected = s->scroll = s->idle = 0;
+    s->built[0] = 0;
     s->more = s->available = false;
     path_copy(s->status, message, sizeof s->status);
 }
@@ -301,19 +302,25 @@ static int prepare_block(LibrarySearch *s)
         return 0;
     }
     s->remaining = first + count - s->visited;
+    if (s->position == 32 + (index + 1) * SEARCH_BLOCK_SIZE)
+        return 1;
     return fseek(s->file, s->position, SEEK_SET) ? -1 : 1;
 }
 static bool contains(const char *text, const char *word, size_t size)
 {
-    for (const char *start = text; *start; text_next(&start)) {
-        const char *a = start, *b = word;
-        bool equal = true;
-        while ((size_t)(b - word) < size)
-            if (!*a || fold(text_next(&a)) != fold(text_next(&b))) {
-                equal = false;
+    const char *tail = word;
+    uint32_t first = fold(text_next(&tail));
+    while (*text) {
+        if (fold(text_next(&text)) != first)
+            continue;
+        const char *a = text, *b = tail;
+        while ((size_t)(b - word) < size && *a) {
+            const char *next = b;
+            if (fold(text_next(&a)) != fold(text_next(&next)))
                 break;
-            }
-        if (equal)
+            b = next;
+        }
+        if ((size_t)(b - word) == size)
             return true;
     }
     return false;
@@ -330,6 +337,28 @@ static bool query_matches(const char *path, const char *query)
         query += size;
     }
     return true;
+}
+/* Index records are canonical relative filenames. Check components and UTF-8
+ * together before joining them, including records filtered out of the results. */
+static bool valid_index_path(const char *path)
+{
+    const char *part = path;
+    for (;;) {
+        if (!*path || *path == '/') {
+            size_t length = path - part;
+            if (!length || (length == 1 && *part == '.') ||
+                (length == 2 && part[0] == '.' && part[1] == '.'))
+                return false;
+            if (!*path)
+                return true;
+            part = ++path;
+            continue;
+        }
+        const char *before = path;
+        uint32_t c = text_next(&path);
+        if (c < 32 || c == ':' || c == '\\' || (c == '?' && *before != '?'))
+            return false;
+    }
 }
 static bool hidden_folder(const App *app, const char *path, const char *root)
 {
@@ -357,16 +386,16 @@ static bool allowed(const App *app, const char *path, unsigned flags)
 {
     if ((!app->show_hidden && (flags & 1)) || (!app->show_system && (flags & 2)))
         return false;
-    bool root = false;
-    for (int i = CATEGORY_GAMES; i < app->tab_count; i++)
-        if (i != CATEGORY_SYSTEM && i != CATEGORY_FILES &&
-            path_is_within_root(path, app->tabs[i].home) &&
-            !hidden_folder(app, path, app->tabs[i].home))
-            root = true;
-    if (!root || (!app->search->all && (!path_is_within_root(path, app->search->scope) ||
-                                        hidden_folder(app, path, app->search->scope))))
-        return false;
-    return !app->filter_recognized || browser_recognizes_file(app, path);
+    for (int i = CATEGORY_GAMES; i < app->tab_count; i++) {
+        if (i == CATEGORY_SYSTEM || i == CATEGORY_FILES)
+            continue;
+        const char *root = app->tabs[i].home;
+        if (!app->search->all && strcmp(root, app->search->scope))
+            continue;
+        if (path_is_within_root(path, root) && !hidden_folder(app, path, root))
+            return !app->filter_recognized || browser_recognizes_file(app, path);
+    }
+    return false;
 }
 void library_search_step(App *app)
 {
@@ -403,7 +432,7 @@ void library_search_step(App *app)
             if (!block)
                 continue;
         }
-        long offset = ftell(s->file);
+        uint32_t offset = s->position;
         unsigned char record[8];
         char relative[PATH_CAP], path[PATH_CAP];
         if (offset < 32 || fread(record, 1, 8, s->file) != 8) {
@@ -420,14 +449,7 @@ void library_search_step(App *app)
             return;
         }
         relative[size] = 0;
-        bool valid = relative[0] != '/' && !strchr(relative, ':') && !strchr(relative, '\\');
-        for (const char *p = relative; *p;) {
-            const char *before = p;
-            uint32_t c = text_next(&p);
-            if (c < 32 || (c == '?' && *before != '?'))
-                valid = false;
-        }
-        if (!valid || !path_resolve_sd(path, app->root, relative)) {
+        if (!valid_index_path(relative) || !path_join(path, app->root, relative)) {
             failed(s, "Unsafe or invalid UTF-8 search path. Rebuild the index.");
             return;
         }
@@ -481,6 +503,7 @@ void library_search_edit(App *app)
         return;
     }
     stop(app->search);
+    app->search->idle = 0;
     app->search->editing = true;
     strcpy(app->search->status, "Edit words, then select Search or press X.");
 }
@@ -489,7 +512,7 @@ static void changed(App *app)
     LibrarySearch *s = app->search;
     stop(s);
     s->editing = true;
-    s->page = s->count = s->selected = s->scroll = 0;
+    s->page = s->count = s->selected = s->scroll = s->idle = 0;
     s->more = false;
     strcpy(s->status, "Select Search to update the results.");
 }
@@ -499,12 +522,12 @@ void library_search_erase(App *app)
     if (!s)
         return;
     size_t length = strlen(s->query);
-    if (length) {
-        do {
-            length--;
-        } while (length && ((unsigned char)s->query[length] & 0xC0) == 0x80);
-        s->query[length] = 0;
-    }
+    if (!length)
+        return;
+    do {
+        length--;
+    } while (length && ((unsigned char)s->query[length] & 0xC0) == 0x80);
+    s->query[length] = 0;
     changed(app);
 }
 void library_search_scope(App *app)
@@ -571,7 +594,13 @@ void library_search_activate(App *app)
         }
         size_t length = strlen(s->query);
         char c = s->cursor == 40 ? ' ' : library_search_key_letter(s->cursor);
-        if (length + 1 < sizeof s->query && c) {
+        if (c == ' ' && (!length || s->query[length - 1] == ' '))
+            return;
+        if (length + 1 >= sizeof s->query) {
+            strcpy(s->status, "Search is full. Press Y to erase a character.");
+            return;
+        }
+        if (c) {
             s->query[length] = c;
             s->query[length + 1] = 0;
             changed(app);
@@ -606,10 +635,10 @@ void library_search_locate(App *app)
 void library_search_touch(App *app, int x, int y)
 {
     LibrarySearch *s = app->search;
-    if (!s || x < 8 || x >= 248 || y < 0)
+    if (!s || x < 8 || x >= 248 || y < 0 || y >= 192)
         return;
     if (y < 24) {
-        if (x >= 176)
+        if (x >= 176 && y < 22)
             library_search_scope(app);
         return;
     }
