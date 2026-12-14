@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- BlocksDS **1.25.0 or later**, with Wonderful Toolchain and ARM tools on PATH.
+- BlocksDS **2.0.2** for release builds (1.25.0 also supported), with Wonderful Toolchain and ARM tools on PATH.
 - `patch` and Make for the pinned Mbed TLS **3.6.8** build. The first `make`
   downloads its verified source; later builds reuse local libraries.
   Use `make MBEDTLS_OFFLINE=1` with a populated source cache for offline builds.

@@ -118,8 +118,7 @@ The transport uses nonblocking sockets, a 96 KiB response ceiling and 512-byte
 read steps, yielding between TLS handshake steps. Network waiting is bounded
 by a 45-second deadline after SDK initialization; the radio disconnects and
 TLS/response buffers are released afterward and before launching a title.
-The SDK network context remains allocated for reuse because BlocksDS 1.25.0
-does not support tearing down its Internet stack. SDK initialization/shutdown
+Gloam reuses the SDK network context between checks. SDK initialization/shutdown
 still relies on the ARM7 service responding; this is not a hard real-time bound.
 Cryptographic steps still consume CPU, and adding network libraries increases ROM size. Zero boot-time or frame-time cost is not
 claimed: real DSi timings, WPA2 connectivity and power use need hardware checks.

@@ -283,9 +283,10 @@ to existing file-type symbols. `make_theme_icons.py` exports both asset families
 Release checks use `update_checker.c` for bounded HTTP/JSON parsing, numeric
 version ordering, daily cache and scheduling gates. `update_transport.c` owns
 nonblocking DNS/TCP/TLS operations and yields through a platform callback.
-`main.c` owns delayed Wi-Fi initialization, the cooperative worker, cancellation
+`main.c` owns delayed Wi-Fi initialization, the update worker, cancellation
 and radio disconnection before a launch or application-state reset.
-The initialized SDK stack is retained: its 1.25.0 Internet teardown is unsupported. Rendering only reads
+On SDK 2.x the main thread waits for worker completion before releasing its buffers.
+Both SDKs reuse the initialized network stack. Rendering only reads
 `UpdateState`. `update-available.png` is an optional status component.
 
 `theme_composition.h` owns the bounded Spotlight, Gallery and Journal regions,

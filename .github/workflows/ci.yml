@@ -57,7 +57,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     container:
-      image: skylyrac/blocksds:slim-v1.25.0@sha256:c5f19b95d9c2f312e6a68ea244d2ed5120203b4b82af9785937a349096f8e5e4
+      image: skylyrac/blocksds:slim-v2.0.2@sha256:4beb24adee65fcf352df5c9740ddab752b675fca36868508f325645e6509adb2
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install packaging tools
@@ -71,7 +71,7 @@ jobs:
       - name: Build pinned HTTPS library
         run: python3 tools/build_mbedtls.py --jobs 2
       - name: Verify pinned SDK
-        run: test "$(cat "$BLOCKSDS/version.txt")" = v1.25.0
+        run: test "$(cat "$BLOCKSDS/version.txt")" = v2.0.2
       - name: Build both SD-command modes and restore the release default
         run: |
           make -j2 MELONDS_SD_COMPAT=1

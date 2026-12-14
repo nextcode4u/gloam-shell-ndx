@@ -1,6 +1,6 @@
 # Linked BlocksDS notices
 
-Copied without modification from BlocksDS 1.25.0
+Copied without modification from BlocksDS 2.0.2
 `libs/libnds/licenses/LICENSE` and `LICENSE.FatFs`. These retain the SDK's
 libnds and filesystem notices alongside the linked ROM. The existing ARM7
 and modified SD driver notices remain in `arm7/COPYING` and
@@ -9,7 +9,7 @@ and modified SD driver notices remain in `arm7/COPYING` and
 the original Gloam code's GPL-3.0-or-later license.
 
 The SDK CRT license texts are copied unchanged from `sys/crts/`. Covered CRT
-source is available from https://codeberg.org/blocksds/sdk/src/commit/da93ad5cda6f3aea01769959b3ef7b3c5dd93673/sys/crts
+source is available from https://codeberg.org/blocksds/sdk/src/commit/f2d8045fe1ca5ef21d5ccff9c611304a6e9f0203/sys/crts
 and is an external SDK build dependency. Picolibc and GCC runtime notices below
 come from the primary sources linked by the SDK license guide. They are full
 notice collections; they do not identify every object in the locally built C
@@ -19,11 +19,11 @@ runtime or replace individual upstream notices. Downloaded on 2026-11-08.
 - `gcc-COPYING.RUNTIME`: https://raw.githubusercontent.com/gcc-mirror/gcc/master/COPYING.RUNTIME; SHA-256 `9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74`.
 
 The optional Slot-1 helper Makefiles also list Maxmod and DSWifi. Full notices
-from installed BlocksDS 1.25.0 are retained as `maxmod-COPYING` (ISC),
+from installed BlocksDS 2.0.2 are retained as `maxmod-COPYING` (ISC),
 `dswifi-COPYING` (MIT), `dswifi-COPYING.lwip` (BSD-3-Clause), and
 `dswifi-COPYING.mbedtls` (Apache-2.0 OR GPL-2.0-or-later). Sources:
-https://codeberg.org/blocksds/maxmod/src/commit/8f7e2faa7db4ef5f7824af3aa601188595a5ebc3
-and https://codeberg.org/blocksds/dswifi/src/commit/84d91e8c517bd7d15d38aff039640beaf359c230.
+https://codeberg.org/blocksds/maxmod/src/commit/78a62d9543b844d431e75812d3d65289fce0fec3
+and https://codeberg.org/blocksds/dswifi/src/commit/826d43e302d0c33c2179edc46041067b7b458eb2.
 All four retained notice files match those SDK-selected source revisions byte-for-byte.
 Use the actual helper build's SDK/submodule revisions for corresponding-source
 publication. A link-list entry alone does not establish that every library
@@ -32,8 +32,8 @@ installs the Wi-Fi FIFO service, but ARM9 initializes the radio only when a chec
 is due.
 Maxmod remains a helper dependency, not Gloam's audio service.
 
-BlocksDS SDK v1.25.0 resolves to commit
-`da93ad5cda6f3aea01769959b3ef7b3c5dd93673` (verified against the public tag
+BlocksDS SDK v2.0.2 resolves to commit
+`f2d8045fe1ca5ef21d5ccff9c611304a6e9f0203` (verified against the public tag
 during this audit). Its submodule selections, rather than current library
 branches, identify the SDK dependency versions used by a pinned build.
 

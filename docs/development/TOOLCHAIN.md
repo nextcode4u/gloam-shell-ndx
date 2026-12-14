@@ -1,6 +1,6 @@
 # Toolchain and SDK integration
 
-The minimum native SDK is BlocksDS 1.25.0. Recorded build packages are listed in
+Release builds use BlocksDS 2.0.2. The minimum native SDK is 1.25.0. Recorded build packages are listed in
 `toolchain-packages.txt`; the default paths are `/opt/wonderful` and
 `/opt/blocksds/core`. The Makefile accepts `BLOCKSDS` and ARM tool path overrides.
 For installation follow [BlocksDS setup](https://blocksds.skylyrac.net/docs/setup/).
@@ -27,7 +27,7 @@ to a different SDK. This is an application dependency, not an emulator build.
 ## Native directory metadata ABI
 
 `third_party/fatfs-headers` contains unmodified headers matching the FatFs in
-BlocksDS 1.25.0. `directory_scan.c` uses the SDK's `libnds_f_*` directory symbols
+BlocksDS 1.25.0 and 2.0.2. `directory_scan.c` uses the SDK's `libnds_f_*` directory symbols
 to collect names, attributes, sizes and timestamps without per-entry pathname
 searches. No separate filesystem implementation is built. This optimization
 is version-gated to SDK 1.25.0 and 2.0.2; other SDKs fall back to POSIX. Review the exact

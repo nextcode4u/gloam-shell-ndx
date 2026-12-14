@@ -2,7 +2,7 @@
 
 `.github/workflows/ci.yml` runs the sanitizer/model/render suites, Python tests
 and public-tree checks on pull requests and main pushes. A separate native job
-builds with the checksum-pinned official BlocksDS 1.25.0 slim image and packages
+builds with the checksum-pinned official BlocksDS 2.0.2 slim image and packages
 `BOOT.NDS`, `sd.zip`, `source.zip`, `licenses.zip` and `SHA256SUMS` together.
 The image uses Wonderful GCC 16.2.0. See [BlocksDS Docker setup](https://blocksds.skylyrac.net/docs/setup/options/docker/).
 A native Windows job exercises the standalone Python/PowerShell menus and CMD
