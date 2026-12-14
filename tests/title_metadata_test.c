@@ -115,6 +115,25 @@ int main(int argc, char **argv)
     f = fopen(path, "wb");
     assert(f && fwrite(data, 1, sizeof data, f) == sizeof data && !fclose(f));
     assert(!title_metadata_read(path, 1, title));
+    app_reset_preview(&app);
+    app.internal_titles = true;
+    app.browser_style = BROWSER_GRID;
+    app.grid_zoom = GRID_ZOOM_THEME;
+    app.show_icon_labels = false;
+    app.selection_idle_frames = 3;
+    app.navigation_held = true;
+    assert(!title_metadata_tick(&app));
+    app.navigation_held = false;
+    app.library_index_dirty = false;
+    app.entries[0].title_loaded = false;
+    app.entries[1] = app.entries[0];
+    app.entry_count = 2;
+    assert(title_metadata_tick(&app) && app.entries[0].title_loaded);
+    assert(!app.library_index_dirty && !*app.entries[0].internal_title);
+    assert(!title_metadata_tick(&app) && !app.entries[1].title_loaded);
+    app.show_icon_labels = true;
+    assert(title_metadata_tick(&app) && app.entries[1].title_loaded);
+    assert(!app.library_index_dirty);
     puts("PASS: bounded localized banner titles, UTF-16 conversion, English fallback, lazy "
          "text-only browsing and preference persistence");
 }

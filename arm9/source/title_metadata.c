@@ -81,25 +81,28 @@ bool title_metadata_read(const char *path, int language, char title[128])
 }
 bool title_metadata_tick(App *app)
 {
-    if (!app->storage_ready || app->selection_idle_frames < 2)
+    if (!app->storage_ready || app->storage_lost || app->navigation_held ||
+        app->selection_idle_frames < 2)
         return false;
     /* Selected details are independent of cover decoding and list-name settings. */
     const Location *location = &app->locations[app->category];
     Entry *selected = app_selected(app) ? &app->entries[location->selected] : NULL;
-    if (!app->info_loaded && (app->detail_tab || !app->show_covers || top_content_mode(app) == TOP_CONTENT_CONTEXT) && selected &&
-        selected->kind == ITEM_FILE && icon_is_ds_title(selected->path)) {
+    if (!app->info_loaded &&
+        (app->detail_tab || !app->show_covers || top_content_mode(app) == TOP_CONTENT_CONTEXT) &&
+        selected && selected->kind == ITEM_FILE && icon_is_ds_title(selected->path)) {
         app->info_loaded = true;
         unsigned char header[0x160];
-        bool known_title = selected->title_loaded && *selected->internal_title;
+        bool known_title = selected->title_loaded;
         if (read_title(selected->path, app->title_language, known_title ? NULL : app->info_title,
                        header)) {
             if (known_title)
                 path_copy(app->info_title, selected->internal_title, sizeof app->info_title);
-            else if (app->internal_titles && *app->info_title) {
+            else if (app->internal_titles) {
                 path_copy(selected->internal_title, app->info_title,
                           sizeof selected->internal_title);
                 selected->title_loaded = true;
-                app->library_index_dirty = true;
+                if (*app->info_title)
+                    app->library_index_dirty = true;
             }
             app->info_header_valid = true;
             app->info_unit = header[0x12];
@@ -118,7 +121,7 @@ bool title_metadata_tick(App *app)
     if (!app->internal_titles)
         return false;
     int first = location->scroll, last = first + layout_visible_rows(app);
-    if (layout_active_grid_preset(app)->rows && !layout_grid_labels(app)) {
+    if (app->browser_style == BROWSER_GRID && !layout_grid_labels(app)) {
         first = location->selected;
         last = first + 1;
     }
@@ -131,9 +134,9 @@ bool title_metadata_tick(App *app)
         Entry *entry = &app->entries[i];
         if (entry->title_loaded || entry->kind != ITEM_FILE || !icon_is_ds_title(entry->path))
             continue;
-        title_metadata_read(entry->path, app->title_language, entry->internal_title);
+        if (title_metadata_read(entry->path, app->title_language, entry->internal_title))
+            app->library_index_dirty = true;
         entry->title_loaded = true;
-        app->library_index_dirty = true;
         return true; /* At most one title read per frame. */
     }
     return false;
