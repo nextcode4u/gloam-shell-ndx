@@ -1349,9 +1349,37 @@ static void render_content(const App *app, uint16_t *top, uint16_t *bottom, cons
     draw_overlay(app, bottom, colors);
 }
 
+static void draw_ds_warning(const App *app, uint16_t *bottom)
+{
+    Palette colors = themes_palette(app);
+    const char *name = strrchr(app->launch.target, '/');
+    draw_rectangle(bottom, 4, 4, 248, 184, colors.surface);
+    draw_rectangle(bottom, 4, 4, 248, 2, colors.accent);
+    draw_text_scrolling(bottom, 12, 12, name ? name + 1 : app->launch.target, colors.accent, 232,
+                        app->selection_idle_frames, !app->reduced_motion);
+    draw_text_block(bottom, 12, 35,
+                    ui_translate(&app->language, "dialog.ds_missing.help",
+                                 "The DSi binaries are missing or incomplete. Use a clean dump of "
+                                 "this ROM, or launch in DS mode."),
+                    colors.text, 232, 121);
+    draw_rectangle(bottom, 12, 122, 232, 1, colors.line);
+    draw_text_block(bottom, 12, 127,
+                    ui_translate(&app->language, "dialog.ds_once", "Y  Launch in DS mode"),
+                    colors.text, 232, 146);
+    draw_text_block(bottom, 12, 147,
+                    ui_translate(&app->language, "dialog.ds_always", "X  Always launch in DS mode"),
+                    colors.text, 232, 166);
+    draw_text_block(bottom, 12, 167, ui_translate(&app->language, "dialog.ds_back", "B  Back"),
+                    colors.muted, 232, 187);
+}
+
 void render_app(const App *app, uint16_t *top, uint16_t *bottom, const char *clock)
 {
     render_content(app, top, bottom, clock);
+    if (app_ds_warning_pending(app)) {
+        draw_ds_warning(app, bottom);
+        return;
+    }
     if (!app->system_notice_active)
         return;
     Palette colors = themes_palette(app);

@@ -39,6 +39,7 @@
 #include "title_metadata.h"
 #include "top_content.h"
 #include "ui_motion.h"
+#include "ui_strings.h"
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -579,6 +580,43 @@ void app_launch_file(App *app, const char *path)
         diagnostics_record_launch(app, LAUNCH_REPORT_REJECTED, app->message);
         app_panel(app, PANEL_MESSAGE);
     }
+}
+
+bool app_ds_warning_pending(const App *app)
+{
+    return app->launch_requested && app->launch.route == LAUNCH_BOOTSTRAP &&
+           app->launch.ds_fallback && !app->launch.ds_confirmed;
+}
+
+void app_ds_warning_input(App *app, bool once, bool always, bool cancel)
+{
+    if (!app_ds_warning_pending(app))
+        return;
+    if (cancel || app->storage_lost || !app->storage_ready) {
+        app->launch_requested = app->startup_due = false;
+        return;
+    }
+    if (!once && !always)
+        return;
+
+    app->startup_due = false;
+    if (always && !once) {
+        /* Save just this override. The effective plan includes inherited defaults. */
+        GameOptions title;
+        const char *path = app->launch.target;
+        bool loaded = game_options_load(app->root, path, &title);
+        if (loaded)
+            title.values[GAME_MODE] = 0;
+        if (!loaded || !game_options_write(app->root, path, &title)) {
+            app->launch_requested = false;
+            app_show_message(app,
+                             ui_translate(&app->language, "dialog.ds_save_failed",
+                                          "Could not save DS mode. Check SD access and retry."));
+            return;
+        }
+        app->launch.title_overrides |= 1u << GAME_MODE;
+    }
+    app->launch.ds_confirmed = true;
 }
 
 void app_back(App *app)

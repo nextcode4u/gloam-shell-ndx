@@ -575,6 +575,14 @@ int main(int argc, char **argv)
             details_pending = false;
         }
         app.library_jump_held = (keysHeld() & KEY_Y) != 0;
+        if (app.dsi_mode && !strcmp(app.root, "sd:/") && app.frame_count % 30 == 0)
+            storage_observe(&app, (sdmmc_GetDiskStatus() & SDMMC_STATUS_NODISK) == 0);
+        if (app_ds_warning_pending(&app)) {
+            details_pending = false;
+            app_ds_warning_input(&app, down & KEY_Y, down & KEY_X, down & KEY_B);
+            menu_button_held = keysHeld() & (KEY_B | KEY_X | KEY_Y);
+            down = repeat = 0;
+        }
         if ((app.startup_countdown || app.startup_due) && (down || repeat)) {
             startup_cancel(&app);
             down = repeat = 0; /* The cancelling press does not also launch an item. */
@@ -590,8 +598,6 @@ int main(int argc, char **argv)
                 app.launch_requested = app.startup_due = false;
             down = repeat = 0;
         }
-        if (app.dsi_mode && !strcmp(app.root, "sd:/") && app.frame_count % 30 == 0)
-            storage_observe(&app, (sdmmc_GetDiskStatus() & SDMMC_STATUS_NODISK) == 0);
         if (app.storage_lost) {
             if (down & KEY_START)
                 app.system_menu_requested = true;
@@ -1034,7 +1040,8 @@ int main(int argc, char **argv)
         }
         unsigned launch_buttons = KEY_A | KEY_B | KEY_X | KEY_Y | KEY_START | KEY_SELECT | KEY_L |
                                   KEY_R | KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT | KEY_TOUCH;
-        if (app.launch_requested && !(keysHeld() & launch_buttons)) {
+        if (app.launch_requested && !app_ds_warning_pending(&app) &&
+            !(keysHeld() & launch_buttons)) {
             app.launch_requested = app.startup_due = false;
             browser_scan_cancel(&app);
             installed_catalog_cancel(&app.installed_catalog);

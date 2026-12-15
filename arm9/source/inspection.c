@@ -111,7 +111,7 @@ void inspection_prepare(App *app, const char *path)
               sizeof details->private_save);
     if (ready && plan->ds_fallback)
         path_copy(details->status,
-                  "Auto selected DS mode because the DSi data is missing or invalid.",
+                  "DSi data is missing or invalid. Auto will ask before launching in DS mode.",
                   sizeof details->status);
     else if (ready)
         path_copy(details->status, "Preflight passed. No saves or launch files were created.",

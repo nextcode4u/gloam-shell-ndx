@@ -30,13 +30,17 @@ Options are mode, CPU/VRAM boosts, DMA/asynchronous reads, language, save slot,
 save size, the nds-bootstrap in-game menu hotkey, menu language, screen-swap hotkey and sidecar manuals. These options apply to the
 backend route, not arbitrary applications launched directly.
 
-For DSi-enhanced games, **Run mode → Auto** checks the ARM9i and ARM7i
-file ranges and samples their contents before launch. If either is missing,
-truncated, blank or filled with a copy of DS data, Gloam requests DS mode
-for that launch. **SELECT → Launch options → Launch settings** explains the
-fallback. Your saved mode and animated icon are preserved. Forced **DSi**
-mode stops with a warning on an incomplete dump. Forced **DS** skips these
-checks. An SD read error stops the launch so you can retry.
+For DSi-enhanced games, **Run mode → Auto** checks the DSi binaries before
+launch. If either appears missing or incomplete, Gloam asks what to do.
+
+- **Y** launches in DS mode once.
+- **X** saves DS mode for this game and launches it. To undo this, choose
+  **SELECT → Title options → Run mode → Auto**.
+- **B** goes back without launching or saving a change.
+
+DS mode retains animated icons. DSi features require a complete dump.
+Forced **DSi** mode stops with a warning on an incomplete dump. Forced **DS**
+skips the check. SD read errors stop the launch so you can retry.
 
 For retail and SD DSiWare, nds-bootstrap's in-game menu →
 **Quit Game** requests return to Gloam using `QUIT_PATH=sd:/BOOT.NDS`. Each

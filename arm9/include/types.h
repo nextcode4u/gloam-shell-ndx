@@ -224,7 +224,7 @@ typedef struct {
     GameOptions options;
     uint32_t save_bytes, private_bytes;
     unsigned title_overrides;
-    bool log_once, ds_fallback;
+    bool log_once, ds_fallback, ds_confirmed;
 } LaunchPlan;
 typedef struct {
     char reason[160], rule[PATH_CAP], application[PATH_CAP], backend[80];

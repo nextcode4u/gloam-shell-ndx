@@ -23,7 +23,7 @@ void game_editor_render(const App *app, uint16_t *top, uint16_t *bottom)
                                        : (name ? name + 1 : editor->path),
                       p.text, 33, 3);
     static const char *help[] = {
-        "Auto uses DS mode if a DSi-enhanced game is missing DSi data. Choose DSi to require it "
+        "Auto asks before using DS mode when DSi data is missing. Choose DSi to require it "
         "or DS to skip the check.",
         "CPU boost requests the DSi's faster CPU through nds-bootstrap. It does not alter direct "
         "emulator launches.",

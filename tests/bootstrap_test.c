@@ -21,7 +21,7 @@ static const char *watched_ini, *watched_backup;
 static FILE *ini_stream;
 static bool deny_ini_open, deny_ini_close, deny_ini_read, deny_ini_line;
 static bool limit_record_failures;
-static bool deny_dsi_sample;
+static bool deny_dsi_sample, deny_title_write;
 static unsigned record_reads, failed_record_reads;
 FILE *__real_fopen(const char *, const char *);
 int __real_fclose(FILE *);
@@ -29,6 +29,10 @@ size_t __real_fread(void *, size_t, size_t, FILE *);
 char *__real_fgets(char *, int, FILE *);
 FILE *__wrap_fopen(const char *path, const char *mode)
 {
+    if (deny_title_write && *mode == 'w' && strstr(path, "/games/")) {
+        errno = EIO;
+        return NULL;
+    }
     bool watched = (watched_ini && !strcmp(path, watched_ini)) ||
                    (watched_backup && !strcmp(path, watched_backup));
     if (watched && *mode == 'r' && limit_record_failures && ++record_reads > failed_record_reads)
@@ -384,6 +388,56 @@ static void save_preflight_failures(const char *root, const char *game)
     for (unsigned i = 0; i < 3; i++)
         assert(stat(paths[i], &status) && errno == ENOENT);
 }
+static void ds_warning(const char *root, const char *game, const char *ini)
+{
+    GameOptions original, saved;
+    char before[4096], after[4096];
+    assert(game_options_read(root, game, &original));
+    read_text(ini, before);
+    app_launch_file(&app, game);
+    assert(app_ds_warning_pending(&app));
+    render_app(&app, top, bottom, "12:00");
+    app_ds_warning_input(&app, false, false, false);
+    assert(app_ds_warning_pending(&app));
+    app_ds_warning_input(&app, true, true, true);
+    assert(!app.launch_requested && !app_ds_warning_pending(&app));
+    read_text(ini, after);
+    assert(!strcmp(before, after));
+
+    app_launch_file(&app, game);
+    app.startup_due = true;
+    app.launch.log_once = true;
+    app_ds_warning_input(&app, true, false, false);
+    assert(!app_ds_warning_pending(&app) && app.launch_requested && !app.startup_due);
+    assert(app.launch.options.values[GAME_MODE] == 0 && app.launch.log_once);
+    assert(game_options_read(root, game, &saved));
+    assert(!memcmp(&saved.values, &original.values, sizeof saved.values));
+
+    app_launch_file(&app, game);
+    assert(app_ds_warning_pending(&app));
+    deny_title_write = true;
+    app_ds_warning_input(&app, false, true, false);
+    deny_title_write = false;
+    assert(!app.launch_requested && app.panel == PANEL_MESSAGE);
+    app_panel_close(&app);
+    assert(game_options_read(root, game, &saved));
+    assert(!memcmp(&saved.values, &original.values, sizeof saved.values));
+
+    app_launch_file(&app, game);
+    assert(app_ds_warning_pending(&app));
+    app_ds_warning_input(&app, false, true, false);
+    assert(!app_ds_warning_pending(&app) && app.launch_requested);
+    assert(game_options_read(root, game, &saved));
+    GameOptions expected = original;
+    expected.values[GAME_MODE] = 0;
+    assert(!memcmp(&saved.values, &expected.values, sizeof saved.values));
+    app_launch_file(&app, game);
+    assert(app.launch_requested && !app.launch.ds_fallback);
+    assert(app.launch.options.values[GAME_MODE] == 0);
+    app.launch_requested = false;
+    assert(game_options_write(root, game, &original));
+}
+
 static void enhanced_modes(const char *root, const unsigned char *base)
 {
     static unsigned char rom[0xB000];
@@ -440,6 +494,7 @@ static void enhanced_modes(const char *root, const unsigned char *base)
         }
         memcpy(rom + offset, original, 32);
     }
+    ds_warning(root, game, ini);
     assert(inspection_launch_summary(&app, game));
     assert(app.inspection->ds_fallback && app.inspection->options.values[GAME_MODE] == 0);
     inspection_close(&app);

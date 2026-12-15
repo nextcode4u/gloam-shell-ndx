@@ -22,6 +22,8 @@ void app_page(App *app, int direction);
 void app_open(App *app);
 void app_search_open(App *app);
 void app_launch_file(App *app, const char *path);
+bool app_ds_warning_pending(const App *app);
+void app_ds_warning_input(App *app, bool once, bool always, bool cancel);
 void app_back(App *app);
 void app_request_system_menu(App *app);
 void app_panel(App *app, Panel panel);

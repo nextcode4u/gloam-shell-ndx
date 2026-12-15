@@ -177,6 +177,7 @@ static bool prepare_header(const App *app, const char *target, LaunchPlan *plan,
         return false;
     }
     plan->ds_fallback = false;
+    plan->ds_confirmed = false;
     if (ware || header[0x12] != 2 || plan->options.values[GAME_MODE] == 0)
         return true;
     DsiBinaryStatus status = inspect_dsi_binaries(file, header, size);
