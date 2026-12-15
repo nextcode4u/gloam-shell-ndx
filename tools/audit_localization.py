@@ -46,7 +46,7 @@ def catalog(path):
             extra += 1
             used += size + 1
         values[key] = value
-    if values.pop('version', None) != '1' or extra > 416 or used > 24576:
+    if values.pop('version', None) != '1' or extra > 432 or used > 24576:
         raise ValueError('Catalog version or native storage limit exceeded')
     return values
 
@@ -150,7 +150,8 @@ def audit(path, keys, shared, themes):
     font_warnings = []
     # These controls have bounded widths. Overflow is advisory: some regions loop.
     regions = {'settings': 58, 'dialog.browser_search_hint': 236,
-               'dialog.index_search_hint': 236, 'dialog.actions_page_hint': 228, 'tab_hint': 154}
+               'dialog.index_search_hint': 236, 'dialog.actions_page_hint': 228, 'tab_hint': 154,
+               'dialog.ds_once': 232, 'dialog.ds_always': 232, 'dialog.ds_back': 232}
     for theme in sorted(themes.glob('*/theme.ini')):
         config = configparser.ConfigParser(interpolation=None)
         config.read(theme, encoding='utf-8')

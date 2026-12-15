@@ -133,7 +133,7 @@ function Test-GloamLanguageBytes([byte[]]$Data) {
         if ($basic[0..5] -ccontains $key -and $size -ge 64) { throw 'Tab translation exceeds 63 bytes.' }
         if (-not $isBasic) { $extra++; $used+=$size+1 }
     }
-    if (-not $version -or $extra -gt 416 -or $used -gt 24576) { throw 'Invalid catalog version or storage limits.' }
+    if (-not $version -or $extra -gt 432 -or $used -gt 24576) { throw 'Invalid catalog version or storage limits.' }
     return $seen.Count-1
 }
 function Get-GloamStartupRows([string]$Root) {

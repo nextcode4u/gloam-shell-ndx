@@ -109,7 +109,7 @@ rendering. The shared Japanese fallback works with every theme; other unsupporte
 
 Settings labels and help use stable `setting.<option>.label` and
 `setting.<option>.help` keys. Section names, settings-dialog hints and common
-values use `section.*`, `dialog.*` and `value.*`. Up to 416 additional entries
+values use `section.*`, `dialog.*` and `value.*`. Up to 432 additional entries
 are allowed. Missing entries retain English; language files cannot change any
 setting values or launch behavior. Keep help within six display lines and test
 long labels with scrolling enabled and Reduced motion. Run
