@@ -516,6 +516,22 @@
               <ComboBox x:Name="SettingTopContent" ToolTip="Follow the theme, choose a layout, or use Neighbors or Smart. Press Y on the console for item details."/>
               <TextBlock Text="Icon size"/>
               <ComboBox x:Name="SettingIcons"/>
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition/>
+                  <ColumnDefinition Width="16"/>
+                  <ColumnDefinition/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                  <TextBlock Text="Grid tab"/>
+                  <ComboBox x:Name="SettingGridTab" DisplayMemberPath="Label" SelectedValuePath="Id"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                  <TextBlock Text="Grid zoom"/>
+                  <ComboBox x:Name="SettingGridZoom" ToolTip="Applies only in Grid view. 8 x 5 and 10 x 6 hide labels."/>
+                </StackPanel>
+              </Grid>
+              <TextBlock Text="Choose a grid size for each tab. Theme follows the theme and icon size." Style="{StaticResource Muted}"/>
               <WrapPanel>
                 <CheckBox x:Name="SettingCovers" Content="Show covers"/>
                 <CheckBox x:Name="SettingMotion" Content="Reduced motion"/>
@@ -550,6 +566,8 @@
               </WrapPanel>
               <TextBlock Text="Game-title language"/>
               <ComboBox x:Name="SettingLanguage"/>
+              <TextBlock Text="nds-bootstrap logging"/>
+              <ComboBox x:Name="SettingBootstrapLogging" ToolTip="On writes NDSBTSRP.LOG to the SD root when supported. Auto keeps the existing nds-bootstrap setting."/>
               <TextBlock Text="Interface language"/>
               <ComboBox x:Name="SettingLocale" DisplayMemberPath="Name" SelectedValuePath="Id"/>
               <TextBlock Text="Startup" FontSize="18" FontWeight="SemiBold" Margin="0,12,0,10"/>

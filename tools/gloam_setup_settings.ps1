@@ -22,6 +22,7 @@ $GloamSettingRules = [ordered]@{
     title_language = @{ Default = '1'; Choices = @('0','1','2','3','4','5','6','7') }
     reduced_motion = @{ Default = '0'; Choices = @('0','1') }
     background_updates = @{ Default = '1'; Choices = @('0','1') }
+    bootstrap_logging = @{ Default = '0'; Choices = @('0','1','2') }
     clock_12_hour = @{ Default = '0'; Choices = @('0','1') }
     music_path = @{ Default = ''; Pattern = '^(|sd:/[^\r\n\x00]+)$' }
     music_mode = @{ Default = '0'; Choices = @('0','1','2') }
@@ -55,6 +56,7 @@ function Read-GloamState([string]$Root, [string]$Relative = '_nds/dsi-frontend/s
     $path = Get-GloamPath $Root $Relative
     $values = [ordered]@{}
     foreach ($key in $GloamSettingRules.Keys) { $values[$key] = $GloamSettingRules[$key].Default }
+    $zoom = @{}
     $lines = @(); $hash = ''; $issues = @(); $exists = Test-Path -LiteralPath $path -PathType Leaf
     if ($exists) {
         if ((Get-Item -LiteralPath $path).Length -gt 128KB) { throw 'Launcher state exceeds its 128 KiB limit.' }
@@ -70,6 +72,10 @@ function Read-GloamState([string]$Root, [string]$Relative = '_nds/dsi-frontend/s
         $values.settings_mode = 'advanced'
         foreach ($line in $lines) {
             if ([Text.Encoding]::UTF8.GetByteCount($line) -ge 1024) { throw 'Launcher state contains an oversized line.' }
+            if ($line -cmatch '^tab_grid_zoom=([A-Za-z0-9_-]{1,31}),([0-5])$') {
+                $zoom[$Matches[1]] = [int]$Matches[2]
+                continue
+            }
             if ($line -notmatch '^([^=]+)=(.*)$') { continue }
             $key = $Matches[1]; $value = $Matches[2]
             if (-not $GloamSettingRules.Contains($key)) { continue }
@@ -78,7 +84,19 @@ function Read-GloamState([string]$Root, [string]$Relative = '_nds/dsi-frontend/s
         }
     }
     $values.top_content = Convert-GloamTopContent $values.top_content
-    return [pscustomobject]@{ Values = $values; Lines = $lines; Hash = $hash; Issues = $issues }
+    # A new Gloam install starts at 4x3. Existing files with no zoom use Theme.
+    if (-not $exists) {
+        foreach ($id in Get-GloamGridTabs $Root) { $zoom[$id] = 2 }
+    }
+    return [pscustomobject]@{ Values = $values; Lines = $lines; Hash = $hash; Issues = $issues; GridZoom = $zoom }
+}
+
+function Get-GloamGridTabs([string]$Root) {
+    'home','games','apps','media','system','files'
+    $tabs = Read-GloamIni (Get-GloamPath $Root '_nds/dsi-frontend/tabs.ini')
+    foreach ($section in $tabs.Keys) {
+        if ($section -cmatch '^tab\.([a-zA-Z0-9_-]{1,31})$') { $Matches[1] }
+    }
 }
 
 function Save-GloamSettings([string]$Root, $Changes, [string]$ExpectedHash) {
@@ -86,7 +104,21 @@ function Save-GloamSettings([string]$Root, $Changes, [string]$ExpectedHash) {
     $state = Read-GloamState $Root
     if ($state.Hash -cne $ExpectedHash) { throw 'Settings changed on the SD card. Reload settings before saving your changes.' }
     $updates = [ordered]@{}
+    $zoom = @{}
+    if (-not $state.Hash) { $zoom = $state.GridZoom.Clone() }
     foreach ($key in $Changes.Keys) {
+        if ($key -eq 'tab_grid_zoom') {
+            $choices = $Changes[$key]
+            if ($choices -isnot [Collections.IDictionary]) { throw 'Expected grid sizes by tab.' }
+            $tabs = @(Get-GloamGridTabs $Root)
+            foreach ($id in $choices.Keys) {
+                if ($id -notin $tabs -or [string]$choices[$id] -cnotmatch '^[0-5]$') {
+                    throw "Invalid tab or grid size: $id"
+                }
+                $zoom[$id] = [int]$choices[$id]
+            }
+            continue
+        }
         $value = [string]$Changes[$key]
         if (-not (Test-GloamSetting $key $value)) { throw "Unsupported setting value: $key" }
         if ($key -eq 'top_content') { $value = Convert-GloamTopContent $value }
@@ -94,7 +126,7 @@ function Save-GloamSettings([string]$Root, $Changes, [string]$ExpectedHash) {
     }
     $locked = if ($updates.Contains('simple_settings_lock')) { $updates['simple_settings_lock'] } else { $state.Values.simple_settings_lock }
     if ($locked -eq '1') { $updates['settings_mode'] = 'simple' }
-    if (-not $updates.Count) { Write-Host 'No settings changes.'; return }
+    if (-not $updates.Count -and -not $Changes.Contains('tab_grid_zoom')) { Write-Host 'No settings changes.'; return }
     if ($updates.Contains('theme_id') -and $updates['theme_id']) {
         $theme = Get-GloamPath $Root ('_nds/dsi-frontend/themes/' + $updates['theme_id'] + '/theme.ini')
         if (-not (Test-Path -LiteralPath $theme -PathType Leaf)) { throw 'Choose an installed theme or Built-in.' }
@@ -115,6 +147,7 @@ function Save-GloamSettings([string]$Root, $Changes, [string]$ExpectedHash) {
     }
     $output = [Collections.Generic.List[string]]::new(); $output.Add('version=1'); $written = @{}
     foreach ($line in $state.Lines | Select-Object -Skip 1) {
+        if ($line -cmatch '^tab_grid_zoom=([A-Za-z0-9_-]{1,31}),' -and $zoom.ContainsKey($Matches[1])) { continue }
         # Desktop display changes apply to every tab, preserving fields not edited.
         if ($line -cmatch '^tab_display=([A-Za-z0-9_-]{1,31}),([0-5]),([0-2]),([01])$') {
             $id = $Matches[1]; $view = $Matches[2]; $icons = $Matches[3]; $labels = $Matches[4]
@@ -132,6 +165,10 @@ function Save-GloamSettings([string]$Root, $Changes, [string]$ExpectedHash) {
             }
         }
         $output.Add($line)
+    }
+    while ($output.Count -gt 1 -and $output[$output.Count - 1] -eq '') { $output.RemoveAt($output.Count - 1) }
+    foreach ($id in $zoom.Keys | Sort-Object) {
+        if ($zoom[$id]) { $output.Add("tab_grid_zoom=$id,$($zoom[$id])") }
     }
     foreach ($key in $updates.Keys) { if (-not $written.ContainsKey($key)) { $output.Add($key + '=' + $updates[$key]) } }
     $bytes = [Text.UTF8Encoding]::new($false).GetBytes(($output -join "`n") + "`n")

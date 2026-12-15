@@ -9,6 +9,7 @@ $settingCombos = @(
     @{ Control='SettingIcons'; Key='icon_size'; Labels=@('Small','Medium','Large'); Values=@('0','2','1') },
     @{ Control='SettingSort'; Key='sort_mode'; Labels=@('Name A-Z','Name Z-A','Type','Newest'); Values=@('0','1','2','3') },
     @{ Control='SettingSpeed'; Key='scroll_speed'; Labels=@('Slow','Normal','Fast'); Values=@('0','1','2') },
+    @{ Control='SettingBootstrapLogging'; Key='bootstrap_logging'; Labels=@('Auto (keep INI)','On','Off'); Values=@('0','1','2') },
     @{ Control='SettingLanguage'; Key='title_language'; Labels=@('Japanese','English','French','German','Italian','Spanish','Chinese','Korean'); Values=@('0','1','2','3','4','5','6','7') },
     @{ Control='SettingMusicMode'; Key='music_mode'; Labels=@('Off','Theme music','Custom WAV'); Values=@('0','1','2') },
     @{ Control='SettingAutoLaunch'; Key='auto_launch_delay'; Labels=@('Off','3 seconds','5 seconds','10 seconds'); Values=@('0','3','5','10') }
@@ -50,6 +51,33 @@ function Set-GloamSettingsUiValues($Values) {
     $ui.SettingMode.IsEnabled = -not $ui.SimpleLock.IsChecked
 }
 
+$ui.SettingGridZoom.ItemsSource = @('Theme','3 x 2','4 x 3','6 x 4','8 x 5 (icons only)','10 x 6 (icons only)')
+$script:GridEdits = @{}
+$ui.SettingGridTab.Add_SelectionChanged({
+    param($sender, $eventArgs)
+    # WPF can still expose the old SelectedValue during a programmatic selection.
+    if (-not $eventArgs.AddedItems.Count) { return }
+    $id = [string]$eventArgs.AddedItems[0].Id
+    if (-not $id -or $null -eq $script:SettingsSnapshot) { return }
+    $loading = $script:LoadingSettings
+    $script:LoadingSettings = $true
+    try {
+        $ui.SettingGridZoom.SelectedIndex = if ($script:GridEdits.ContainsKey($id)) {
+            $script:GridEdits[$id]
+        } else { [int]$script:SettingsSnapshot.GridZoom[$id] }
+    } finally { $script:LoadingSettings = $loading }
+})
+$ui.SettingGridZoom.Add_SelectionChanged({
+    if ($script:LoadingSettings -or $null -eq $script:SettingsSnapshot) { return }
+    $id = [string]$ui.SettingGridTab.SelectedValue
+    $zoom = $ui.SettingGridZoom.SelectedIndex
+    if (-not $id -or $zoom -lt 0) { return }
+    if ($zoom -eq [int]$script:SettingsSnapshot.GridZoom[$id]) {
+        $script:GridEdits.Remove($id)
+    } else { $script:GridEdits[$id] = $zoom }
+    Set-GloamSettingsDirty
+})
+
 function Load-GloamSettingsUi {
     $script:LoadingSettings = $true
     try {
@@ -70,9 +98,13 @@ function Load-GloamSettingsUi {
         $tabs = @([pscustomobject]@{ Id=''; Label='Last tab' })
         foreach ($id in @('home','games','apps','media','system','files')) { $tabs += [pscustomobject]@{ Id=$id; Label=$id.Substring(0,1).ToUpperInvariant() + $id.Substring(1) } }
         foreach ($tab in $ui.Tabs.ItemsSource) { if ($tab.Id) { $tabs += [pscustomobject]@{ Id=$tab.Id; Label=$tab.Label } } }
+        $script:SettingsSnapshot = $snapshot
+        $script:GridEdits = @{}
+        $ui.SettingGridTab.SelectedIndex = -1
+        $ui.SettingGridTab.ItemsSource = @($tabs | Where-Object { $_.Id })
+        $ui.SettingGridTab.SelectedValue = 'games'
         if ($snapshot.Values.startup_tab -notin @($tabs | ForEach-Object Id)) { $tabs += [pscustomobject]@{ Id=$snapshot.Values.startup_tab; Label=('Missing: ' + $snapshot.Values.startup_tab) } }
         $ui.SettingStartup.ItemsSource = $tabs
-        $script:SettingsSnapshot = $snapshot
         Set-GloamSettingsUiValues $snapshot.Values
         $ui.SettingsForm.IsEnabled = $true; $ui.SaveSettings.IsEnabled = $true
         $ui.SettingsInfo.Text = if ($snapshot.Issues.Count) { 'Invalid values use defaults for display: ' + ($snapshot.Issues -join ', ') } else { 'Loaded from SD. Unedited records, favourites and saved folder positions are retained.' }
@@ -101,6 +133,7 @@ function Get-GloamSettingsUiChanges {
     if ($ui.SettingAccent.SelectedIndex -gt 0) { $values['theme'] = [string]($ui.SettingAccent.SelectedIndex - 1) }
     $changes = [ordered]@{}
     foreach ($key in $values.Keys) { if ([string]$values[$key] -cne [string]$script:SettingsSnapshot.Values[$key]) { $changes[$key] = $values[$key] } }
+    if ($script:GridEdits.Count) { $changes['tab_grid_zoom'] = $script:GridEdits.Clone() }
     return $changes
 }
 

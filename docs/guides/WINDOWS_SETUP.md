@@ -101,6 +101,12 @@ Quick setup presets stage changes for review:
 - **Large icons:** Classic view, large icons and slower scrolling.
 
 Press **Save settings** to apply; **Reload from SD** discards pending edits.
+In Gloam 1.6 or later, choose **Grid tab** and **Grid zoom** for each tab
+you want to customize. Switch between tabs before saving to edit several at
+once. Choose **Theme** to follow the theme layout. The 8×5 and 10×6 grids
+hide captions. **nds-bootstrap logging** defaults to Auto, which respects
+the existing INI setting. Turn it on to troubleshoot game launches.
+
 View, icon size and icon-label edits here apply across all tabs. Fields you do
 not edit retain their per-tab values. On the console, these display settings
 change only the current tab.

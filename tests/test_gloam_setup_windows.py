@@ -1425,6 +1425,27 @@ if ((Read-GloamState $root).Values.interface_language -cne 'custom') { throw 'La
         self.assertIn('tab_display=games,2,1,0', state.read_text(encoding='utf-8'))
         self.assertIn('tab_display=books,2,1,0', state.read_text(encoding='utf-8'))
 
+    def test_grid_zoom_and_bootstrap_logging_round_trip(self):
+        folder = self.sd / '_nds/dsi-frontend'
+        folder.mkdir(parents=True)
+        (folder / 'tabs.ini').write_text('[tab.books]\nlabel=Books\npath=media/books\n')
+        self.run_ps("$s=Read-GloamState $root; Save-GloamSettings $root @{bootstrap_logging='1';tab_grid_zoom=@{games=5;books=3;media=0}} $s.Hash")
+        state = folder / 'state.ini'
+        first = state.read_text()
+        self.assertIn('tab_grid_zoom=games,5', first)
+        self.assertIn('tab_grid_zoom=books,3', first)
+        self.assertIn('tab_grid_zoom=apps,2', first)
+        self.assertNotIn('tab_grid_zoom=media', first)
+        self.assertIn('bootstrap_logging=1', first)
+        self.run_ps("$s=Read-GloamState $root; if ($s.GridZoom.games -ne 5) {throw 'lost size'}; Save-GloamSettings $root @{tab_grid_zoom=@{games=0};bootstrap_logging='2'} $s.Hash")
+        second = state.read_text()
+        self.assertNotIn('tab_grid_zoom=games', second)
+        self.assertIn('tab_grid_zoom=books,3', second)
+        self.assertIn('bootstrap_logging=2', second)
+        for bad in ('@{games=6}', '@{missing=1}'):
+            self.run_ps('$s=Read-GloamState $root; Save-GloamSettings $root @{tab_grid_zoom=' + bad + '} $s.Hash', success=False)
+            self.assertEqual(state.read_text(), second)
+
     def test_settings_defaults_validation_and_conflict_detection(self):
         self.run_ps("$s=Read-GloamState $root; if ($s.Values.settings_mode -ne 'simple' -or $s.Values.simple_settings_lock -ne '0') {throw 'Wrong defaults'}; Save-GloamSettings $root (Get-GloamSetupPreset 'Quiet') $s.Hash")
         state = self.sd / '_nds/dsi-frontend/state.ini'
