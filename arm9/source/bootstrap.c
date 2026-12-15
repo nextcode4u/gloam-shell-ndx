@@ -8,6 +8,7 @@
 #include "paths.h"
 #include <ctype.h>
 #include <errno.h>
+#include <limits.h>
 #include <stdio.h>
 #include <string.h>
 #include <strings.h>
@@ -116,18 +117,43 @@ static bool save_path(const char *target, LaunchPlan *plan, char error[160])
     plan->save_bytes = existing;
     return true;
 }
-bool bootstrap_prepare(const App *app, const char *target, LaunchPlan *plan, char error[160])
+/* Some older dumps repeat DS data throughout the DSi area. Compare short
+ * samples, as in TWiLight Menu++'s missing-binary check, without scanning a ROM. */
+typedef enum { DSI_PRESENT, DSI_MISSING, DSI_READ_ERROR } DsiBinaryStatus;
+
+static DsiBinaryStatus inspect_dsi_binaries(FILE *file, const unsigned char *header, uint32_t size)
 {
-    if (!path_is_within_root(target, app->root) || strchr(target, '\n') || strchr(target, '\r'))
-        return false;
-    unsigned char header[0x240];
-    uint32_t size;
-    if (!launch_read_header(target, header, sizeof header, &size)) {
-        snprintf(error, 160,
-                 "Game header is incomplete or unreadable. Check the SD card and file, then "
-                 "refresh this folder.");
-        return false;
+    enum { SAMPLE = 32 };
+    uint32_t start[2], length[2];
+    for (int i = 0; i < 2; i++) {
+        const unsigned char *part = header + 0x1C0 + 16 * i;
+        start[i] = le32(part);
+        length[i] = le32(part + 12);
+        if (start[i] < 0x8000 || start[i] > size || length[i] < SAMPLE ||
+            length[i] > size - start[i])
+            return DSI_MISSING;
     }
+    if (start[0] < start[1] + length[1] && start[1] < start[0] + length[0])
+        return DSI_MISSING;
+
+    unsigned char reference[SAMPLE], sample[SAMPLE];
+    if (fseek(file, 0x8000, SEEK_SET) || fread(reference, 1, SAMPLE, file) != SAMPLE)
+        return DSI_READ_ERROR;
+    for (int i = 0; i < 2; i++) {
+        if (start[i] > LONG_MAX || fseek(file, (long)start[i], SEEK_SET) ||
+            fread(sample, 1, SAMPLE, file) != SAMPLE)
+            return DSI_READ_ERROR;
+        if (!memcmp(sample, reference, SAMPLE))
+            return DSI_MISSING;
+        if ((sample[0] == 0 || sample[0] == 0xFF) && !memcmp(sample, sample + 1, SAMPLE - 1))
+            return DSI_MISSING;
+    }
+    return DSI_PRESENT;
+}
+
+static bool prepare_header(const App *app, const char *target, LaunchPlan *plan, FILE *file,
+                           unsigned char header[0x240], uint32_t size, bool ware, char error[160])
+{
     if (header_crc(header, 0x15E) != (uint16_t)(header[0x15E] | header[0x15F] << 8)) {
         snprintf(error, 160, "Game header CRC does not match. Check the selected file.");
         return false;
@@ -141,7 +167,6 @@ bool bootstrap_prepare(const App *app, const char *target, LaunchPlan *plan, cha
             return false;
         }
     }
-    bool ware = header[0x12] == 3 || (header[0x12] && (header[0x1BF] & 0x10));
     plan->route = LAUNCH_BOOTSTRAP;
     plan->bootstrap_logging = app->bootstrap_logging;
     path_copy(plan->target, target, PATH_CAP);
@@ -151,6 +176,51 @@ bool bootstrap_prepare(const App *app, const char *target, LaunchPlan *plan, cha
                  "affected options before launching.");
         return false;
     }
+    plan->ds_fallback = false;
+    if (ware || header[0x12] != 2 || plan->options.values[GAME_MODE] == 0)
+        return true;
+    DsiBinaryStatus status = inspect_dsi_binaries(file, header, size);
+    if (status == DSI_READ_ERROR) {
+        snprintf(error, 160, "Cannot read DSi data. Check SD access and retry.");
+        return false;
+    }
+    if (status == DSI_MISSING) {
+        if (plan->options.values[GAME_MODE] == 1) {
+            snprintf(error, 160,
+                     "DSi data is missing or invalid. Set Run mode to Auto or DS in Title options, "
+                     "or use a complete dump.");
+            return false;
+        }
+        plan->options.values[GAME_MODE] = 0;
+        plan->ds_fallback = true;
+    }
+    return true;
+}
+
+bool bootstrap_prepare(const App *app, const char *target, LaunchPlan *plan, char error[160])
+{
+    if (!path_is_within_root(target, app->root) || strchr(target, '\n') || strchr(target, '\r'))
+        return false;
+    unsigned char header[0x240];
+    uint32_t size;
+    FILE *file = fopen(target, "rb");
+    if (!file || !launch_read_header_stream(file, header, sizeof header, &size)) {
+        if (file)
+            fclose(file);
+        snprintf(error, 160,
+                 "Game header is incomplete or unreadable. Check the SD card and file, then "
+                 "refresh this folder.");
+        return false;
+    }
+    bool ware = header[0x12] == 3 || (header[0x12] && (header[0x1BF] & 0x10));
+    bool ready = prepare_header(app, target, plan, file, header, size, ware, error);
+    bool read_error = ferror(file);
+    if (fclose(file) || read_error) {
+        snprintf(error, 160, "Cannot finish reading the game. Check SD access and retry.");
+        return false;
+    }
+    if (!ready)
+        return false;
     if (ware) {
         uint32_t extended_size = le32(header + 0x210);
         if (extended_size > size) {

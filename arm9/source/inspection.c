@@ -109,7 +109,11 @@ void inspection_prepare(App *app, const char *path)
               : *plan->private_save ? plan->private_save
                                     : "Not used",
               sizeof details->private_save);
-    if (ready)
+    if (ready && plan->ds_fallback)
+        path_copy(details->status,
+                  "Auto selected DS mode because the DSi data is missing or invalid.",
+                  sizeof details->status);
+    else if (ready)
         path_copy(details->status, "Preflight passed. No saves or launch files were created.",
                   sizeof details->status);
     else if (!*details->status)
@@ -180,6 +184,7 @@ bool inspection_launch_summary(App *app, const char *path)
     }
     details->options = plan->options;
     details->dsiware = plan->route == LAUNCH_DSIWARE;
+    details->ds_fallback = plan->ds_fallback;
     details->title_overrides = plan->title_overrides;
     details->logging = plan->bootstrap_logging;
     if (details->options.values[GAME_MODE] < 0)

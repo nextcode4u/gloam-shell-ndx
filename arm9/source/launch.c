@@ -23,19 +23,27 @@ static uint32_t le32(const unsigned char *data)
     return data[0] | ((uint32_t)data[1] << 8) | ((uint32_t)data[2] << 16) |
            ((uint32_t)data[3] << 24);
 }
+bool launch_read_header_stream(FILE *file, void *header, size_t bytes, uint32_t *file_bytes)
+{
+    struct stat info;
+    bool valid = !fstat(fileno(file), &info) && S_ISREG(info.st_mode) && info.st_size >= 0 &&
+                 (uint64_t)info.st_size <= UINT32_MAX && (uint64_t)info.st_size >= bytes &&
+                 fread(header, 1, bytes, file) == bytes && !ferror(file);
+    if (valid)
+        *file_bytes = (uint32_t)info.st_size;
+    return valid;
+}
 bool launch_read_header(const char *path, void *header, size_t bytes, uint32_t *file_bytes)
 {
     FILE *file = fopen(path, "rb");
     if (!file)
         return false;
-    struct stat info;
-    bool valid = !fstat(fileno(file), &info) && S_ISREG(info.st_mode) && info.st_size >= 0 &&
-                 (uint64_t)info.st_size <= UINT32_MAX && (uint64_t)info.st_size >= bytes &&
-                 fread(header, 1, bytes, file) == bytes && !ferror(file);
+    uint32_t size;
+    bool valid = launch_read_header_stream(file, header, bytes, &size);
     if (fclose(file))
         valid = false;
     if (valid && file_bytes)
-        *file_bytes = (uint32_t)info.st_size;
+        *file_bytes = size;
     return valid;
 }
 static bool validate_binary(const char *path, bool identified_homebrew, char error[160])

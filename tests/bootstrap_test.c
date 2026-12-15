@@ -21,6 +21,7 @@ static const char *watched_ini, *watched_backup;
 static FILE *ini_stream;
 static bool deny_ini_open, deny_ini_close, deny_ini_read, deny_ini_line;
 static bool limit_record_failures;
+static bool deny_dsi_sample;
 static unsigned record_reads, failed_record_reads;
 FILE *__real_fopen(const char *, const char *);
 int __real_fclose(FILE *);
@@ -55,6 +56,8 @@ int __wrap_fclose(FILE *file)
 }
 size_t __wrap_fread(void *buffer, size_t size, size_t count, FILE *file)
 {
+    if (deny_dsi_sample && file == ini_stream && ftell(file) == 0xA000)
+        return 0;
     return file == ini_stream && deny_ini_read ? 0 : __real_fread(buffer, size, count, file);
 }
 char *__wrap_fgets(char *text, int capacity, FILE *file)
@@ -65,6 +68,8 @@ char *__wrap_fgets(char *text, int capacity, FILE *file)
 size_t __real___fread_chk(void *, size_t, size_t, size_t, FILE *);
 size_t __wrap___fread_chk(void *buffer, size_t capacity, size_t size, size_t count, FILE *file)
 {
+    if (deny_dsi_sample && file == ini_stream && ftell(file) == 0xA000)
+        return 0;
     return file == ini_stream && deny_ini_read
                ? 0
                : __real___fread_chk(buffer, capacity, size, count, file);
@@ -379,6 +384,93 @@ static void save_preflight_failures(const char *root, const char *game)
     for (unsigned i = 0; i < 3; i++)
         assert(stat(paths[i], &status) && errno == ENOENT);
 }
+static void enhanced_modes(const char *root, const unsigned char *base)
+{
+    static unsigned char rom[0xB000];
+    char game[PATH_CAP], ini[PATH_CAP], text[4096], error[160];
+    assert(path_join(game, root, "roms/Enhanced.nds"));
+    assert(path_join(ini, root, "_nds/nds-bootstrap.ini"));
+    memcpy(rom, base, 0x200);
+    memcpy(rom + 12, "ASME", 4);
+    rom[0x12] = 2;
+    uint16_t crc = crc16(rom, 0x15E);
+    rom[0x15E] = crc;
+    rom[0x15F] = crc >> 8;
+    put32(rom + 0x1C0, 0x9000);
+    put32(rom + 0x1CC, 0x1000);
+    put32(rom + 0x1D0, 0xA000);
+    put32(rom + 0x1DC, 0x1000);
+    for (unsigned i = 0; i < 32; i++) {
+        rom[0x8000 + i] = i;
+        rom[0x9000 + i] = i + 1;
+        rom[0xA000 + i] = i + 2;
+    }
+    GameOptions settings;
+    game_options_defaults(&settings, true);
+    settings.values[GAME_SAVE_SIZE] = 0;
+    assert(game_options_write(root, game, &settings));
+    write_file(game, rom, sizeof rom);
+    assert(launch_prepare(&app, game, &plan, error) && !plan.ds_fallback);
+    assert(bootstrap_commit(root, &plan, error));
+    read_text(ini, text);
+    assert(strstr(text, "DSI_MODE=1\n"));
+    watched_ini = game;
+    deny_dsi_sample = true;
+    assert(!bootstrap_prepare(&app, game, &plan, error) && strstr(error, "Check SD access"));
+    settings.values[GAME_MODE] = 0;
+    assert(game_options_write(root, game, &settings));
+    assert(bootstrap_prepare(&app, game, &plan, error) && !plan.ds_fallback);
+    watched_ini = NULL;
+    deny_dsi_sample = false;
+    settings.values[GAME_MODE] = GAME_INHERIT;
+    assert(game_options_write(root, game, &settings));
+
+    for (unsigned cpu = 0; cpu < 2; cpu++) {
+        unsigned offset = 0x9000 + cpu * 0x1000;
+        unsigned char original[32];
+        memcpy(original, rom + offset, 32);
+        for (unsigned kind = 0; kind < 3; kind++) {
+            if (kind == 0)
+                memcpy(rom + offset, rom + 0x8000, 32);
+            else
+                memset(rom + offset, kind == 1 ? 0 : 255, 32);
+            write_file(game, rom, sizeof rom);
+            assert(launch_prepare(&app, game, &plan, error));
+            assert(plan.ds_fallback && plan.options.values[GAME_MODE] == 0);
+        }
+        memcpy(rom + offset, original, 32);
+    }
+    assert(inspection_launch_summary(&app, game));
+    assert(app.inspection->ds_fallback && app.inspection->options.values[GAME_MODE] == 0);
+    inspection_close(&app);
+    assert(bootstrap_commit(root, &plan, error));
+    read_text(ini, text);
+    assert(strstr(text, "DSI_MODE=0\n"));
+    assert(game_options_read(root, game, &settings));
+    assert(settings.values[GAME_MODE] == GAME_INHERIT);
+    settings.values[GAME_MODE] = 1;
+    assert(game_options_write(root, game, &settings));
+    assert(!launch_prepare(&app, game, &plan, error) && strstr(error, "Auto or DS"));
+    write_file(game, rom, sizeof rom);
+    assert(launch_prepare(&app, game, &plan, error) && !plan.ds_fallback);
+    settings.values[GAME_MODE] = -1;
+    assert(game_options_write(root, game, &settings));
+    write_file(game, rom, sizeof rom - 1);
+    assert(launch_prepare(&app, game, &plan, error) && plan.ds_fallback);
+    put32(rom + 0x1D0, 0x9000);
+    write_file(game, rom, sizeof rom);
+    assert(launch_prepare(&app, game, &plan, error) && plan.ds_fallback);
+    put32(rom + 0x1D0, UINT32_MAX);
+    write_file(game, rom, sizeof rom);
+    assert(launch_prepare(&app, game, &plan, error) && plan.ds_fallback);
+    settings.values[GAME_MODE] = 0;
+    assert(game_options_write(root, game, &settings));
+    assert(launch_prepare(&app, game, &plan, error) && !plan.ds_fallback);
+    assert(plan.options.values[GAME_MODE] == 0);
+    assert(!remove(ini));
+    assert(!remove(game));
+}
+
 int main(int argc, char **argv)
 {
     assert(argc == 2);
@@ -408,6 +500,7 @@ int main(int argc, char **argv)
     memcpy(data + 12, "KBSE", 4);
     write_file(backend, data, sizeof data);
     app_init(&app, root, true, true);
+    enhanced_modes(root, data);
     bool known;
     assert(game_save_size(0x454D5341, &known) == 8192 && known);
     assert(!game_save_size(0x30303030, &known) && !known);

@@ -1,6 +1,9 @@
 #ifndef FRONTEND_LAUNCH_H
 #define FRONTEND_LAUNCH_H
 #include "types.h"
+#include <stdio.h>
+/* Read from a freshly opened ROM. The caller owns the stream and checks close errors. */
+bool launch_read_header_stream(FILE *file, void *header, size_t bytes, uint32_t *file_bytes);
 bool launch_is_homebrew_header(const unsigned char header[16]);
 /* Read a complete header and publish size only after metadata/read/close checks pass. */
 bool launch_read_header(const char *path, void *header, size_t bytes, uint32_t *file_bytes);

@@ -28,9 +28,17 @@ damaged record can still recover from a matching backup.
 
 Options are mode, CPU/VRAM boosts, DMA/asynchronous reads, language, save slot,
 save size, the nds-bootstrap in-game menu hotkey, menu language, screen-swap hotkey and sidecar manuals. These options apply to the
-backend route, not arbitrary applications launched directly. Auto mode uses
-the backend's default DSi-enabled policy; pure DS titles still need backend
-compatibility. For retail and SD DSiWare, nds-bootstrap's in-game menu →
+backend route, not arbitrary applications launched directly.
+
+For DSi-enhanced games, **Run mode → Auto** checks the ARM9i and ARM7i
+file ranges and samples their contents before launch. If either is missing,
+truncated, blank or filled with a copy of DS data, Gloam requests DS mode
+for that launch. **SELECT → Launch options → Launch settings** explains the
+fallback. Your saved mode and animated icon are preserved. Forced **DSi**
+mode stops with a warning on an incomplete dump. Forced **DS** skips these
+checks. An SD read error stops the launch so you can retry.
+
+For retail and SD DSiWare, nds-bootstrap's in-game menu →
 **Quit Game** requests return to Gloam using `QUIT_PATH=sd:/BOOT.NDS`. Each
 launch replaces any previous loader's quit target. Keep Gloam's `BOOT.NDS` at
 the SD root; the game's own Quit command may only return to its title screen.

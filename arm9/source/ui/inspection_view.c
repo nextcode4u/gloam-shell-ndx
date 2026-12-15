@@ -71,7 +71,10 @@ void inspection_summary_render(const App *app, uint16_t *top, uint16_t *bottom)
     field(app, top, 52, details->dsiware ? "nds-bootstrap / DSiWare" : "nds-bootstrap / retail",
           details->version);
     field(app, top, 87, "Save / public save", details->save);
-    field(app, top, 123, "Private save", details->private_save);
+    if (details->ds_fallback)
+        field(app, top, 123, "DS mode fallback", "DSi data missing or invalid");
+    else
+        field(app, top, 123, "Private save", details->private_save);
     draw_heading(theme, bottom, 10, 7, "Requested settings", themes_header_color(theme, p.text),
                  234);
     const int rows[] = {GAME_MODE, GAME_CPU,    GAME_DMA,       GAME_ASYNC,
@@ -80,7 +83,8 @@ void inspection_summary_render(const App *app, uint16_t *top, uint16_t *bottom)
         char value[48], tagged[64];
         int option = rows[i];
         game_option_value(&details->options, option, value);
-        const char *origin = details->dsiware && (option == GAME_MODE || option == GAME_CPU)
+        const char *origin = details->ds_fallback && option == GAME_MODE ? "Auto"
+                             : details->dsiware && (option == GAME_MODE || option == GAME_CPU)
                                  ? "required"
                              : details->title_overrides & (1u << option) ? "title"
                                                                          : "default";
