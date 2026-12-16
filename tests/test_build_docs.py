@@ -53,10 +53,16 @@ class DocumentationTests(unittest.TestCase):
                 stage(root)
 
     def test_walkthrough_screens_are_packaged_and_linked(self):
+        self.check_screens('walkthrough', (256, 192))
+
+    def test_sd_setup_screens_are_packaged_and_linked(self):
+        self.check_screens('sd-setup')
+
+    def check_screens(self, folder, size=None):
         reviewed = set(json.loads((ROOT / 'config/package-inputs.json').read_text())['source_files'])
-        images = {path for path in reviewed if path.startswith('docs/images/walkthrough/')}
+        images = {path for path in reviewed if path.startswith(f'docs/images/{folder}/')}
         linked = set()
-        for guide in (ROOT / 'docs/walkthrough').glob('*.md'):
+        for guide in (ROOT / 'docs' / folder).glob('*.md'):
             text = guide.read_text(encoding='utf-8')
             # A screenshot is a link so it can still open without JavaScript.
             shots = re.findall(r'\[!\[([^\]]+)\]\(([^)]+)\)\]\(([^)]+)\)', text)
@@ -68,7 +74,8 @@ class DocumentationTests(unittest.TestCase):
                 linked.add(path.relative_to(ROOT).as_posix())
                 header = path.read_bytes()[:24]
                 self.assertEqual(header[:8], b'\x89PNG\r\n\x1a\n', image)
-                self.assertEqual(struct.unpack('>II', header[16:24]), (256, 192), image)
+                if size:
+                    self.assertEqual(struct.unpack('>II', header[16:24]), size, image)
         self.assertTrue(images)
         self.assertEqual(images, linked)
 

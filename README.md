@@ -5,7 +5,7 @@ homebrew and media, and open system apps from one place.
 
 ## [Click here to install Gloam →](https://nextcode4u.github.io/gloam-shell-ndx/INSTALL/)
 
-Set up your SD card with the **Windows setup tool**, or follow the manual install steps.
+Set up your SD card with the [illustrated Windows SD Setup guide](docs/sd-setup/index.md), or follow the manual install steps.
 
 [Visit the website](https://nextcode4u.github.io/gloam-shell-ndx/)
 · [Community themes](https://nextcode4u.github.io/gloam-shell-theme-directory/)

@@ -62,7 +62,7 @@ Not set up yet? Start with the [DSi homebrew guide](https://dsi.cfw.guide/), the
 
 3. Choose your SD card, click **Use folder**, then **Install / repair setup**.
 
-[Need a hand?](INSTALL.md) · [Install without the tool](INSTALL.md#without-the-setup-tool)
+[SD Setup step by step with pictures](sd-setup/index.md) · [Install without the tool](INSTALL.md#without-the-setup-tool)
 
 </section>
 

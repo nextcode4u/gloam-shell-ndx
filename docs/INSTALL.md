@@ -12,6 +12,8 @@ Back up your card first. Gloam does not install Unlaunch.
 
 ## SD Setup for Windows
 
+[Follow the illustrated SD Setup guide →](sd-setup/index.md)
+
 1. Open **PowerShell** and paste this command:
 
     ```powershell
@@ -34,6 +36,6 @@ Games are not included. For emulators, open **Add-ons** in the Windows tool.
 ## Updating
 
 Open the same setup tool and choose **Update Gloam + backends**. It keeps your
-settings and saves. For a manual update, check the latest release notes.
+settings and saves. [Update emulators and players separately](sd-setup/addons.md#install-or-update). For a manual update, check the latest release notes.
 
 [Add your files](USING.md) · [Follow the on-console walkthrough →](walkthrough/index.md)

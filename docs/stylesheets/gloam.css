@@ -397,3 +397,12 @@ html:has(.gloam-preview-dialog[open]) { overflow: hidden; }
 @container (max-width: 390px) {
   .walk-topics { grid-template-columns: 1fr; gap: 0; }
 }
+
+/* Windows screenshots need native text rendering and room to pan on phones. */
+.walk.sd-guide img { max-width: 100%; width: auto; image-rendering: auto; }
+.sd-zoom { overflow: auto; max-height: calc(100dvh - 130px); }
+.gloam-preview-dialog.walk-preview .sd-zoom img {
+  max-width: none;
+  max-height: none;
+  image-rendering: auto;
+}

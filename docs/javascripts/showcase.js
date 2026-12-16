@@ -39,6 +39,13 @@
     dialog.className = 'gloam-preview-dialog walk-preview';
     dialog.setAttribute('aria-label', 'Gloam screenshot');
     dialog.innerHTML = '<form method="dialog"><button autofocus>Close preview ×</button></form><img alt="">';
+    if (walk.classList.contains('sd-guide')) {
+      const viewport = document.createElement('div');
+      viewport.className = 'sd-zoom';
+      viewport.tabIndex = 0;
+      viewport.append(dialog.querySelector('img'));
+      dialog.append(viewport);
+    }
     document.body.append(dialog);
   }
   if (!dialog || typeof dialog.showModal !== 'function') return;
@@ -55,6 +62,7 @@
       image.alt = link.querySelector('img').alt;
       image.src = link.href;
       dialog.showModal();
+      if (image.parentElement.classList.contains('sd-zoom')) image.parentElement.scrollTo(0, 0);
     });
   }
   dialog.addEventListener('click', event => {

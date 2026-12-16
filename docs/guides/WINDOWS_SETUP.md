@@ -1,5 +1,7 @@
 # Windows setup tool
 
+[Start with the illustrated Windows walkthrough](../sd-setup/index.md) for step-by-step instructions.
+
 Open a normal Windows PowerShell window and run:
 
 ```powershell
@@ -174,7 +176,7 @@ emulator using this library before applying.
 The organizer retains filenames and moves recognized adjacent saves, numbered
 save slots, DSiWare public/private saves, patches and sidecar artwork with their
 ROM. A title's matching files in a `saves/` subfolder retain that layout. It also
-updates Gloam favourites, recent entries, selected-file paths, explicit artwork
+updates Gloam favourites, named Home collections, recent entries, selected-file paths, explicit artwork
 and application references, and hashed per-title settings/cheat records.
 
 Existing destinations are never overwritten or renamed around. A collision or
@@ -230,8 +232,7 @@ containing `theme.ini`. Setup stages and validates the complete folder before
 publishing it. A failed copy leaves no partial installed theme. Existing folders
 are never merged or replaced; rename the imported folder to keep both packs.
 
-Open the themes folder or import a folder containing `theme.ini`. Import keeps
-existing themes; rename the source folder to install a separate version. Choose
+Choose
 the active theme on the console, or select an installed theme and press **Apply
 selected theme**. The optional layout checkbox also applies its suggested
 browser view and icon size. Save/reload pending settings first; the console

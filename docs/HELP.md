@@ -5,6 +5,8 @@ hide:
 
 # Need a hand?
 
+[Get help installing, updating or repairing an SD card](sd-setup/maintenance.md)
+
 ## I can browse my games but Search can’t find them
 
 [Check the search index and the selected tab](walkthrough/search.md). After moving or adding games, refresh the index so Search can see the changes.
