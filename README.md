@@ -102,6 +102,7 @@ when more than `BOOT.NDS` is needed.
 - [Games, saves and cheats](docs/guides/GAME_LOADING.md)
 - [Backups and recovery](docs/guides/CONFIGURATION_BACKUPS.md)
 - [All guides](docs/README.md)
+- [Gloam discussion on Discord](https://discord.com/channels/1289261839804272712/1572766220594319360)
 - [Report a problem](https://github.com/nextcode4u/gloam-shell-ndx/issues)
 
 ## Credits

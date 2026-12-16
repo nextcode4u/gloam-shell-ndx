@@ -165,7 +165,7 @@ Optional walkthroughs with pictures · [Windows SD Setup](sd-setup/index.md) · 
 
 <nav class="gloam-home-links" aria-label="Getting help" markdown="1">
 
-[How to use Gloam](USING.md) · [Need help?](HELP.md) · [GitHub](https://github.com/nextcode4u/gloam-shell-ndx)
+[How to use Gloam](USING.md) · [Need help?](HELP.md) · [Gloam discussion on Discord](https://discord.com/channels/1289261839804272712/1572766220594319360) · [GitHub](https://github.com/nextcode4u/gloam-shell-ndx)
 
 </nav>
 </div>

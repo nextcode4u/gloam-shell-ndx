@@ -35,6 +35,8 @@ If the screen goes white on a language-patched console, wait a moment, then pres
 
 ## Something else?
 
+Share feedback or compare setups in the [Gloam discussion on Discord](https://discord.com/channels/1289261839804272712/1572766220594319360).
+
 [Report a problem](https://github.com/nextcode4u/gloam-shell-ndx/issues).
 Include your Gloam version, console, how you started it and what happened.
 
