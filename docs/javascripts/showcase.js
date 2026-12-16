@@ -29,13 +29,26 @@
   select(tabs[0]);
   controls.hidden = false;
 
-  const dialog = document.querySelector('#gloam-preview');
+})();
+
+(() => {
+  const walk = document.querySelector('.walk');
+  let dialog = document.querySelector('#gloam-preview');
+  if (walk && !dialog) {
+    dialog = document.createElement('dialog');
+    dialog.className = 'gloam-preview-dialog walk-preview';
+    dialog.setAttribute('aria-label', 'Gloam screenshot');
+    dialog.innerHTML = '<form method="dialog"><button autofocus>Close preview ×</button></form><img alt="">';
+    document.body.append(dialog);
+  }
   if (!dialog || typeof dialog.showModal !== 'function') return;
   const image = dialog.querySelector('img');
   image.addEventListener('load', () => {
     image.style.width = `${Math.min(image.naturalWidth * 2, 1200)}px`;
   });
-  for (const link of showcase.querySelectorAll('[data-gloam-preview]')) {
+  for (const link of document.querySelectorAll('[data-gloam-preview], .walk a[href$=".png"]')) {
+    if (!link.querySelector('img')) continue;
+    link.setAttribute('aria-haspopup', 'dialog');
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();

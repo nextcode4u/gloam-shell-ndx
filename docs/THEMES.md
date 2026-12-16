@@ -23,6 +23,8 @@ Keep a copy of any customized theme with the same name before replacing it.
 
 ## Use it on your DSi
 
+[See the steps with pictures →](walkthrough/themes.md)
+
 1. Press **START → Appearance → Theme**.
 2. Select a theme and press **X** to preview it.
 3. Press **A** when the preview is ready, or **B** to go back.

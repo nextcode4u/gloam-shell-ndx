@@ -77,8 +77,7 @@ Current per-tab locations still persist across restarts.
 
 ## Top-screen content
 
-Development builds after 1.2.0 add **Appearance → Top screen**: Theme, Neighbors and
-Smart. Theme follows its design, Neighbors shows nearby covers, and Smart adapts
+Open **Appearance → Top screen** to choose Theme, Neighbors, Smart or a named layout. Theme follows its design, Neighbors shows nearby covers, and Smart adapts
 to your selection. Press Y for item details. See [top-screen content](guides/TOP_SCREEN.md).
 
 ## Simple and Advanced settings

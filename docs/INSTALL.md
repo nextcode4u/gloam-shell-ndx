@@ -36,4 +36,4 @@ Games are not included. For emulators, open **Add-ons** in the Windows tool.
 Open the same setup tool and choose **Update Gloam + backends**. It keeps your
 settings and saves. For a manual update, check the latest release notes.
 
-[Next: add your files and start playing →](USING.md)
+[Add your files](USING.md) · [Follow the on-console walkthrough →](walkthrough/index.md)

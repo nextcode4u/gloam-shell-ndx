@@ -70,6 +70,8 @@ Not set up yet? Start with the [DSi homebrew guide](https://dsi.cfw.guide/), the
 
 ## Views and settings
 
+[Follow the illustrated DSi walkthrough →](walkthrough/index.md)
+
 <div class="gloam-showcase-tabs" role="tablist" aria-label="Explore Gloam" hidden>
 <button type="button" role="tab" id="showcase-tab-browsing" aria-controls="showcase-browsing" aria-selected="true">Browsing</button>
 <button type="button" role="tab" id="showcase-tab-top" aria-controls="showcase-top" aria-selected="false">Top screen</button>

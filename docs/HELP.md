@@ -5,6 +5,10 @@ hide:
 
 # Need a hand?
 
+## I can browse my games but Search can’t find them
+
+[Check the search index and the selected tab](walkthrough/search.md). After moving or adding games, refresh the index so Search can see the changes.
+
 ## A game or file won't open
 
 For other consoles' games, books or videos, install the matching app through

@@ -6,6 +6,7 @@ The references below cover advanced setup and development.
 
 ## User guides
 
+- [Illustrated walkthrough for using Gloam on your DSi](walkthrough/index.md).
 - [Windows graphical SD setup and updates](guides/WINDOWS_SETUP.md).
 - [Optional add-ons, release/argv/license audit and BIOS requirements](guides/ADDONS.md).
 - [Download-only add-ons](guides/DOWNLOAD_ONLY_ADDONS.md).

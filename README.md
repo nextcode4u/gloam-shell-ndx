@@ -80,10 +80,11 @@ the guide explains which ones.
 | L / R | Switch tabs |
 | START | Open settings |
 | SELECT | Open item options |
+| X | Search the library |
 | Y | Show item details |
 
 Tap an item to select it, then tap again to open it.
-[Full controls](docs/GETTING_STARTED.md#controls).
+[Illustrated walkthrough](https://nextcode4u.github.io/gloam-shell-ndx/walkthrough/) · [Full controls](docs/GETTING_STARTED.md#controls).
 
 ## Update Gloam
 

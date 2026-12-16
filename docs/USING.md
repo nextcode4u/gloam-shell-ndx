@@ -5,6 +5,8 @@ hide:
 
 # Using Gloam
 
+[Open the illustrated DSi walkthrough →](walkthrough/index.md){ .md-button .md-button--primary }
+
 ## Add your files
 
 Copy your files to these folders on the SD card:
@@ -30,6 +32,7 @@ Install one through **Add-ons** in the Windows setup tool.
 | L / R | Switch tabs |
 | START | Open settings |
 | SELECT | Open options for the selected item |
+| X | Search the library |
 | Y | Show item details |
 
 Tap an item to select it, then tap again to open it.

@@ -1,13 +1,13 @@
 # Covers and per-file applications
 
-Select a file or folder and press SELECT for its actions. **Choose cover PNG**
-opens an independent SD picker with a lazy preview. A applies the selected PNG;
-B visits the parent folder; START cancels. Selecting the already highlighted
+Select a file or folder and press SELECT for its actions. **Choose cover image**
+opens the image picker. Highlight a picture to preview it and press A to apply it.
+B visits the parent folder. START cancels. Selecting the already highlighted
 row by touch also opens/applies it. Left/Right pages through the picker.
 
-Images are referenced in place, never copied over content or renamed. Assignments
+Gloam remembers where each image lives. Leave it in place after selecting it. Assignments
 work for arbitrary files, including music, books, emulator content and `.argv`
-shortcuts, and for folders. Limits remain 512x512 pixels and 1 MiB encoded PNG.
+shortcuts, and for folders. Limits remain 512x512 pixels and 1 MiB for a PNG or JPEG cover.
 A missing/invalid assigned image falls back to automatic lookup:
 
 1. Explicit per-item assignment.
@@ -20,7 +20,7 @@ source image or disable sidecar/folder art. Browser icons remain independent.
 Top-screen banner fallbacks retain the theme's icon card and native animation;
 actual cover images use the separate cover frame. List view still loads the
 selected title's banner for the top preview while keeping the bottom text-only.
-The picker deliberately shows PNG assets that ordinary browsing hides as covers.
+The picker also shows images that ordinary browsing hides as covers.
 
 **Choose app for this file** opens the same picker filtered to native homebrew
 applications. The selected application must pass direct-route preflight before
