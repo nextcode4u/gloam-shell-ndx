@@ -1,6 +1,8 @@
 """Keep the public documentation build separate from private working files."""
 
 import json
+import re
+import struct
 import tempfile
 import tomllib
 import unittest
@@ -49,6 +51,26 @@ class DocumentationTests(unittest.TestCase):
             (root / 'config/package-inputs.json').write_text(json.dumps({'source_files': ['docs/index.md']}))
             with self.assertRaises(ValueError):
                 stage(root)
+
+    def test_walkthrough_screens_are_packaged_and_linked(self):
+        reviewed = set(json.loads((ROOT / 'config/package-inputs.json').read_text())['source_files'])
+        images = {path for path in reviewed if path.startswith('docs/images/walkthrough/')}
+        linked = set()
+        for guide in (ROOT / 'docs/walkthrough').glob('*.md'):
+            text = guide.read_text(encoding='utf-8')
+            # A screenshot is a link so it can still open without JavaScript.
+            shots = re.findall(r'\[!\[([^\]]+)\]\(([^)]+)\)\]\(([^)]+)\)', text)
+            self.assertTrue(shots, guide.name)
+            for alt, image, target in shots:
+                self.assertTrue(alt.strip(), guide.name)
+                self.assertEqual(image, target, guide.name)
+                path = (guide.parent / image).resolve()
+                linked.add(path.relative_to(ROOT).as_posix())
+                header = path.read_bytes()[:24]
+                self.assertEqual(header[:8], b'\x89PNG\r\n\x1a\n', image)
+                self.assertEqual(struct.unpack('>II', header[16:24]), (256, 192), image)
+        self.assertTrue(images)
+        self.assertEqual(images, linked)
 
     def test_navigation_points_to_reviewed_pages(self):
         config = tomllib.loads((ROOT / 'zensical.toml').read_text())
