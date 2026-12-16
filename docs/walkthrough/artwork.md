@@ -32,7 +32,7 @@ Use **Choose browser icon** instead for a small icon. It takes a 32×32 PNG up t
 
 ## Find the picture on your card
 
-Press <kbd>A</kbd> to open folders and <kbd>B</kbd> to go up one level. Highlight a PNG or JPEG and check its preview above. Press <kbd>A</kbd> to use it or <kbd>START</kbd> to cancel.
+Press <kbd>A</kbd> to open folders and <kbd>B</kbd> to go up one level. Highlight a PNG or JPEG and check its preview above. Press <kbd>A</kbd> to use it or <kbd>START</kbd> to cancel. After applying, dismiss the message and press <kbd>B</kbd> to leave the actions menu.
 
 Keep the picture in its folder. Gloam remembers its location. Use an image no larger than 512×512 and 1 MiB.
 
@@ -49,7 +49,7 @@ Keep the picture in its folder. Gloam remembers its location. Use an image no la
 
 Return to the file. If you still see details, tap <kbd>Y</kbd>. Check that **Appearance → Cover preview** is on. Leave the file selected for a moment while its picture loads.
 
-Select **Clear cover assignment** to let Gloam find art automatically again. It leaves the original image on the card.
+To undo the choice, press <kbd>SELECT</kbd> → **Item & artwork → Clear cover assignment**. Gloam will look for artwork automatically again. It leaves the original image on the card.
 
 </div>
 
@@ -62,7 +62,7 @@ Select **Clear cover assignment** to let Gloam find art automatically again. It 
 
 ## Choose an app for just one file
 
-If the wrong player opens a file, highlight it and press <kbd>SELECT</kbd> → **Launch options → Choose app for this file**. Select an installed homebrew app that accepts files directly. Press <kbd>A</kbd> to save the choice.
+If the wrong player opens a file, highlight it and press <kbd>SELECT</kbd> → **Launch options → Choose app for this file**. Browse to the player’s or emulator’s <code>.nds</code> file and press <kbd>A</kbd> to save the choice. The app must support opening a file directly.
 
 Use **Clear application choice** to go back to automatic selection. **Edit file associations** changes rules for other files too.
 
@@ -79,6 +79,19 @@ Place `Lunar Atlas.nds.png` beside `Lunar Atlas.nds`. Keep the original file ext
 
 </details>
 
+<details markdown="1">
+<summary>Where are my installed players?</summary>
+
+For add-ons installed through Gloam, look in `/_nds/dsi-frontend/plugins/apps/`. An entry in **Apps** may just be a shortcut. If the folder is hidden, check [Show hidden](system.md#find-a-hidden-file).
+
+</details>
+
+<details markdown="1">
+<summary>I cleared the cover, but the picture is still there</summary>
+
+Gloam can still show a nearby image, a folder’s `cover.png` or artwork inside an MP3. **Clear cover assignment** only removes the choice you made in the picker. To hide previews, turn **Appearance → Cover preview** off.
+
+</details>
 
 <nav class="walk-next" aria-label="Walkthrough pages" markdown="1">
 

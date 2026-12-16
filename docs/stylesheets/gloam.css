@@ -380,3 +380,20 @@ html:has(.gloam-preview-dialog[open]) { overflow: hidden; }
   .gloam-preview-dialog.walk-preview img { max-width: 100%; }
   .gloam-preview-dialog.walk-preview form { margin-bottom: 4px; }
 }
+
+/* The console uses the upper display for context and the lower one for touch. */
+.walk p:has(> a[href$="-t.png"])::after,
+.walk p:has(> a[href$="-b.png"])::after {
+  display: block;
+  margin-top: .35rem;
+  text-align: center;
+  font-size: .68rem;
+  color: var(--md-default-fg-color--light);
+  content: "Top screen";
+}
+.walk p:has(> a[href$="-b.png"])::after { content: "Touch screen"; }
+.walk details img { margin-top: .9rem; }
+.walk .walk-topics a { display: block; padding-block: .5rem; }
+@container (max-width: 390px) {
+  .walk-topics { grid-template-columns: 1fr; gap: 0; }
+}

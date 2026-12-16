@@ -10,16 +10,18 @@ hide:
 
 # Change one game’s settings
 
-Use the SELECT menu to change one game. Save your progress inside the game before trying a different slot.
+These steps apply to DS games on your SD card. Emulators and installed DSiWare manage their own saves.
 
 <section class="walk-step" markdown="1">
 <div markdown="1">
 
 ## Open Launch options
 
-Highlight a DS game on the card without launching it. Press <kbd>SELECT</kbd>, then <kbd>R</kbd> to reach **Launch options**. Choose **Title options** with <kbd>A</kbd>.
+Highlight a DS game on the card without launching it. Press <kbd>SELECT</kbd>, then use <kbd>R</kbd> to find **Launch options** (page 2). Choose **Title options** with <kbd>A</kbd>.
 
-Use **Up** or **Down** to pick a row. **Left** and **Right** change it. <kbd>Y</kbd> resets the selected row. <kbd>B</kbd> or <kbd>START</kbd> saves and returns to the menu.
+Use **Up** or **Down** to pick a row. **Left** and **Right** change it. <kbd>B</kbd> or <kbd>START</kbd> saves and returns to the menu.
+
+**Careful with <kbd>Y</kbd>.** It resets **all** options for this title. To reset just one row, cycle it until **Default** appears.
 
 </div>
 
@@ -32,13 +34,15 @@ Use **Up** or **Down** to pick a row. **Left** and **Right** change it. <kbd>Y</
 
 ## Try a separate save
 
-For a retail DS game, leave **Save size** alone. Change **Save slot** from **0** to **1** and press <kbd>B</kbd>. Start the game and save normally.
+Save in the game first. In **Title options**, highlight **Save slot** and note the current number. If you’re on slot 0, press **Right** until you see **1**. Leave **Save size** alone.
 
-A new slot starts separately. Switch back to **0** to return to the original save. If progress seems missing, check this row before starting over.
+Press <kbd>B</kbd> to save, then <kbd>B</kbd> again to close the actions menu. Press <kbd>A</kbd> to start the game.
+
+Each slot has its own save file. A fresh slot starts a new game. Switching slots keeps your existing progress in the original slot.
 
 </div>
 
-[![Title options showing Save slot at its default of 0](../images/walkthrough/title-b.png)](../images/walkthrough/title-b.png)
+[![Save slot set to 1 with Save size still at its default](../images/walkthrough/slot-one-b.png)](../images/walkthrough/slot-one-b.png)
 
 </section>
 
@@ -62,15 +66,26 @@ Save in the game first. During a supported nds-bootstrap game, hold those button
 
 ## Choose cheats for one title
 
-Open <kbd>SELECT</kbd> → **Launch options → Title cheats**. Press <kbd>A</kbd> to open a group or toggle a code. Read the description on top. Press <kbd>B</kbd> to save.
+Open <kbd>SELECT</kbd> → **Launch options → Title cheats**. Press <kbd>A</kbd> to open a group or toggle a code. Read the description on top. Press <kbd>B</kbd> to save. Press <kbd>B</kbd> again to close the menu, then launch the game.
 
-<kbd>Y</kbd> turns off all codes for this game. If nothing is listed, check that the [cheat database](../guides/CHEATS.md) contains your exact game revision.
+In **Title cheats**, <kbd>Y</kbd> turns off all codes for this game. If nothing is listed, check that the [cheat database](../guides/CHEATS.md) contains your exact game revision.
 
 </div>
 
 [![Title cheats selected on the Launch options page](../images/walkthrough/cheats-b.png)](../images/walkthrough/cheats-b.png)
 
 </section>
+
+<details markdown="1">
+<summary>My progress looks like it disappeared</summary>
+
+Before saving again, check **Save slot**. Choose your previous number, usually **0**, then press <kbd>B</kbd> twice and relaunch. A slot is a separate save file, so switching slots doesn’t copy your progress.
+
+If you see a warning about several saves, back them up before moving anything. [How Gloam finds saves](../guides/GAME_LOADING.md) explains which files it looks for.
+
+[![Default save slot 0 selected in Title options](../images/walkthrough/title-b.png)](../images/walkthrough/title-b.png)
+
+</details>
 
 <details markdown="1">
 <summary>What does “Default” mean?</summary>
@@ -82,12 +97,13 @@ The game follows your shared settings until you override a row. Check **Launch o
 <details markdown="1">
 <summary>What if a game won’t start?</summary>
 
-If the game is missing DSi data, try **Title options → Run mode → DS**. This disables DSi features for that title. Set it back to **Auto** when you have a complete copy.
+If you see a **missing DSi binaries** warning, press <kbd>Y</kbd> to try DS mode once, <kbd>B</kbd> to go back or <kbd>X</kbd> to remember DS mode for this game. Older versions may switch automatically.
+
+To undo the saved choice, open **Title options → Run mode**, choose **Auto** and press <kbd>B</kbd>. DSi features need a complete copy of the game.
 
 For a repeatable error, try **Launch options → Launch once with logging** and see [where to find the log](../guides/GAME_LOADING.md).
 
 </details>
-
 
 <nav class="walk-next" aria-label="Walkthrough pages" markdown="1">
 

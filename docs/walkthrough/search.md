@@ -10,14 +10,16 @@ hide:
 
 # Find a game by name
 
-Choose a word from one of your filenames. We’ll use **lunar** to find two games and a song. Search needs a file list called an **index**.
+Search uses a list of files called an **index**. Try part of a filename. We’ll use **lunar** to find two games and a song.
 
 <section class="walk-step" markdown="1">
 <div markdown="1">
 
 ## Open the keyboard
 
-From **Games**, press <kbd>X</kbd>. Tap letters on the lower screen, or move with the D-pad and press <kbd>A</kbd> for each letter.
+From **Games**, press <kbd>X</kbd>. If you see **No search index**, open the instructions below.
+
+Tap letters on the lower screen, or move with the D-pad and press <kbd>A</kbd> for each letter.
 
 The bottom row is **Space**, **Backspace**, then **Search**. Press <kbd>Y</kbd> to erase one character. Tap the magnifying glass or press <kbd>X</kbd> to search.
 
@@ -28,7 +30,7 @@ The bottom row is **Space**, **Backspace**, then **Search**. Press <kbd>Y</kbd> 
 </section>
 
 <details markdown="1">
-<summary>Top screen says “No search index”?</summary>
+<summary>How to build or refresh the search index</summary>
 
 [![The top screen shows No search index and points to Library in desktop Setup](../images/walkthrough/no-index-t.png)](../images/walkthrough/no-index-t.png)
 
@@ -47,9 +49,9 @@ Without an index, browse a folder and hold <kbd>Y</kbd> while pressing **Up** or
 
 ## Open a result or find its folder
 
-Move with **Up** or **Down**. Press <kbd>A</kbd> to launch, or <kbd>Y</kbd> to jump to the item in its folder. From there you can press <kbd>SELECT</kbd> to [add a favorite](favorites.md).
+Move with **Up** or **Down**. If two files have the same name, check the folder shown on the top screen. Press <kbd>A</kbd> to launch, or <kbd>Y</kbd> to jump to the item in its folder. From there you can press <kbd>SELECT</kbd> to [add a favorite](favorites.md).
 
-Each page holds up to 16 matches. Use <kbd>L</kbd> or <kbd>R</kbd> for more pages. Press <kbd>X</kbd> to edit your words or <kbd>B</kbd> to leave Search.
+Each page holds up to 16 matches. Use <kbd>L</kbd> or <kbd>R</kbd> for more pages. Press <kbd>X</kbd> or tap your search words to edit them. Press <kbd>B</kbd> to leave Search.
 
 </div>
 
@@ -72,13 +74,30 @@ Now the song appears too. **All** covers Games, Apps, Media and configured folde
 
 </section>
 
-## What Search can find
+## When a search comes up empty
 
-- **Words in the filename or folder names.** Try `atlas lunar` or `lunar nintendo`. Word order doesn’t matter. An empty search lists indexed files.
-- **Only files in the last index.** Rebuild after adding, renaming or moving files. The title shown on a game’s banner may differ from the filename.
-- **No installed DSiWare or cartridge titles.** Use [System](system.md). Save files, BIOS folders and most cover images are skipped. Browser filters can also hide matches.
-- **Short queries work.** Three or more letters usually narrow the search faster. The keyboard supports Latin letters, digits and basic punctuation. For Japanese filenames, try a Latin folder name. You can enter up to 63 plain English letters or digits. Some characters use more than one of the 63 available bytes.
+1. **Check the scope.** Searching Games for a song won’t find it. Try **All**, then press <kbd>X</kbd> to run the search again.
+2. **Use part of the filename.** A game’s displayed title may differ. Try `atlas` or `lunar nintendo`. Folder names count and the words can be in any order.
+3. **Check what’s on the card.** If you can open a new file by browsing but can’t find it here, refresh the index. Do the same if an old result says the file moved.
+4. **Check [browser filters](system.md#find-a-hidden-file)** if a file is missing in both places.
 
+<details markdown="1">
+<summary>I get “No matching files” even though the file exists</summary>
+
+In this example, `waltz` returned zero results because the top screen says **This tab’s library** and shows `sd:/roms`. The song is in Media. Switch to **All** and run the search again.
+
+[![No matching files while searching only sd:/roms](../images/walkthrough/empty-t.png)](../images/walkthrough/empty-t.png)
+
+</details>
+
+<details markdown="1">
+<summary>What does Search skip?</summary>
+
+**All** only includes the indexed folders. It won’t find files elsewhere on the card. Try **Files** for those. Use [System](system.md) for installed DSiWare and cartridges. The index also skips save files, BIOS folders and most cover images.
+
+An empty search lists every indexed file in the current scope. Three or more letters usually narrow a search faster. The keyboard has Latin letters, digits and basic punctuation. For Japanese titles, try a Latin folder name. Queries can use up to 63 bytes, enough for 63 basic English letters or digits.
+
+</details>
 
 <nav class="walk-next" aria-label="Walkthrough pages" markdown="1">
 

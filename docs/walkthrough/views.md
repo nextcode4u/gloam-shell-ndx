@@ -10,7 +10,7 @@ hide:
 
 # Change the browser view
 
-You can give Games a grid and keep Music in a list. Start on the tab you want to change.
+You can give Games a grid and keep Media in a list. Start on the tab you want to change.
 
 <section class="walk-step" markdown="1">
 <div markdown="1">
@@ -19,14 +19,13 @@ You can give Games a grid and keep Music in a list. Start on the tab you want to
 
 Press <kbd>START</kbd>. Use <kbd>L</kbd> or <kbd>R</kbd> to find **Appearance**. Move down to **Browser view**, then press **Left** or **Right** to choose a view.
 
-Press <kbd>B</kbd> to close settings and see the result. Give Gloam time to save before powering off. Reopen the same row to try another view. **Classic** is a good starting point.
+Press <kbd>B</kbd> to save and return to the browser. Try **Classic** first. In Classic, Extended and List, **Left** and **Right** move a page at a time.
 
 </div>
 
 [![Browser view set to Classic on the Appearance page](../images/walkthrough/view-b.png)](../images/walkthrough/view-b.png)
 
 </section>
-
 
 ## Pick a layout
 
@@ -100,7 +99,7 @@ Press Left or Right to jump between letters. The top screen shows the groups.
 
 In Grid view, tap **+** beside Settings for bigger tiles or **−** for more tiles. For an exact size, open **Appearance → Grid zoom** and choose 3×2, 4×3, 6×4, 8×5 or 10×6.
 
-The two densest grids hide names. Choose **4×3** and turn **Icon labels** on to bring them back. **Theme** lets your theme and icon size set the grid.
+The 8×5 and 10×6 grids hide names. Try **4×3** and turn **Icon labels** on to bring them back. **Theme** lets your theme and icon size set the grid.
 
 </div>
 
@@ -138,6 +137,27 @@ Hold <kbd>Y</kbd> and press **Up** or **Down** to jump by initial. If you reach 
 
 </section>
 
+<details markdown="1">
+<summary>Can I change the icon size without changing the view?</summary>
+
+Go to **Appearance → Icon size** and try **Small**, **Medium** or **Large**. List hides icons. For a fixed Grid layout, use **Grid zoom** to resize tiles instead.
+
+If you’ve chosen an icons-only grid, the top screen still shows the selected name.
+
+[![An 8×5 grid without labels](../images/walkthrough/dense-b.png)](../images/walkthrough/dense-b.png)
+
+</details>
+
+<details markdown="1">
+<summary>How do I find something I just added?</summary>
+
+In **Browsing → Sort order**, choose **Newest**. To switch back, choose **Name A-Z**. **Title names → Filename** shows the names you see on a computer. **Internal** uses titles from DS game banners when available. Sorting still uses the files’ names.
+
+In Advanced settings, use **Browser & Home** for these choices.
+
+[![Sort order in Browsing, currently Name A-Z](../images/walkthrough/sort-b.png)](../images/walkthrough/sort-b.png)
+
+</details>
 
 <nav class="walk-next" aria-label="Walkthrough pages" markdown="1">
 

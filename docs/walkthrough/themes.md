@@ -34,7 +34,7 @@ If you only see **Built-in**, [add a theme to the card](../THEMES.md) first.
 
 Use **Up** or **Down** to highlight **Nocturne**, or any theme on your card. Press <kbd>X</kbd> to load its preview. Moving through the list alone won’t load one.
 
-Wait for **Preview ready**. Check the colors and text on top. Press <kbd>B</kbd> to return without applying it.
+Wait for **Preview ready** and check the colors and text on top. Stay here for the next step. To cancel instead, press <kbd>B</kbd>.
 
 Using the stylus? Tap a theme to select it, tap the selected theme to preview, then tap again when ready to apply.
 
@@ -49,9 +49,9 @@ Using the stylus? Tap a theme to select it, tap the selected theme to preview, t
 
 ## Keep the new look
 
-When the preview looks right, press <kbd>A</kbd> to apply, then <kbd>B</kbd> to return to browsing. To undo it, repeat these steps and choose **Built-in** or your previous theme.
+When the preview looks right, press <kbd>A</kbd> to apply it. Once you’re back in Appearance, press <kbd>B</kbd> to save and return to browsing. To switch back, preview and apply your old theme.
 
-If the layout looks different from the preview, set **Appearance → Top screen** to **Theme**. A custom wallpaper can also cover the theme artwork.
+Applying a theme can change your current tab’s icon size and view. You can [choose another view](views.md) after applying it.
 
 </div>
 
@@ -94,7 +94,7 @@ Adjust **Music volume** and **Sound volume** separately. Check the DSi volume to
 
 In **Appearance**, set **Startup splash** to **Theme**, then choose **Preview splash**. Press any button to leave the preview.
 
-**While loading** can cut the intro short. Pick **Play once** to see it all. **Splash sound** is separate. Reduced motion shows a silent still.
+If the intro ends early, change **Splash playback** from **While loading** to **Play once**. **Splash sound** is separate. Reduced motion shows a silent still.
 
 </div>
 
@@ -107,7 +107,7 @@ In **Appearance**, set **Startup splash** to **Theme**, then choose **Preview sp
 
 ## Switch settings mode
 
-Choose **Appearance → Settings mode** and press **Left** or **Right** to switch between Simple and Advanced. In Advanced, scroll to the end of Appearance to switch back.
+In the browser, press <kbd>START</kbd>. Choose **Appearance → Settings mode** and press **Left** or **Right** to switch between Simple and Advanced. In Advanced, scroll to the end of Appearance to switch back.
 
 If the row is missing, Simple mode may be locked. The person who set up the card can [turn off the lock](../GETTING_STARTED.md#simple-and-advanced-settings).
 
@@ -124,6 +124,36 @@ Hold <kbd>SELECT</kbd> while starting Gloam. Recovery skips custom themes, audio
 
 </details>
 
+<details markdown="1">
+<summary>Why is my old wallpaper still showing?</summary>
+
+Set **Appearance → Top screen** to **Theme** for the theme’s intended layout. Personal wallpapers also survive theme changes. In Advanced mode, **Appearance → Reset wallpapers** clears both wallpaper choices and keeps the image files.
+
+[![Reset wallpapers selected under Advanced Appearance](../images/walkthrough/wallpaper-b.png)](../images/walkthrough/wallpaper-b.png)
+
+</details>
+
+<details markdown="1">
+<summary>Can I save a look before experimenting?</summary>
+
+In Advanced mode, open **Appearance → Preset slot** and choose **Everyday**, **Evening** or **Travel**. Choose **Save appearance** and press <kbd>A</kbd>. This replaces what was in that preset.
+
+To bring it back, select the same slot and choose **Load appearance**. Keep the theme and any referenced pictures on your card.
+
+[![Save appearance selected for the Everyday preset](../images/walkthrough/preset-b.png)](../images/walkthrough/preset-b.png)
+
+</details>
+
+<details markdown="1">
+<summary>How do I change the menu language?</summary>
+
+Open **Appearance → Interface language**. Press **Left** or **Right** until your preferred language appears, then <kbd>B</kbd> to save. If a language is missing, check that its [language files](../guides/TEXT_AND_TITLES.md) are on the SD card.
+
+**Title language** changes the names shown for games. It doesn’t translate the game itself.
+
+[![Interface language in the Appearance menu](../images/walkthrough/language-b.png)](../images/walkthrough/language-b.png)
+
+</details>
 
 <nav class="walk-next" aria-label="Walkthrough pages" markdown="1">
 

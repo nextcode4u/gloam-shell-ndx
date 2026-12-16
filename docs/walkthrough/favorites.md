@@ -34,7 +34,7 @@ Move down to **Add favorite** and press <kbd>A</kbd>. The menu closes. A star ma
 
 Use <kbd>L</kbd> or <kbd>R</kbd> to reach **Home**. Scroll past the regular links until you see your starred item. Press <kbd>A</kbd> to open it.
 
-You can keep up to 64 favorites. If yours is missing, check **Pinned items** below.
+You can keep up to 64 favorites. If yours is missing, [check Pinned items](#make-room-for-your-pins).
 
 </div>
 
@@ -60,7 +60,7 @@ Highlight the item in its original folder. Press <kbd>SELECT</kbd> → **Item & 
 
 ## Find the Dashboard editor
 
-If you are in Simple mode, [switch to Advanced](themes.md#switch-settings-mode) first. Then press <kbd>START</kbd>, use <kbd>R</kbd> to find **Browser & Home**, highlight **Dashboard** and press <kbd>A</kbd>.
+Press <kbd>START</kbd>. If you are in Simple mode, [switch to Advanced](themes.md#switch-settings-mode). Use <kbd>R</kbd> to find **Browser & Home**, highlight **Dashboard** and press <kbd>A</kbd>.
 
 </div>
 
@@ -88,9 +88,9 @@ Highlight **Pinned items**. If it says **Off**, press <kbd>A</kbd>. Use <kbd>L</
 
 ## Clear recent items
 
-Open **Dashboard**. Press <kbd>Y</kbd> in the Home sections editor to clear the recent list. This keeps your games, saves and pins.
+In **Home sections**, <kbd>Y</kbd> immediately clears **the whole recent list**, whichever row is highlighted. This keeps your games, saves and pins.
 
-To stop keeping history, highlight **Recent requests** and switch it **Off** with <kbd>A</kbd>. Hiding the section alone keeps the old history.
+To stop keeping history, highlight **Recent requests** and switch it **Off** with <kbd>A</kbd>. Turning the section off keeps old history. To start fresh, clear it first.
 
 </div>
 
@@ -103,6 +103,8 @@ To stop keeping history, highlight **Recent requests** and switch it **Off** wit
 
 In Advanced settings, go to **Browser & Home → Start in** and select **Home**. Choose **Last tab** to resume where you left off. If a game starts automatically, press any button during the countdown, then set **Auto-launch recent** to **Off** on the same page.
 
+[![Start in and Auto-launch recent on Browser & Home](../images/walkthrough/auto-b.png)](../images/walkthrough/auto-b.png)
+
 </details>
 
 <details markdown="1">
@@ -113,7 +115,6 @@ Home can show a favorite and a recent request for the same game. Recent requests
 If you moved a file, highlight its missing shortcut and press <kbd>SELECT</kbd> → **Browse & shortcuts → Locate missing target**. Pick its new location. **Remove shortcut** removes the reference. Neither action moves saves.
 
 </details>
-
 
 <nav class="walk-next" aria-label="Walkthrough pages" markdown="1">
 

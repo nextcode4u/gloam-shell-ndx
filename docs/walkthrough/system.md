@@ -64,13 +64,27 @@ Highlight **Nintendo DSi Camera** in System, press <kbd>SELECT</kbd> and choose 
 
 </details>
 
-<details markdown="1">
-<summary>Where are my other files?</summary>
+<section class="walk-step" markdown="1">
+<div markdown="1">
 
-Use **Files** to browse from the root of the card. In Advanced settings, **Browser & Home** controls **Show hidden**, **Show system files** and **File filter**. Choose **All files** to see unfamiliar extensions. Showing a file doesn’t install an app that can open it.
+## Find a hidden file
+
+Open **Files** to browse the card. If a file is missing, [switch to Advanced](themes.md#switch-settings-mode). Open **Browser & Home**, set **File filter** to **All files** and turn **Show hidden** on. Press <kbd>B</kbd> to save.
+
+**Hide save folders** and **Hide BIOS folders** are separate switches. Turn either off only if you need to see those folders. Restore your usual filters when you finish.
+
+</div>
+
+[![Browser & Home with Show hidden, Show system files and File filter](../images/walkthrough/filters-b.png)](../images/walkthrough/filters-b.png)
+
+</section>
+
+<details markdown="1">
+<summary>Can I use the same game options for installed DSiWare?</summary>
+
+Installed titles use the console’s own saves and exit controls. The SD save slots, cheats and **Quit Game** shortcut in [Game options](games.md) don’t apply to them. Press <kbd>B</kbd> in the installed list to go back to System.
 
 </details>
-
 
 <nav class="walk-next" aria-label="Walkthrough pages" markdown="1">
 
