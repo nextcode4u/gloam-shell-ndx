@@ -210,7 +210,9 @@ function Complete-GloamHealthJob($Job) {
     if ($Job.Action -notin @('CheckSetup','RepairAssets','ImportLanguage','Install','UpdateRuntime','UpdateFrontend')) { return }
     $file=Join-Path $Job.Folder 'setup-health.json'
     if (-not [IO.File]::Exists($file)) { return }
-    $rows=@(Get-Content -LiteralPath $file -Raw -Encoding UTF8 | ConvertFrom-Json)
+    # Windows PowerShell returns the JSON array as one pipeline item. Enumerate its rows for WPF.
+    $report=Get-Content -LiteralPath $file -Raw -Encoding UTF8 | ConvertFrom-Json
+    $rows=@($report)
     $ui.SetupHealthGrid.ItemsSource=$rows
     $attention=@($rows | Where-Object { $_.Status -in @('Missing','Missing / invalid','Invalid','Warning') }).Count
     if ($attention) { $ui.Status.Text="Complete. $attention setup items need attention; see Maintenance." }

@@ -182,6 +182,7 @@ $timer.Add_Tick({
                 elseif ($finishedJob.Action -eq 'CheckSdFormat') { $ui.Status.Text = 'SD format check complete. No files changed.' }
             }
             if ($SmokeTest -and $SmokeAction) {
+                if ($SmokeAction -eq "CheckSetup") { Write-Host ("Setup health rows: " + $ui.SetupHealthGrid.Items.Count + " / " + $ui.SetupHealthSummary.Text) }
                 if ($SmokeDirtySettings -and (-not $script:SettingsDirty -or $ui.SettingMusicVolume.Value -ne 33)) { throw 'Pending settings were lost after a background check.' }
                 Write-Host ('GUI worker exit: ' + $code); $window.Close()
             }

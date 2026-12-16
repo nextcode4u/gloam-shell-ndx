@@ -1685,6 +1685,7 @@ if ((Read-GloamState $root).Values.interface_language -cne 'custom') { throw 'La
     def test_read_only_setup_check_retains_unsaved_settings(self):
         gui = literal(win(self.installer / 'gloam-setup.ps1'))
         output = self.run_ps('& ' + gui + ' -Target $root -Offline -SmokeTest -SmokeAction CheckSetup -SmokeDirtySettings -JobDirectory ' + literal(win(self.root / 'jobs')))
+        self.assertRegex(output, r"Setup health rows: (?:[2-9]|[1-9]\d+) / [1-9]\d* items need attention")
         self.assertIn('GUI worker exit: 0', output)
         self.assertEqual(list(self.sd.iterdir()), [])
 
