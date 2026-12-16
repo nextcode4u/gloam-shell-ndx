@@ -5,8 +5,6 @@ hide:
 
 # Using Gloam
 
-[Open the illustrated DSi walkthrough →](walkthrough/index.md){ .md-button .md-button--primary }
-
 ## Add your files
 
 Copy your files to these folders on the SD card:
@@ -47,5 +45,7 @@ theme and icon size. The two densest grids show icons only. The top screen
 still shows the selected title.
 
 Use **SELECT** on a title for favorites, game settings and cheats where available.
+
+Want more detail? [Explore the optional DSi walkthrough with pictures](walkthrough/index.md).
 
 [Choose a theme →](THEMES.md) · [Help with games and emulators →](HELP.md)

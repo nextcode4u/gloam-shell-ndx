@@ -1,6 +1,6 @@
 # Windows setup tool
 
-[Start with the illustrated Windows walkthrough](../sd-setup/index.md) for step-by-step instructions.
+[Quick install](../INSTALL.md) · [Optional walkthrough with pictures](../sd-setup/index.md)
 
 Open a normal Windows PowerShell window and run:
 

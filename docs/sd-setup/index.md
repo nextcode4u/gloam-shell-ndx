@@ -8,6 +8,8 @@ title: First install
 
 # Set up a DSi SD card on Windows
 
+Prefer the short version? [Quick install](../INSTALL.md).
+
 Already using Gloam? [Update your card](maintenance.md) or jump to a task below. For a first install, you only need this page.
 
 <details markdown="1">

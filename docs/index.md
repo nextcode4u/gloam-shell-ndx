@@ -62,7 +62,9 @@ Not set up yet? Start with the [DSi homebrew guide](https://dsi.cfw.guide/), the
 
 3. Choose your SD card, click **Use folder**, then **Install / repair setup**.
 
-[SD Setup step by step with pictures](sd-setup/index.md) · [Install without the tool](INSTALL.md#without-the-setup-tool)
+[Quick install guide](INSTALL.md) · [Install without the tool](INSTALL.md#without-the-setup-tool)
+
+Optional walkthroughs with pictures · [Windows SD Setup](sd-setup/index.md) · [On your DSi](walkthrough/index.md)
 
 </section>
 
@@ -70,7 +72,7 @@ Not set up yet? Start with the [DSi homebrew guide](https://dsi.cfw.guide/), the
 
 ## Views and settings
 
-[Follow the illustrated DSi walkthrough →](walkthrough/index.md)
+[Using Gloam →](USING.md)
 
 <div class="gloam-showcase-tabs" role="tablist" aria-label="Explore Gloam" hidden>
 <button type="button" role="tab" id="showcase-tab-browsing" aria-controls="showcase-browsing" aria-selected="true">Browsing</button>

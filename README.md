@@ -5,7 +5,7 @@ homebrew and media, and open system apps from one place.
 
 ## [Click here to install Gloam →](https://nextcode4u.github.io/gloam-shell-ndx/INSTALL/)
 
-Set up your SD card with the [illustrated Windows SD Setup guide](docs/sd-setup/index.md), or follow the manual install steps.
+Set up your SD card with the **Windows setup tool**, or follow the manual install steps.
 
 [Visit the website](https://nextcode4u.github.io/gloam-shell-ndx/)
 · [Community themes](https://nextcode4u.github.io/gloam-shell-theme-directory/)
@@ -47,7 +47,8 @@ irm https://raw.githubusercontent.com/nextcode4u/gloam-shell-ndx/main/setup.ps1 
 
 Choose your SD card, then install Gloam. The tool can also install emulators,
 download themes and covers, and help organize your folders.
-[Windows setup instructions](docs/guides/WINDOWS_SETUP.md).
+
+[Windows setup instructions](docs/guides/WINDOWS_SETUP.md) · [Optional illustrated guide](https://nextcode4u.github.io/gloam-shell-ndx/sd-setup/)
 
 ### Install manually
 
@@ -84,7 +85,7 @@ the guide explains which ones.
 | Y | Show item details |
 
 Tap an item to select it, then tap again to open it.
-[Illustrated walkthrough](https://nextcode4u.github.io/gloam-shell-ndx/walkthrough/) · [Full controls](docs/GETTING_STARTED.md#controls).
+[Full controls](docs/GETTING_STARTED.md#controls) · [Optional DSi walkthrough](https://nextcode4u.github.io/gloam-shell-ndx/walkthrough/)
 
 ## Update Gloam
 

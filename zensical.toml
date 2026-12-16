@@ -19,7 +19,10 @@ nav = [
   { "Home" = "index.md" },
   { "Install" = "INSTALL.md" },
   { "Using Gloam" = "USING.md" },
-  { "Walkthrough" = [
+  { "Themes" = "THEMES.md" },
+  { "Help" = "HELP.md" },
+  { "Glossary" = "GLOSSARY.md" },
+  { "DSi walkthrough" = [
     { "First steps" = "walkthrough/index.md" },
     { "Favorites & Home" = "walkthrough/favorites.md" },
     { "Search" = "walkthrough/search.md" },
@@ -29,7 +32,7 @@ nav = [
     { "Covers & apps" = "walkthrough/artwork.md" },
     { "Media & System" = "walkthrough/system.md" },
   ] },
-  { "SD Setup" = [
+  { "SD Setup walkthrough" = [
     { "First install" = "sd-setup/index.md" },
     { "Add-ons" = "sd-setup/addons.md" },
     { "Library" = "sd-setup/library.md" },
@@ -39,9 +42,6 @@ nav = [
     { "Themes" = "sd-setup/themes.md" },
     { "Updates & recovery" = "sd-setup/maintenance.md" },
   ] },
-  { "Themes" = "THEMES.md" },
-  { "Help" = "HELP.md" },
-  { "Glossary" = "GLOSSARY.md" },
 ]
 
 [project.theme]

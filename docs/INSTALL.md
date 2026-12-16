@@ -12,8 +12,6 @@ Back up your card first. Gloam does not install Unlaunch.
 
 ## SD Setup for Windows
 
-[Follow the illustrated SD Setup guide →](sd-setup/index.md)
-
 1. Open **PowerShell** and paste this command:
 
     ```powershell
@@ -24,6 +22,8 @@ Back up your card first. Gloam does not install Unlaunch.
 3. Select **Install / repair setup**. If the format check flags your card, follow the
    [DSi SD card setup guide](https://dsi.cfw.guide/sd-card-setup.html).
 4. Safely eject the card, put it in your DSi and launch **BOOT.NDS**.
+
+Want more detail? [Explore the optional Windows SD Setup guide with pictures](sd-setup/index.md).
 
 ## Without the setup tool
 
@@ -38,4 +38,4 @@ Games are not included. For emulators, open **Add-ons** in the Windows tool.
 Open the same setup tool and choose **Update Gloam + backends**. It keeps your
 settings and saves. [Update emulators and players separately](sd-setup/addons.md#install-or-update). For a manual update, check the latest release notes.
 
-[Add your files](USING.md) · [Follow the on-console walkthrough →](walkthrough/index.md)
+[Next, add your files and learn the controls →](USING.md)

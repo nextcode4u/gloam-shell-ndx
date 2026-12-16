@@ -4,10 +4,13 @@ For everyday use, start with [Install](INSTALL.md), [Using Gloam](USING.md) or
 [Themes](THEMES.md). The [glossary](GLOSSARY.md) explains common terms.
 The references below cover advanced setup and development.
 
-## User guides
+## Optional walkthroughs
 
 - [Illustrated Windows SD Setup guide](sd-setup/index.md).
 - [Illustrated walkthrough for using Gloam on your DSi](walkthrough/index.md).
+
+## User guides
+
 - [Windows graphical SD setup and updates](guides/WINDOWS_SETUP.md).
 - [Optional add-ons, release/argv/license audit and BIOS requirements](guides/ADDONS.md).
 - [Download-only add-ons](guides/DOWNLOAD_ONLY_ADDONS.md).

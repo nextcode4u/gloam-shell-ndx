@@ -10,6 +10,8 @@ hide:
 
 # Find and open a game
 
+Prefer the short version? [File locations and controls](../USING.md).
+
 Start with Gloam open on your DSi. Follow along with any game you own. **Lunar Atlas** is a sample file used for these screenshots. Tap a picture to enlarge it.
 
 <details id="what-would-you-like-to-do" markdown="1">
