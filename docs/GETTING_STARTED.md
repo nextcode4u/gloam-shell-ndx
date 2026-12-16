@@ -27,7 +27,7 @@ The package includes pinned official nds-bootstrap and Slot-1 Launcher builds.
 The optional [add-on overlay](guides/ADDONS.md) supplies the reviewed subset of
 emulators/players; merge `addons.zip` after `sd.zip` if wanted. Keep customized
 shim INI files when upgrading. Other applications, proprietary BIOS files and
-games are separate. The supplied
+ROMs are separate. The supplied
 [association profiles](guides/EMULATORS.md) can be edited on the console or in
 INI files to match an existing installation.
 
@@ -37,7 +37,7 @@ by Gloam. Read [current support](CURRENT_SUPPORT.md) before relying on a launch 
 
 | Library | Default folder |
 | --- | --- |
-| Games / homebrew games | `/roms/` / `/roms/Homebrew Games/` |
+| ROMs / homebrew games | `/roms/` / `/roms/Homebrew Games/` |
 | Applications / utilities | `/apps/` / `/apps/Homebrew Apps/` |
 | Media | `/media/books/`, `/media/music/`, `/media/videos/` |
 | Frontend settings and assets | `/_nds/dsi-frontend/` |
@@ -118,7 +118,7 @@ ordinary browsing/audio controls remain available while locked.
 
 Hold SELECT at startup to bypass external appearance, audio and automatic launch.
 Recovery preserves normal saved preferences. Maintenance provides configuration
-export/import and scoped resets. Exports exclude games, saves and source artwork.
+export/import and scoped resets. Exports exclude ROMs, saves and source artwork.
 
 `/_nds/dsi-frontend/launch-report.txt` records the last launch preparation;
 Maintenance can export diagnostics. A successful handoff does not prove a title

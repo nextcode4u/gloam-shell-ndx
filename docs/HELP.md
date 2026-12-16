@@ -7,13 +7,13 @@ hide:
 
 [Get help installing, updating or repairing an SD card](sd-setup/maintenance.md)
 
-## I can browse my games but Search can’t find them
+## I can browse my ROMs but Search can’t find them
 
-[Check the search index and the selected tab](walkthrough/search.md). After moving or adding games, refresh the index so Search can see the changes.
+[Check the search index and the selected tab](walkthrough/search.md). After moving or adding ROMs, refresh the index so Search can see the changes.
 
 ## A game or file won't open
 
-For other consoles' games, books or videos, install the matching app through
+For ROMs from other consoles, books or videos, install the matching app through
 **Add-ons** in the Windows setup tool. Its list also shows whether a BIOS is needed.
 
 [Emulator and file-type guide](guides/EMULATORS.md) · [BIOS requirements](guides/ADDONS.md#free-replacements-and-remaining-firmware)

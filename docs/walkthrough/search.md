@@ -10,7 +10,7 @@ hide:
 
 # Find a game by name
 
-Search uses a list of files called an **index**. Try part of a filename. We’ll use **lunar** to find two games and a song.
+Search uses a list of files called an **index**. Try part of a filename. We’ll use **lunar** to find two ROMs and a song.
 
 <section class="walk-step" markdown="1">
 <div markdown="1">
@@ -55,7 +55,7 @@ Each page holds up to 16 matches. Use <kbd>L</kbd> or <kbd>R</kbd> for more page
 
 </div>
 
-[![Two games matching lunar in the Games tab](../images/walkthrough/matches-b.png)](../images/walkthrough/matches-b.png)
+[![Two ROMs matching lunar in the Games tab](../images/walkthrough/matches-b.png)](../images/walkthrough/matches-b.png)
 
 </section>
 

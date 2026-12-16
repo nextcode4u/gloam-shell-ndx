@@ -22,7 +22,7 @@ On **Setup**, click **Check SD format** first. For a normal update choose **Upda
 
 ## Back up your choices
 
-On **Maintenance**, click **Export configuration…** and save the `.dsconfig` file on your PC. Save pending settings first. This includes settings, favorites, tabs and game preferences. Keep a separate copy of games, saves, apps, emulator profiles, BIOS files, themes and music.
+On **Maintenance**, click **Export configuration…** and save the `.dsconfig` file on your PC. Save pending settings first. This includes settings, favorites, tabs and game preferences. Keep a separate copy of ROMs, saves, apps, emulator profiles, BIOS files, themes and music.
 
 [![Maintenance controls for configuration backups, setup checks and restoring console settings](../images/sd-setup/maintenance.png)](../images/sd-setup/maintenance.png)
 

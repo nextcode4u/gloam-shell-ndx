@@ -12,12 +12,12 @@ title: Artwork
 
 Open **Artwork**. Start with a small folder and one game so you can check the result.
 
-1. Click **Choose folder…** and select a game folder on the card. Tick **Subfolders** if the games are in letter folders. Click **Scan folder**.
+1. Click **Choose folder…** and select a ROM folder on the card. Tick **Subfolders** if the ROMs are in letter folders. Click **Scan folder**.
 2. Click a row to see **Current**. Tick **Use** beside a game marked **Missing**. **Select missing** checks all files without art.
 3. Click **Download previews**. Compare **Preview** with your game and region. Untick any wrong matches. Downloading previews leaves the card unchanged.
 4. Click **Apply checked previews**. Leave **Replace existing artwork** off unless you’re deliberately changing a cover.
 
-[![Three games after scanning, with Lunar Atlas selected and its existing cover shown under Current](../images/sd-setup/artwork.png)](../images/sd-setup/artwork.png)
+[![Three ROMs after scanning, with Lunar Atlas selected and its existing cover shown under Current](../images/sd-setup/artwork.png)](../images/sd-setup/artwork.png)
 
 Restart Gloam and highlight the game with **Show covers** enabled. [Check the top screen and cover controls](../walkthrough/artwork.md).
 
@@ -26,11 +26,11 @@ Restart Gloam and highlight the game with **Show covers** enabled. [Check the to
 Select the row, click **Import image…** and choose a PNG or JPEG. Check the preview, tick the row and apply it. This works for music, books and folders too. **Clear assignment** returns to automatic lookup. Embedded and nearby images can still appear.
 
 <details markdown="1">
-<summary>What if I have thousands of games?</summary>
+<summary>What if I have thousands of ROMs?</summary>
 
 Scan up to 5,000 items at a time. Choose a smaller folder for larger sets. **Download previews** handles up to 50 checked items. **Fill missing covers** writes matches directly across the chosen folder. It skips existing art and keeps completed covers if cancelled.
 
-Downloads send game IDs or titles to the provider. For renamed games, expand **Download options** and try **Identify with DAT checksums**. This compares file fingerprints with a game list. [More about matching](../guides/WINDOWS_SETUP.md#dat-assisted-cover-identification).
+Downloads send game IDs or titles to the provider. For renamed ROMs, expand **Download options** and try **Identify with DAT checksums**. This compares file fingerprints with a game list. [More about matching](../guides/WINDOWS_SETUP.md#dat-assisted-cover-identification).
 
 </details>
 

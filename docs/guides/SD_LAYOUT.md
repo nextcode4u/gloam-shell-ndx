@@ -54,7 +54,7 @@ point anywhere on SD. Folder names do not select an emulator automatically;
 
 The [release builder](../development/BUILDING.md) produces `dist/sd.zip` with
 backend/helper executables. The checked-in template contains only authored
-assets/configuration and empty collection placeholders. No games, BIOS, NAND or
+assets/configuration and empty collection placeholders. No ROMs, BIOS, NAND or
 user saves are included. Cartridge icons are read directly; no SD icon file is
 needed. Preserve other launchers' directories and each emulator's support files.
 

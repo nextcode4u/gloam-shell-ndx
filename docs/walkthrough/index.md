@@ -59,7 +59,7 @@ Press the right shoulder button <kbd>R</kbd> until **Games** lights up. <kbd>L</
 
 ## Open a folder
 
-On the lower screen, use the **D-pad** to highlight **Nintendo DS** or the folder where you keep games. Press <kbd>A</kbd> to open it.
+On the lower screen, use the **D-pad** to highlight **Nintendo DS** or the folder where you keep your ROMs. Press <kbd>A</kbd> to open it.
 
 The line under **Games** shows your location. `sd:/roms` means the *roms* folder on your card. If you opened the wrong folder, press <kbd>B</kbd> to go back.
 
@@ -72,9 +72,9 @@ The line under **Games** shows your location. `sd:/roms` means the *roms* folder
 <section class="walk-step" markdown="1">
 <div markdown="1">
 
-## Choose a game
+## Choose a ROM
 
-Use the D-pad to highlight a game. Tap and release <kbd>Y</kbd> to see details on top. Press <kbd>Y</kbd> again to return to the picture.
+Use the D-pad to highlight a ROM. Tap and release <kbd>Y</kbd> to see details on top. Press <kbd>Y</kbd> again to return to the picture.
 
 With the stylus, tap a row to select it. **Tapping an already selected item opens it.**
 

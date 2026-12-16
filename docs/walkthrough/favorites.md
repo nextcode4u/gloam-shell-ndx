@@ -88,7 +88,7 @@ Highlight **Pinned items**. If it says **Off**, press <kbd>A</kbd>. Use <kbd>L</
 
 ## Clear recent items
 
-In **Home sections**, <kbd>Y</kbd> immediately clears **the whole recent list**, whichever row is highlighted. This keeps your games, saves and pins.
+In **Home sections**, <kbd>Y</kbd> immediately clears **the whole recent list**, whichever row is highlighted. This keeps your ROMs, saves and pins.
 
 To stop keeping history, highlight **Recent requests** and switch it **Off** with <kbd>A</kbd>. Turning the section off keeps old history. To start fresh, clear it first.
 

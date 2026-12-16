@@ -31,7 +31,7 @@ Want more detail? [Explore the optional Windows SD Setup guide with pictures](sd
 2. Extract its contents onto your SD card, keeping existing saves and settings.
 3. Launch **BOOT.NDS** using your console's homebrew boot method.
 
-Games are not included. For emulators, open **Add-ons** in the Windows tool.
+ROMs are not included. For emulators, open **Add-ons** in the Windows tool.
 
 ## Updating
 

@@ -6,12 +6,14 @@ title: Library
 
 <p class="walk-kicker">WINDOWS SD SETUP &nbsp; / &nbsp; 03 OF 08</p>
 
-# Add games and make them searchable
+# Add ROMs and make them searchable
 
-## Copy a game
+A ROM is a game file. By default, Gloam shows files from the `roms` folder under the **Games** tab.
+
+## Copy a ROM
 
 1. On **Setup**, click **Open SD folder**. Open **roms** and create **Nintendo DS** inside it if needed.
-2. Copy one of your own `.nds` games there. Our example is `roms/Nintendo DS/Lunar Atlas.nds`.
+2. Copy one of your own Nintendo DS ROMs (`.nds`) there. Our example is `roms/Nintendo DS/Lunar Atlas.nds`.
 3. On your DSi, open **Games → Nintendo DS** to find it. If you changed the starting folders, check **Library → Games, Apps and Media folders** first.
 
 Keep homebrew apps in `apps` with their support files. Put books, music and videos in `media/books`, `media/music` and `media/videos`. [Check which player you need](addons.md).
@@ -38,7 +40,7 @@ Under **Named Home collections**, choose **+ New collection**. Leave the ID blan
 
 [![Weekend collection with a single game path and controls to choose files, save or remove the collection](../images/sd-setup/collections.png)](../images/sd-setup/collections.png)
 
-Up to eight collections share 32 distinct targets. To change one, select it and edit the list, one path per line. **Remove selected collection** keeps the games and saves.
+Up to eight collections share 32 distinct targets. To change one, select it and edit the list, one path per line. **Remove selected collection** keeps the ROMs and saves.
 
 <details markdown="1">
 <summary>How do I change the folders or choose which app opens a file?</summary>

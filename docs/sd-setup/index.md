@@ -19,11 +19,11 @@ Already using Gloam? [Update your card](maintenance.md) or jump to a task below.
 
 [Install an emulator or player](addons.md)
 
-[Add games, tabs and search](library.md)
+[Add ROMs, tabs and search](library.md)
 
 [Find or replace covers](artwork.md)
 
-[Sort games into A–Z folders](organizer.md)
+[Sort ROMs into A–Z folders](organizer.md)
 
 [Change views, sound or Simple lock](settings.md)
 
@@ -80,9 +80,9 @@ You can practice in an empty folder on your PC. The checks here don’t tell you
 
 ## Install and try it
 
-1. Leave **Include the bundled emulator and player pack** checked for a first setup. You can add more apps later. Games and proprietary BIOS files are separate.
+1. Leave **Include the bundled emulator and player pack** checked for a first setup. You can add more apps later. ROMs and proprietary BIOS files are separate.
 2. Click **Install / repair setup** once. Watch **Activity** at the bottom. Wait until it finishes. If anything failed, [check the results](maintenance.md) before ejecting.
-3. Click **Open SD folder**. You should see `BOOT.NDS` alongside `_nds`, `roms`, `apps` and `media`. [Copy a game and prepare search](library.md) now if you like.
+3. Click **Open SD folder**. You should see `BOOT.NDS` alongside `_nds`, `roms`, `apps` and `media`. [Copy a ROM and prepare search](library.md) now if you like.
 4. Close Setup, wait for Windows to finish copying, then right-click the card in **This PC** and choose **Eject**. Put it back in the DSi and start **BOOT.NDS** using your homebrew launcher.
 
 [Follow the illustrated DSi walkthrough →](../walkthrough/index.md)

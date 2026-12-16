@@ -425,7 +425,7 @@ excludes the previous loader's read of BOOT.NDS.
 
 Repair shared assets uses the selected release's checked SD archive to install
 missing/invalid shared fonts and starter catalogs. It retains valid customized
-files, backs up replacements, and never updates BOOT.NDS, games or themes. Older
+files, backs up replacements, and never updates BOOT.NDS, ROMs or themes. Older
 archives without both shared font packs are rejected before writes. Offline
 operations require matching cached packages and checksums and do not fetch them.
 

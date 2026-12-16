@@ -11,14 +11,14 @@ Copy your files to these folders on the SD card:
 
 | Content | Folder |
 | --- | --- |
-| Games | `/roms/` |
+| ROMs | `/roms/` |
 | Homebrew games | `/roms/Homebrew Games/` |
 | Apps | `/apps/` |
 | Books | `/media/books/` |
 | Music | `/media/music/` |
 | Videos | `/media/videos/` |
 
-Other consoles' games and media need a compatible emulator or player.
+Use an emulator for other consoles’ ROMs and a player for media files.
 Install one through **Add-ons** in the Windows setup tool.
 
 ## Get around
@@ -48,4 +48,4 @@ Use **SELECT** on a title for favorites, game settings and cheats where availabl
 
 Want more detail? [Explore the optional DSi walkthrough with pictures](walkthrough/index.md).
 
-[Choose a theme →](THEMES.md) · [Help with games and emulators →](HELP.md)
+[Choose a theme →](THEMES.md) · [Help with ROMs and emulators →](HELP.md)
