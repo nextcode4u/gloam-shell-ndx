@@ -34,14 +34,16 @@ Click **Check setup** on **Maintenance**. This reads the card without changing i
 
 [![Separate health rows for BOOT.NDS, retail and homebrew loaders, Slot-1 and shared fonts](../images/sd-setup/health.png)](../images/sd-setup/health.png)
 
+**Using v1.6.1?** If the table shows `System.Object[]`, read the individual results in **Activity** at the bottom of the window. The screenshot shows the [fixed table](https://github.com/nextcode4u/gloam-shell-ndx/commit/092ff7d).
+
 - **Missing loader** — run **Update Gloam + backends**, then check again.
 - **Missing font or bundled language** — choose **Repair shared assets**. For a custom language, use **Import language pack…** with its original files, then select **Interface language** in Settings and save.
 - **Optional** means some apps are absent. Install only those you need. **Not measured** means no console timing report was found. Neither requires a reinstall.
 
 <details markdown="1">
-<summary>The check shows System.Object[] or the download failed</summary>
+<summary>What if a download fails?</summary>
 
-SD Setup from v1.6.1 can collapse results into one row. Read the individual messages in **Activity** at the bottom. If a download fails, check your connection and free space, reopen Setup and retry. If verification keeps failing, stop and save the exact message for support.
+Check your internet connection and free space on both the PC and SD card. Reopen SD Setup, select the card again and retry. If verification keeps failing, stop and save the exact message for support.
 
 </details>
 
