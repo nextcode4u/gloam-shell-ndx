@@ -68,7 +68,7 @@ public static class GloamOrganizerIdentity {
 
 function Get-GloamOrganizerEdits([string]$Root, $Map) {
     $base = '_nds/dsi-frontend/'; $paths = [Collections.Generic.List[string]]::new()
-    foreach ($name in @('state.ini','state.bak','recent.ini','recent.bak')) { $paths.Add($base + $name) }
+    foreach ($name in @('state.ini','state.bak','recent.ini','recent.bak','collections.ini')) { $paths.Add($base + $name) }
     foreach ($directory in @('items','games','plugins','plugins/startup')) {
         $folder = Get-GloamPath $Root ($base + $directory)
         if (-not (Test-Path -LiteralPath $folder -PathType Container)) { continue }
@@ -98,7 +98,11 @@ function Get-GloamOrganizerEdits([string]$Root, $Map) {
         $lines = [Collections.Generic.List[string]]::new()
         foreach ($line in $text -split "`r?`n") {
             $updated = $line
-            if ($line -cmatch '^(content|favorite|selected_path|cover|icon|application|dsipath|ntrpath)=(.*)$') {
+            if ($relative -eq ($base + 'collections.ini')) {
+                if ($line -cmatch '^(item[0-9]+)=(.*)$' -and $Map.ContainsKey($Matches[2])) {
+                    $updated = $Matches[1] + '=' + $Map[$Matches[2]]
+                }
+            } elseif ($line -cmatch '^(content|favorite|selected_path|cover|icon|application|dsipath|ntrpath)=(.*)$') {
                 $key = $Matches[1]; $value = $Matches[2]
                 if ($key -eq 'content') { $identity = $value }
                 if ($Map.ContainsKey($value)) {
@@ -222,7 +226,7 @@ function Assert-GloamOrganizerJournal($Plan) {
     }
     foreach ($edit in $Plan.Edits) {
         foreach ($path in @($edit.Source,$edit.Destination)) {
-            if ($path -cnotin @('_nds/dsi-frontend/state.ini','_nds/dsi-frontend/state.bak','_nds/dsi-frontend/recent.ini','_nds/dsi-frontend/recent.bak') -and
+            if ($path -cnotin @('_nds/dsi-frontend/state.ini','_nds/dsi-frontend/state.bak','_nds/dsi-frontend/recent.ini','_nds/dsi-frontend/recent.bak','_nds/dsi-frontend/collections.ini') -and
                 $path -cnotmatch '^_nds/dsi-frontend/(items|games)/[0-9a-f]{16}(\.cheats)?\.(ini|bak)$' -and
                 $path -cnotmatch '^_nds/dsi-frontend/items/([0-9a-f]{2})/\1[0-9a-f]{14}\.(ini|bak)$' -and
                 $path -cnotmatch '^_nds/dsi-frontend/plugins/(startup/)?[a-zA-Z0-9_-]{1,127}\.(ini|bak)$') { throw 'Unsupported organizer configuration path.' }

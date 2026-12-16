@@ -636,6 +636,7 @@ if ($result.Name -ne 'Unknown' -or $result.Identification -notlike 'Filename*') 
             snapshots[path.relative_to(self.sd).as_posix()] = path.read_bytes()
         for name, content in {
             'state.ini': 'version=1\nfavorite=' + old + '\nfavorite=sd:/roms/Other.nds\nselected_path=' + old + '\n',
+            'collections.ini': '[collections]\nversion=1\n[collection.weekend]\nlabel=Weekend\nitem0=' + old + '\nitem1=system:sound\n',
             'recent.ini': 'request=123,' + old + '\n',
             'items/' + identity_hash(old) + '.ini': 'content=' + old + '\ncover=' + old + '.png\n',
             'games/' + identity_hash(old) + '.ini': 'content=' + old + '\ncpu_boost=1\n',
@@ -645,7 +646,9 @@ if ($result.Name -ne 'Unknown' -or $result.Identification -notlike 'Filename*') 
             snapshots[path.relative_to(self.sd).as_posix()] = path.read_bytes()
         plan = self.organize()
         self.assertEqual(len(plan['Moves']), 6)
-        self.assertEqual(len(plan['Edits']), 5)
+        self.assertEqual(len(plan['Edits']), 6)
+        collection = (self.sd / '_nds/dsi-frontend/collections.ini').read_text()
+        self.assertIn('item0=' + new + '\nitem1=system:sound', collection)
         self.assertIn(new, (self.sd / '_nds/dsi-frontend/state.ini').read_text())
         self.assertTrue((self.sd / ('_nds/dsi-frontend/games/' + identity_hash(new) + '.ini')).is_file())
         for move in plan['Moves']:
