@@ -53,7 +53,23 @@ For music on the DSi, set **Background music → Theme** and check **Music volum
 <details markdown="1">
 <summary>Why won’t the file convert?</summary>
 
-Try a PCM WAV first. MP3, OGG, FLAC and M4A need FFmpeg available on your computer’s PATH. Restart Studio after installing it.
+PCM WAV works directly. For MP3, OGG, FLAC or M4A on Windows, install [FFmpeg through WinGet](https://winstall.app/apps/Gyan.FFmpeg). WinGet handles PATH automatically so Studio can find FFmpeg.
+
+1. Save your project, close the Studio tab and press **Ctrl+C** in its PowerShell window.
+2. Run this command in PowerShell.
+
+    ```powershell
+    winget install --id Gyan.FFmpeg --exact --source winget
+    ```
+
+3. Close PowerShell and open a fresh window. Run `ffmpeg -version`. If you see a version number, [reopen Studio](index.md#launch-on-windows), select the same working folder and try the audio file again.
+
+If Windows doesn’t recognize `winget`, install or update [App Installer from the Microsoft Store](https://apps.microsoft.com/detail/9nblggh4nns1), reopen PowerShell and retry step 2.
+
+</details>
+
+<details markdown="1">
+<summary>Why is the audio clip too large?</summary>
 
 The converted music can use up to 1 MiB and each sound effect up to 64 KiB. If your clip is too large, lower the output rate or shorten the length. These limits apply to the converted audio, even if the original MP3 is tiny.
 
