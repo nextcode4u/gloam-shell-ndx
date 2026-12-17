@@ -42,6 +42,16 @@ nav = [
     { "Themes" = "sd-setup/themes.md" },
     { "Updates & recovery" = "sd-setup/maintenance.md" },
   ] },
+  { "Theme Studio" = [
+    { "First project" = "theme-studio/index.md" },
+    { "Colors & layout" = "theme-studio/layout.md" },
+    { "Backgrounds" = "theme-studio/backgrounds.md" },
+    { "Icons & controls" = "theme-studio/artwork.md" },
+    { "Fonts & sound" = "theme-studio/sound.md" },
+    { "Motion & splash" = "theme-studio/motion.md" },
+    { "Checks & export" = "theme-studio/export.md" },
+    { "Install & recover" = "theme-studio/install.md" },
+  ] },
 ]
 
 [project.theme]

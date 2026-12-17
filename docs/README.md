@@ -8,6 +8,7 @@ The references below cover advanced setup and development.
 
 - [Illustrated Windows SD Setup guide](sd-setup/index.md).
 - [Illustrated walkthrough for using Gloam on your DSi](walkthrough/index.md).
+- [Make a theme with Theme Studio](theme-studio/index.md).
 
 ## User guides
 

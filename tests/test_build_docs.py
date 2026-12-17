@@ -58,6 +58,9 @@ class DocumentationTests(unittest.TestCase):
     def test_sd_setup_screens_are_packaged_and_linked(self):
         self.check_screens('sd-setup')
 
+    def test_theme_studio_screens_are_packaged_and_linked(self):
+        self.check_screens('theme-studio')
+
     def check_screens(self, folder, size=None):
         reviewed = set(json.loads((ROOT / 'config/package-inputs.json').read_text())['source_files'])
         images = {path for path in reviewed if path.startswith(f'docs/images/{folder}/')}

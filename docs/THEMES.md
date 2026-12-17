@@ -31,4 +31,6 @@ Keep a copy of any customized theme with the same name before replacing it.
 
 Want matching music? Set **Background music** to **Theme** in Gloam's audio settings.
 
-[Make your own theme](https://github.com/nextcode4u/gloam-shell-theme-directory#readme)
+## Make your own theme
+
+[Follow the illustrated Theme Studio walkthrough](theme-studio/index.md) or [open the quick start](https://github.com/nextcode4u/gloam-shell-theme-directory#make-your-own).

@@ -39,6 +39,8 @@ Extract it on your PC. Find the folder directly containing `theme.ini`. **Previe
 
 </details>
 
+[Make your own theme in Theme Studio →](../theme-studio/index.md)
+
 <nav class="walk-next" markdown="1" aria-label="SD Setup chapters">
 
 [← Settings](settings.md)
