@@ -50,11 +50,11 @@ If the tab stops responding after you close PowerShell, run the command again an
 
 ## Name your theme
 
-Choose **Project** on the left. The middle shows an example DSi. Scroll inside the right panel to reach controls below the fold. Click any picture in this guide to enlarge it.
+Choose **Project** on the left. The middle shows an example DSi. Scroll down the right panel for more controls. In a narrow window, the controls appear below the preview. Click **Back to workspace** to return. Click any picture in this guide to enlarge it.
 
 [![Theme Studio showing the project sidebar, two DSi screens and Night Tide project details](../images/theme-studio/project.png)](../images/theme-studio/project.png)
 
-1. Set **Folder ID** to `night-tide`. This becomes the installed folder and ZIP name. Use letters, numbers, hyphens or underscores without spaces.
+1. Set **Folder ID** to `night-tide`. This becomes the installed folder and ZIP name. Use letters, numbers, hyphens or underscores without spaces. If the field turns red, press **Escape** to restore the saved ID.
 2. Enter your **Author** name and **Asset terms**. Both are required for export. For your own private practice artwork you could enter “Personal use”. For shared themes, record the actual permissions and sources.
 3. Click **Save project details**. Scroll down to **name** and enter **Night Tide**. Press <kbd>Tab</kbd> to finish the edit. This is the name shown to users. **header** can display a different title.
 4. Click **Save** or press <kbd>Ctrl</kbd> + <kbd>S</kbd>. Look for **Saved locally** at the top.

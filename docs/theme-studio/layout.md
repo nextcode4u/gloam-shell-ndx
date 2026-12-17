@@ -55,7 +55,7 @@ Turn on **Safe areas** to see the guides. Use **+** and **−** to zoom. Drag to
 
 **Sidebar** uses a side rail. **Scene** and **Poster** keep a bottom dock. Try **Spotlight** or **Gallery** to use **tabs position**.
 
-To move the cover itself, select **Scene** and enable **Safe areas**. Drag the artwork box. Hold <kbd>Alt</kbd> while dragging to pan without moving it.
+To move the cover itself, select **Scene** and enable **Safe areas**. Drag the artwork box. One click on the top Undo arrow reverses the whole move. Hold <kbd>Alt</kbd> while dragging to pan without moving it.
 
 </details>
 

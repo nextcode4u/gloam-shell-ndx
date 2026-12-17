@@ -14,14 +14,14 @@ Click **Two screens**. Pick **File browser**, then **grid** from the preview con
 
 [![Preview toolbar set to a 10 by 6 grid with Focus 59 on the final tile](../images/theme-studio/dense.png)](../images/theme-studio/dense.png)
 
-Reset **Grid zoom** to **Theme**, **Focus** to **1** and the browser view to **Theme view**. Check the folder names, tab highlight and button hints. Switch to **Settings** and look for text blending into the background.
+Click **Reset preview** to return to your theme’s view and clear temporary grid, focus, guide and zoom choices. Check the folder names, tab highlight and button hints. Switch to **Settings** and look for text blending into the background.
 
 <section class="walk-step" markdown="1">
 <div markdown="1">
 
 ## Run the checks
 
-Click **Save**, then **Check theme**. Open **Publish**. Read any errors and return to the named section to fix them. Run the check again.
+Click **Check theme**. Studio saves pending artwork and manifest edits, then opens **Publish**. Read any errors and return to the named section to fix them. Run the check again.
 
 If Studio reports missing icons or components, check those slots. You can use **Fill missing slots** or keep the built-in fallback where available.
 
@@ -44,14 +44,14 @@ Keep the working folder. The ZIP leaves out your editable layers, original impor
 <details markdown="1">
 <summary>Check theme passed but Export ZIP failed</summary>
 
-Return to **Project**. Fill in **Author** and **Asset terms**, click **Save project details** and retry. If you edited during a save, wait for it to finish and save again. Read **Activity / checks** at the bottom for the exact message.
+If Publish shows **Complete project details**, click it to jump to the missing field. Fill in **Author** and **Asset terms**, click **Save project details** and retry. If you edited during a save, wait for it to finish and save again. Read **Activity / checks** at the bottom for the exact message.
 
 </details>
 
 <details markdown="1">
 <summary>Do I need the Native renderer check?</summary>
 
-No. **Two screens** gives you an approximate preview. If you already have a trusted Gloam host preview tool for your PC, choose it under **Publish → Native renderer check** and click **Render with local Gloam host tool**. Use **Back to editor** when done. The sample can use a different browser view from your theme. Check the actual layout on your DSi.
+No. **Two screens** gives you an approximate preview. If you already have a trusted Gloam host preview tool for your PC, choose it under **Publish → Native renderer check** and click **Render with local Gloam host tool**. Use **Back to editor** when done. This check uses the theme’s saved browser view and icon size. Temporary choices above the preview don’t carry over. Check the actual layout on your DSi.
 
 </details>
 

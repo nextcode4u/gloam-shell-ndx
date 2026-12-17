@@ -34,11 +34,11 @@ Check the path ends in `night-tide/theme.ini`. An extra folder between those nam
 3. Press **A** to apply, then **B** to return. To cancel during preview, press **B** instead.
 4. Try moving through **Games**, switching tabs and opening Settings. Check the cursor, small text and audio. For the intro, set **Startup splash** to **Theme** and choose **Preview splash**.
 
-Gloam’s PC renderer shows a list here. On the DSi, [check your current tab’s view](../walkthrough/views.md) for **Grid** and set **Top screen** to **Theme** for Spotlight.
+The picture shows Night Tide in Gloam’s PC renderer. If you see a list on your DSi, [change the current tab’s view](../walkthrough/views.md) to **Grid**. Set **Top screen** to **Theme** for Spotlight.
 
 </div>
 
-[![Native Gloam renderer showing Night Tide with a list of sample folders](../images/theme-studio/native.png)](../images/theme-studio/native.png)
+[![Native Gloam renderer showing Night Tide with a grid of sample folders](../images/theme-studio/native.png)](../images/theme-studio/native.png)
 
 </section>
 

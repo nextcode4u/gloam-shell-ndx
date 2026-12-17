@@ -41,7 +41,7 @@ Scroll down, set **Selection feedback** to **pulse** and click **Play selection 
 
 ## Include the splash in your theme
 
-Click **Save & close designer**. Back in Studio, click **Build saved splash into theme**. Look for **Included splash** and a byte count.
+Click **Save & close designer** before switching projects. Back in Studio, click **Build saved splash into theme**. Look for **Included splash** and a byte count.
 
 Repeat that last build after each change. The editable splash and the `splash.gsp` that goes into your ZIP are separate files.
 
