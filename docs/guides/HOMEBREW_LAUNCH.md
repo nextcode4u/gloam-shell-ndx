@@ -38,7 +38,9 @@ folder. Distinct remaining handlers open the chooser. See [the association edito
 The direct route accepts the known homebrew game-code markers `####`, `GYOB`
 and `TGDS` plus nds-bootstrap’s `KBSE` marker and validates CPU binary ranges, DSi extension ranges and argv/stub
 reservations. Custom IDs can also qualify through validated linked DLDI metadata or the
-SDK's exact padded `HOMEBREW` title. Known retail IDs retain backend routing.
+SDK's exact padded `HOMEBREW` title. For DSi-only utilities without DLDI,
+Gloam also recognizes the devkitARM startup sequence at the ARM9 entry point.
+Known retail IDs retain backend routing.
 Unsupported headers or very large ARM9 images can still fail preflight; a
 header marker is not authentication.
 

@@ -1,4 +1,4 @@
-/* Recognize explicit SDK markers or structurally valid, ARM9-linked DLDI.
+/* Recognize SDK markers, devkitARM startup, or structurally valid ARM9-linked DLDI.
  * This is launch preflight only, never a browser-wide file scan. */
 #include "game_options.h"
 #include "launch.h"
@@ -62,6 +62,15 @@ bool launch_probe_homebrew(const char *path, bool *homebrew)
                 destination < 0x02FF4000 && length <= 0x02FF4000 - destination;
     if (!scan)
         goto finished;
+    /* devkitARM ds_arm9_crt0.o _start disables interrupts and sets up the
+     * supervisor and system stacks. DSi-only utilities without DLDI can use
+     * custom IDs. Match only at their ARM entry, never arbitrary payload data. */
+    static const uint32_t crt0[] = {
+        0xe3a00301, 0xe5800208, 0xe3a00013, 0xe129f000, 0xe3a01403, 0xe2411a01,
+        0xe1a0d001, 0xe3a0001f, 0xe129f000, 0xe2411c01, 0xe1a0d001,
+    };
+    uint32_t entry = word(header + 0x24) - destination;
+    bool check_crt = header[0x12] == 3 && !(entry & 3) && entry <= length - sizeof crt0;
     valid = !fseek(file, offset, SEEK_SET);
     unsigned char block[1024 + 128];
     size_t retained = 0;
@@ -74,6 +83,11 @@ bool launch_probe_homebrew(const char *path, bool *homebrew)
         size_t next = count - retained;
         if (next && fread(block + retained, 1, next, file) != next) {
             valid = false;
+            break;
+        }
+        if (check_crt && entry >= position && entry - position <= count - sizeof crt0 &&
+            !memcmp(block + (entry - position), crt0, sizeof crt0)) {
+            found = true;
             break;
         }
         for (unsigned i = 0; i < 1024 && i + 128 <= count; i += 4) {

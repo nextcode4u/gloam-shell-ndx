@@ -284,6 +284,48 @@ static void slot1_tests(const char *root)
     assert(found);
 }
 
+static void dsi_crt_tests(void)
+{
+    /* Synthetic custom-ID DSi utility with no linked filesystem driver. */
+    static const unsigned startup[] = {
+        0xe3a00301, 0xe5800208, 0xe3a00013, 0xe129f000, 0xe3a01403, 0xe2411a01,
+        0xe1a0d001, 0xe3a0001f, 0xe129f000, 0xe2411c01, 0xe1a0d001,
+    };
+    fixture();
+    memset(binary + dldi, 0, 128);
+    memcpy(binary, "TEST RAM    XURA01", 18);
+    binary[0x12] = 3;
+    word(0x20, 0x1000);
+    word(0x2C, 0x1200);
+    word(0x24, 0x02000800);
+    for (unsigned i = 0; i < sizeof startup / sizeof *startup; ++i)
+        word(0x1800 + 4 * i, startup[i]);
+    write_binary();
+    char error[160];
+    assert(launch_prepare(&app, path, &plan, error));
+    assert(plan.route == LAUNCH_DIRECT && !strcmp(plan.application, path));
+    assert(!*plan.target && plan.arguments.count == 1);
+    binary[0x1828] ^= 1;
+    write_binary();
+    assert(!launch_is_homebrew_file(path));
+    binary[0x1828] ^= 1;
+    word(0x24, 0x02000804);
+    write_binary();
+    assert(!launch_is_homebrew_file(path));
+    word(0x24, 0x02000800);
+    binary[0x12] = 2;
+    write_binary();
+    assert(!launch_is_homebrew_file(path));
+    binary[0x12] = 3;
+    memcpy(binary + 12, "ASME", 4);
+    write_binary();
+    assert(!launch_is_homebrew_file(path));
+    memcpy(binary + 12, "XURA", 4);
+    word(0x34, 0x04000000);
+    write_binary();
+    assert(!launch_prepare(&app, path, &plan, error));
+}
+
 int main(int argc, char **argv)
 {
     assert(argc == 2 && path_join(path, argv[1], "custom.nds"));
@@ -296,6 +338,7 @@ int main(int argc, char **argv)
     assert(plan.route == LAUNCH_DIRECT && !strcmp(plan.application, path));
     preflight_read_failures();
     forward_scan_tests();
+    dsi_crt_tests();
     fixture();
     binary[dldi + 12] = 2;
     write_binary();
