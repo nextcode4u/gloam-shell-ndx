@@ -117,6 +117,8 @@ draws on Firmux, an earlier deprecated project by me.
 
 ## Developer note
 
+[Explore Gloam’s architecture on GitDiagram](https://gitdiagram.com/nextcode4u/gloam-shell-ndx) · [Source map](docs/SOURCE_MAP.md)
+
 This project was developed with assistance from AI language models. Some source
 code was generated or refined using AI, then reviewed, modified and integrated
 by the project author where appropriate.

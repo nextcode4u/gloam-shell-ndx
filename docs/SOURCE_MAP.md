@@ -1,5 +1,7 @@
 # Source map
 
+[Open the architecture diagram on GitDiagram](https://gitdiagram.com/nextcode4u/gloam-shell-ndx) for a visual overview. Use the table below to find the files behind each feature.
+
 Start at `arm9/source/main.c`, then follow the controller for the feature you
 are changing. Public ARM9 interfaces live in `arm9/include`; shared hardware
 protocol definitions live in `common/include`.
