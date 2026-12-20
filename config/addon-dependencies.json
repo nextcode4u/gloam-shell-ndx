@@ -3859,6 +3859,10 @@
       "version": "1.6",
       "commit": "ca4b95960d55e24d1d5bf815f5fffcacad8e4704",
       "release": "https://github.com/wavemotion-dave/SugarDS/releases/tag/1.6",
+      "upstream_hold": {
+        "until_review": true,
+        "reason": "SugarDS 1.7a requires save-state format 6 and cannot load format 5 states from SugarDS 1.6."
+      },
       "release_assets": [
         {
           "name": "readme.md",

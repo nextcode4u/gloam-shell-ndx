@@ -300,6 +300,8 @@ custom profiles remain preserved by both installers.
 
 ColecoDS 11.1 remains the default because [11.2 cannot load earlier emulator save states](https://github.com/wavemotion-dave/ColecoDS/releases/tag/11.2).
 
+SugarDS stays at 1.6 because [1.7a checks for a newer save-state format](https://github.com/wavemotion-dave/SugarDS/blob/a4cc2f2b936971bdb0239f6ee4b18ec2e595ff64/arm9/source/saveload.c#L267). Keep 1.6 and a backup of your states if you try a newer version manually.
+
 - **[a5200ds](https://github.com/wavemotion-dave/A5200DS/tree/b7bba6ca9ea2a4e411753ed2d54e33c8bc93fd1a):** Distribution without profit is explicitly permitted with complete notice and thanks to Alekmaul and wavemotion-dave.
 - **[a7800ds](https://github.com/wavemotion-dave/A7800DS/tree/32b68d7f83ee1256c8cefc7e27cbf0a8ed3c9fde):** README explicitly adopts ProSystem GPLv2-or-later; supply full GPL text and matching source.
 - **[a8ds](https://github.com/wavemotion-dave/A8DS/tree/b5718df173e0b4037bcb8414640af26458c0bade):** Retain Atari800, Alekmaul, wavemotion-dave and Avery Lee notices.
