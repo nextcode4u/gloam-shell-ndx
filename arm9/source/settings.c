@@ -1121,6 +1121,7 @@ static const char *translated_value(const App *app, const char *value)
         {"value.advanced", "Advanced"},
         {"value.hidden", "Hidden"},
         {"value.large", "Large"},
+        {"value.medium", "Medium"},
         {"value.small", "Small"},
         {"value.classic", "Classic"},
         {"value.extended", "Extended"},

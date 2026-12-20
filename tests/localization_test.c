@@ -71,10 +71,22 @@ int main(int argc, char **argv)
                    "Intercambiar pantallas"));
     /* Every shipped catalog must fit the real bounded native record/text pools. */
     static const char *locales[] = {"de", "es", "fr", "it", "ja", "nl", "pt-BR"};
+    const SettingsOption *icons = NULL;
+    for (int i = 0; i < settings_option_count(&restored, 0); ++i) {
+        const SettingsOption *option = settings_option(&restored, 0, i);
+        if (!strcmp(option->label, "Icon size"))
+            icons = option;
+    }
+    assert(icons);
+    restored.browser_style = BROWSER_GRID;
+    restored.icon_size = ICON_MEDIUM;
     for (unsigned i = 0; i < sizeof locales / sizeof *locales; i++) {
         ui_language_load_selected(&restored.language, argv[2], true, locales[i]);
         assert(restored.language.loaded && restored.language.extra_count < UI_EXTRA_CAP);
         assert(restored.language.text_used < UI_TEXT_CAP);
+        char displayed[96];
+        settings_value(&restored, icons, displayed, sizeof displayed);
+        assert(!strcmp(displayed, ui_translate(&restored.language, "value.medium", "missing")));
         assert(strcmp(ui_translate(&restored.language, "setting.auto_launch.help", "missing"),
                       "missing"));
         assert(strcmp(ui_translate(&restored.language, "dialog.game_manual.help", "missing"),
