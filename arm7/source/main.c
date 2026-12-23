@@ -109,6 +109,9 @@ int main(void)
 
     irqInit();
     fifoInit();
+#if BLOCKSDS_VERSION_AT_LEAST(2, 1, 0)
+    systemCounterSetup();
+#endif
 
 #if defined(USE_DSWIFI)
     installWifiFIFO();
@@ -142,7 +145,11 @@ int main(void)
     // regularly. The interrupt simply adds one second every time, it doesn't
     // read the date. Reading the RTC is very slow, so it's a bad idea to do it
     // frequently.
+#if BLOCKSDS_VERSION_AT_LEAST(2, 1, 0)
+    initClockIRQSystemTask();
+#else
     initClockIRQTimer(LIBNDS_DEFAULT_TIMER_RTC);
+#endif
 
     // Now that the FIFO is setup we can start sending input data to the ARM9.
     irqSet(IRQ_VBLANK, vblank_handler);

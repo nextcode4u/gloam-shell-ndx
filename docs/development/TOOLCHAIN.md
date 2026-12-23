@@ -8,6 +8,12 @@ For installation follow [BlocksDS setup](https://blocksds.skylyrac.net/docs/setu
 After an SDK update, clean-build, run host checks and review both version-pinned
 integrations below. Successful compilation does not establish hardware compatibility.
 
+## ARM7 clock
+
+On BlocksDS 2.1.0 and later, ARM7 starts the system counter before Wi-Fi
+and uses a system task for the clock. Keep timers 2 and 3 available for
+the SDK. Earlier builds use the dedicated RTC timer.
+
 ## SD driver override
 
 `third_party/libnds/sdmmc_compat.twl.c` and its internal header match BlocksDS
@@ -27,10 +33,10 @@ to a different SDK. This is an application dependency, not an emulator build.
 ## Native directory metadata ABI
 
 `third_party/fatfs-headers` contains unmodified headers matching the FatFs in
-BlocksDS 1.25.0 and 2.0.2. `directory_scan.c` uses the SDK's `libnds_f_*` directory symbols
+BlocksDS 1.25.0, 2.0.2 and 2.1.0. `directory_scan.c` uses the SDK's `libnds_f_*` directory symbols
 to collect names, attributes, sizes and timestamps without per-entry pathname
 searches. No separate filesystem implementation is built. This optimization
-is version-gated to SDK 1.25.0 and 2.0.2; other SDKs fall back to POSIX. Review the exact
+is version-gated to SDK 1.25.0, 2.0.2 and 2.1.0; other SDKs fall back to POSIX. Review the exact
 FatFs revision, configuration and symbol namespace when updating the SDK.
 The POSIX fallback skips entries removed mid-scan; other entry-metadata errors
 abort the snapshot rather than silently hiding files.

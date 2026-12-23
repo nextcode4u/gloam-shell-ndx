@@ -7,7 +7,8 @@
 #include <strings.h>
 #ifndef HOST_PREVIEW
 #include <blocksds_version.h>
-#if BLOCKSDS_VERSION_EQUALS(1, 25, 0) || BLOCKSDS_VERSION_EQUALS(2, 0, 2)
+#if BLOCKSDS_VERSION_EQUALS(1, 25, 0) || BLOCKSDS_VERSION_EQUALS(2, 0, 2) ||                       \
+    BLOCKSDS_VERSION_EQUALS(2, 1, 0)
 #define NATIVE_DIRECTORY_METADATA
 #endif
 #endif
