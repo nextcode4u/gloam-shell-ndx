@@ -1500,6 +1500,16 @@ if ((Read-GloamState $root).Values.interface_language -cne 'custom') { throw 'La
         self.run_ps("Remove-GloamCollection $root tools; if (@(Get-GloamCollections $root).Count -ne 1) { throw 'Remove failed' }")
         self.assertEqual(original.read_bytes(),b'authored fixture')
 
+    def test_folder_icon_validation_and_fallback(self):
+        source = self.root / 'theme-folders'
+        shutil.copytree(ROOT / 'sdroot/_nds/dsi-frontend/themes/ember', source)
+        folder = source / 'icons/folders'
+        folder.mkdir(exist_ok=True)
+        shutil.copyfile(source / 'icons/game.png', folder / 'gba.png')
+        (folder / 'SNES.PNG').write_bytes(b'bad PNG')
+        command = '$r=Test-GloamTheme ' + literal(win(source))
+        self.run_ps(command + '; if (-not $r.Valid -or $r.Icons.Name -notcontains "icons/folders/gba" -or $r.Warnings.Count -ne 1) { throw "Folder sprite handling failed" }')
+
     def test_theme_inspection_previews_icons_and_blocks_unsafe_import(self):
         source = self.root / 'theme-check'
         shutil.copytree(ROOT / 'sdroot/_nds/dsi-frontend/themes/ember', source)

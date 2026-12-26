@@ -668,7 +668,31 @@ function Test-GloamTheme([string]$Source) {
         try {
             $directory=Get-GloamPath $root $data[$section]['directory']
             Add-Type -AssemblyName PresentationCore
-            foreach ($name in $imageSets[$section]) {
+            $names = $imageSets[$section]
+            if ($section -eq 'icons') {
+                $folders = Get-GloamPath $root ($data[$section]['directory'] + '/folders')
+                if ([IO.Directory]::Exists($folders)) {
+                    $seen = @{}
+                    foreach ($file in Get-ChildItem -LiteralPath $folders -File -Filter '*.png' -Force) {
+                        $key = $file.BaseName -replace '[ ._-]', ''
+                        if (!$key -or $file.Name.StartsWith('.') -or [Text.Encoding]::UTF8.GetByteCount($file.BaseName) -gt 63) {
+                            $warnings.Add("Unsupported folder icon name: $($file.Name)")
+                            continue
+                        }
+                        if ($seen.ContainsKey($key)) {
+                            $warnings.Add("Duplicate folder icon: $($file.Name)")
+                            continue
+                        }
+                        if ($seen.Count -ge 48) {
+                            $warnings.Add('Only 48 folder icons can be loaded per theme.')
+                            break
+                        }
+                        $seen[$key] = $true
+                        $names += 'folders/' + $file.BaseName
+                    }
+                }
+            }
+            foreach ($name in $names) {
                 $relative=$data[$section]['directory']+'/'+$name+'.png'
                 $path=Get-GloamPath $root $relative
                 if (-not [IO.File]::Exists($path)) { if ($name -notin @('update-available','check-off','check-on','toggle-off','toggle-on','arrow-left','arrow-right','arrow-up','arrow-down','scroll-track','scroll-thumb','busy') -and ($section -ne 'icons' -or -not $name.StartsWith('tab-'))) { $warnings.Add("$section/$name missing: built-in fallback") }; continue }
