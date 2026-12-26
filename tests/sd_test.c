@@ -93,7 +93,14 @@ int main(int argc, char **argv)
     app.storage_clock = clock_lines;
     app.updates.busy = true;
     assert(!sd_test_start(&app));
+    assert(strstr(app.settings.status, "update check"));
     app.updates.busy = false;
+    app.scan_directory = &app;
+    assert(!sd_test_start(&app) && strstr(app.settings.status, "Close Settings"));
+    app.scan_directory = NULL;
+    app.installed_catalog.scanning = true;
+    assert(!sd_test_start(&app) && strstr(app.settings.status, "Close Settings"));
+    app.installed_catalog.scanning = false;
     app.recovery_mode = true;
     assert(!sd_test_start(&app));
     app.recovery_mode = false;

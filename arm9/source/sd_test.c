@@ -28,7 +28,7 @@ static void finish(App *app, const char *status)
         if (job->fd >= 0 && close(job->fd))
             status = "SD close failed";
         if (job->owned && !app->storage_lost && remove(job->path))
-            status = "Check SD: could not remove gloam-test.tmp";
+            status = "Remove gloam-test.tmp manually";
         free(job);
         app->sd_test.job = NULL;
     }
@@ -53,9 +53,13 @@ bool sd_test_start(App *app)
         path_copy(app->settings.status, "SD test unavailable", sizeof app->settings.status);
         return false;
     }
-    if (app->updates.busy || app->updates.requested || app->scan_directory) {
-        path_copy(app->settings.status, "Wait for the active check or folder scan",
+    if (app->scan_directory || app->installed_catalog.scanning) {
+        path_copy(app->settings.status, "Close Settings to finish scan",
                   sizeof app->settings.status);
+        return false;
+    }
+    if (app->updates.busy || app->updates.requested) {
+        path_copy(app->settings.status, "Wait for update check", sizeof app->settings.status);
         return false;
     }
     folder_cache_stop(app);
@@ -109,12 +113,12 @@ void sd_test_step(App *app)
         }
         struct stat st;
         if (!stat(j->path, &st) || errno != ENOENT) {
-            finish(app, "Check existing gloam-test.tmp in the Gloam folder");
+            finish(app, "Check existing gloam-test.tmp");
             return;
         }
         j->fd = open(j->path, O_CREAT | O_EXCL | O_WRONLY, 0600);
         if (j->fd < 0) {
-            finish(app, "Cannot create test file. Check SD space and lock.");
+            finish(app, "Check free space and SD lock");
             return;
         }
         j->owned = true;
@@ -155,13 +159,13 @@ void sd_test_step(App *app)
     }
     unsigned elapsed = app_storage_now(app) - start;
     if (elapsed > 5 * LINES_PER_SECOND) {
-        finish(app, "SD access took over five seconds");
+        finish(app, "SD access exceeded 5 seconds");
         return;
     }
     if (!writing)
         for (unsigned i = 0; i < length / 4; i++)
             if (j->data[i] != pattern(offset / 4 + i)) {
-                finish(app, "Test data mismatch. Back up the SD card.");
+                finish(app, "Data mismatch. Back up SD");
                 return;
             }
     if (random) {
