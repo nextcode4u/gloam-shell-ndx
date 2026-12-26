@@ -1,5 +1,9 @@
 #include "folder_cache.h"
+#include "app.h"
+#include "browser.h"
 #include "paths.h"
+#include "tabs.h"
+#include <errno.h>
 #include <string.h>
 
 static bool enabled(const App *app)
@@ -18,13 +22,29 @@ void folder_cache_attach(App *app, FolderCache *cache)
 {
     app->folders = app->dsi_mode && !app->recovery_mode ? cache : NULL;
     if (app->folders) {
+        cache->pending = NULL;
+        cache->directory = NULL;
+        cache->completed = cache->promoted = 0;
         cache->hits = cache->misses = cache->oversized = 0;
         folder_cache_clear(app);
     }
 }
 
+void folder_cache_stop(App *app)
+{
+    FolderCache *c = app->folders;
+    if (!c)
+        return;
+    if (c->directory)
+        directory_scan_close(c->directory);
+    c->pending = NULL;
+    c->directory = NULL;
+}
 void folder_cache_clear(App *app)
 {
+    folder_cache_stop(app);
+    if (app->folders)
+        app->folders->attempted[0] = 0;
     if (app->folders)
         for (unsigned i = 0; i < 2; i++)
             app->folders->slots[i].valid = false;
@@ -121,7 +141,13 @@ bool folder_cache_restore(App *app)
 {
     if (!enabled(app))
         return false;
-    FolderSnapshot *s = find(app, &app->locations[app->category]);
+    FolderCache *c = app->folders;
+    const Location *loc = &app->locations[app->category];
+    bool resume = c->pending && !loc->batch && c->pending->filters == filters(app) &&
+                  !strcmp(loc->path, c->pending->path);
+    if (!resume)
+        folder_cache_stop(app);
+    FolderSnapshot *s = resume ? c->pending : find(app, loc);
     if (!s) {
         app->folders->misses++;
         return false;
@@ -141,10 +167,107 @@ bool folder_cache_restore(App *app)
             return false;
     }
     app->scan_count = s->count;
-    app->scan_visited = 0;
+    app->scan_seek_all = false;
+    app->scan_restore_path[0] = 0;
+    app->scan_visited = resume ? s->visited : 0;
     app->scan_eligible = s->count;
     app->truncated = s->truncated;
     app->directory_error = false;
-    app->folders->hits++;
+    if (resume) {
+        app->scan_directory = c->directory;
+        c->directory = NULL;
+        c->pending = NULL;
+        c->promoted++;
+    } else
+        c->hits++;
     return true;
+}
+
+// Predict one destination at a time. Never evict a fresh, user-visited list
+// to do speculative work. A completed list needs no open directory handle.
+static const char *destination(const App *app)
+{
+    const Entry *e = app_selected(app);
+    if (app->category == CATEGORY_HOME) {
+        int tab = e && e->kind == ITEM_CATEGORY ? e->target : CATEGORY_GAMES;
+        if (tab <= CATEGORY_HOME || tab >= app->tab_count || tab == CATEGORY_SYSTEM ||
+            tab == CATEGORY_FILES)
+            return NULL;
+        const Location *loc = &app->locations[tab];
+        if (loc->batch || !path_is_within_root(loc->path, tabs_browse_root(app, tab)))
+            return NULL;
+        return loc->path;
+    }
+    if (e && e->kind == ITEM_DIRECTORY &&
+        path_is_within_root(e->path, tabs_browse_root(app, app->category)))
+        return e->path;
+    return NULL;
+}
+
+void folder_cache_idle(App *app)
+{
+    if (!enabled(app) || app->scan_directory || app->settings.open || app->panel != PANEL_NONE ||
+        app->updates.busy || app->updates.requested || app->launch_requested || app->startup_due ||
+        app->rail_focus || app->navigation_held || app->selection_idle_frames < 45 ||
+        !tabs_idle_for_discovery(app))
+        return;
+    FolderCache *c = app->folders;
+    const char *path = destination(app);
+    if (c->pending &&
+        (!path || strcmp(path, c->pending->path) || filters(app) != c->pending->filters))
+        folder_cache_stop(app);
+    if (!path) {
+        c->attempted[0] = 0;
+        return;
+    }
+    if (!c->pending) {
+        if (!strcmp(c->attempted, path))
+            return;
+        Location loc = {0};
+        path_copy(loc.path, path, sizeof loc.path);
+        if (find(app, &loc) || (fresh(app, &c->slots[0]) && fresh(app, &c->slots[1])))
+            return;
+        path_copy(c->attempted, path, sizeof c->attempted);
+        c->directory = directory_scan_open(path);
+        if (c->directory)
+            c->pending = reserve(app, &loc);
+        return;
+    }
+    FolderSnapshot *s = c->pending;
+    unsigned started = app_storage_now(app);
+    for (int i = 0;; i++) {
+        if (i == 4 || (i && app->storage_clock && app_storage_now(app) - started >= 16))
+            return;
+        DirectoryRecord record;
+        errno = 0;
+        if (!directory_scan_read(c->directory, &record)) {
+            if (errno || !s->count) {
+                folder_cache_stop(app);
+                return;
+            }
+            break;
+        }
+        s->visited++;
+        if (s->visited > ENTRY_CAP * 2) {
+            folder_cache_stop(app);
+            return;
+        }
+        char joined[PATH_CAP];
+        if (!browser_record_visible(app, path, record, joined)) {
+            continue;
+        }
+        if (s->count == ENTRY_CAP) {
+            s->truncated = true;
+            break;
+        }
+        if (!append(s, record.name, record.directory, record.size, record.modified)) {
+            c->oversized++;
+            folder_cache_stop(app);
+            return;
+        }
+    }
+    s->valid = true;
+    s->stamp = app->frame_count;
+    c->completed++;
+    folder_cache_stop(app);
 }

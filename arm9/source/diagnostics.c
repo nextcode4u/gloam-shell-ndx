@@ -153,8 +153,11 @@ bool diagnostics_export(const App *app)
             app->system_catalog.mount_error, app->launch.route, app->launch.arguments.count,
             (unsigned long)sizeof *app);
     if (app->folders)
-        fprintf(file, "folder_hits=%u\nfolder_misses=%u\nfolder_oversized=%u\n", app->folders->hits,
-                app->folders->misses, app->folders->oversized);
+        fprintf(file,
+                "folder_hits=%u\nfolder_misses=%u\nfolder_oversized=%u\nfolder_preloaded=%"
+                "u\nfolder_promoted=%u\n",
+                app->folders->hits, app->folders->misses, app->folders->oversized,
+                app->folders->completed, app->folders->promoted);
     fprintf(file, "nand_launcher_scan_failed=%d\n", app->system_catalog.launcher_scan_failed);
     report_line(file, "bootstrap_logging",
                 app->bootstrap_logging == BOOTSTRAP_LOG_ON    ? "on"

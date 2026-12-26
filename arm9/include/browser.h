@@ -1,6 +1,9 @@
 #ifndef FRONTEND_BROWSER_H
 #define FRONTEND_BROWSER_H
+#include "directory_scan.h"
 #include "types.h"
+bool browser_record_visible(const App *app, const char *directory, DirectoryRecord record,
+                            char path[PATH_CAP]);
 void app_scan(App *app);
 void browser_navigate(App *app);
 void browser_batch(App *app, int direction);

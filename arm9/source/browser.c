@@ -118,6 +118,7 @@ void browser_add_entry(App *app, const char *name, const char *path, ItemKind ki
 
 void browser_scan_cancel(App *app)
 {
+    folder_cache_stop(app);
     if (app->scan_directory)
         directory_scan_close(app->scan_directory);
     app->scan_directory = NULL;
@@ -196,6 +197,44 @@ static void publish_scan(App *app)
     icons_rebind(app);
     browser_reflow(app);
 }
+bool browser_record_visible(const App *app, const char *directory, DirectoryRecord record,
+                            char path[PATH_CAP])
+{
+    if (!strcmp(record.name, ".") || !strcmp(record.name, ".."))
+        return false;
+    if (!app->show_hidden && record.name[0] == '.')
+        return false;
+    if (!record.valid || (!app->show_hidden && record.hidden) ||
+        (!app->show_system && record.system))
+        return false;
+    if (app->hide_save_folders && directory_scan_is_save_folder(&record))
+        return false;
+    if (app->hide_bios_folders && directory_scan_is_bios_folder(&record))
+        return false;
+    if (app->filter_recognized && record.regular && !browser_recognizes_file(app, record.name))
+        return false;
+    size_t name_bytes = strlen(record.name);
+    if (!record.directory && name_bytes >= 10 &&
+        !strcasecmp(record.name + name_bytes - 10, ".gloam.ini"))
+        return false;
+    if (record.regular &&
+        (!strcasecmp(record.name, "cover.png") || !strcasecmp(record.name, "cover.jpg") ||
+         !strcasecmp(record.name, "cover.jpeg")))
+        return false;
+    const char *dot = strrchr(record.name, '.');
+    if (record.regular && dot &&
+        (!strcasecmp(dot + 1, "png") || !strcasecmp(dot + 1, "jpg") ||
+         !strcasecmp(dot + 1, "jpeg"))) {
+        char original[PATH_CAP], base[256];
+        snprintf(base, sizeof base, "%.*s", (int)(dot - record.name), record.name);
+        struct stat cover_target;
+        if (path_join(original, directory, base) && !stat(original, &cover_target) &&
+            (S_ISREG(cover_target.st_mode) || S_ISDIR(cover_target.st_mode)))
+            return false;
+    }
+    return path_join(path, directory, record.name);
+}
+
 void browser_scan_step(App *app)
 {
     if (!app->scan_directory)
@@ -219,41 +258,8 @@ void browser_scan_step(App *app)
             return;
         }
         app->scan_visited++;
-        if (!strcmp(record.name, ".") || !strcmp(record.name, ".."))
-            continue;
-        if (!app->show_hidden && record.name[0] == '.')
-            continue;
-        if (!record.valid || (!app->show_hidden && record.hidden) ||
-            (!app->show_system && record.system))
-            continue;
-        if (app->hide_save_folders && directory_scan_is_save_folder(&record))
-            continue;
-        if (app->hide_bios_folders && directory_scan_is_bios_folder(&record))
-            continue;
-        if (app->filter_recognized && record.regular && !browser_recognizes_file(app, record.name))
-            continue;
-        size_t name_bytes = strlen(record.name);
-        if (!record.directory && name_bytes >= 10 &&
-            !strcasecmp(record.name + name_bytes - 10, ".gloam.ini"))
-            continue;
-        if (record.regular &&
-            (!strcasecmp(record.name, "cover.png") || !strcasecmp(record.name, "cover.jpg") ||
-             !strcasecmp(record.name, "cover.jpeg")))
-            continue;
-        const char *dot = strrchr(record.name, '.');
-        if (record.regular && dot &&
-            (!strcasecmp(dot + 1, "png") || !strcasecmp(dot + 1, "jpg") ||
-             !strcasecmp(dot + 1, "jpeg"))) {
-            char original[PATH_CAP], base[256];
-            snprintf(base, sizeof base, "%.*s", (int)(dot - record.name), record.name);
-            struct stat cover_target;
-            if (path_join(original, app->locations[app->category].path, base) &&
-                !stat(original, &cover_target) &&
-                (S_ISREG(cover_target.st_mode) || S_ISDIR(cover_target.st_mode)))
-                continue;
-        }
         char path[PATH_CAP];
-        if (!path_join(path, app->locations[app->category].path, record.name))
+        if (!browser_record_visible(app, app->locations[app->category].path, record, path))
             continue;
         if (app->scan_eligible++ < app->locations[app->category].batch * ENTRY_CAP)
             continue;
@@ -321,10 +327,17 @@ void browser_navigate(App *app)
     const Location *loc = &app->locations[app->category];
     if (app->category != CATEGORY_HOME && app->category != CATEGORY_SYSTEM && app->folders &&
         path_is_within_root(loc->path, tabs_browse_root(app, app->category))) {
-        browser_scan_cancel(app);
-        if (folder_cache_restore(app)) {
+        if (!app->scan_directory && folder_cache_restore(app)) {
             app_reset_preview(app);
-            publish_scan(app);
+            if (app->scan_directory) {
+                app->entry_count = 0;
+                icons_rebind(app);
+#ifdef HOST_PREVIEW
+                while (app->scan_directory)
+                    browser_scan_step(app);
+#endif
+            } else
+                publish_scan(app);
             return;
         }
     }

@@ -13,10 +13,15 @@ typedef struct {
 
 typedef struct FolderCache {
     FolderSnapshot slots[2];
-    unsigned hits, misses, oversized;
+    unsigned hits, misses, oversized, completed, promoted;
+    FolderSnapshot *pending;
+    void *directory;
+    char attempted[PATH_CAP];
 } FolderCache;
 
 void folder_cache_attach(App *app, FolderCache *cache);
+void folder_cache_idle(App *app);
+void folder_cache_stop(App *app);
 void folder_cache_clear(App *app);
 void folder_cache_forget(App *app, const char *path);
 bool folder_cache_restore(App *app);

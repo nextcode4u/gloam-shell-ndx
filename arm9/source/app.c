@@ -1237,8 +1237,8 @@ void app_tick_elapsed(App *app, unsigned vblanks)
     if (browsing && app->selection_idle_frames >= UI_CACHE_WRITE_IDLE_FRAMES &&
         artwork_cache_flush())
         return;
-    if (app->panel == PANEL_NONE)
-        artwork_shelf_tick(app);
+    if (app->panel == PANEL_NONE && !artwork_shelf_tick(app) && browsing)
+        folder_cache_idle(app);
 }
 
 void app_tick(App *app)

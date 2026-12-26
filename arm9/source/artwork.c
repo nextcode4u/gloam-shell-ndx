@@ -244,7 +244,7 @@ const Artwork *artwork_shelf_for_entry(const App *app, int index)
     return slot >= 0 ? &app->shelf_artwork[slot] : NULL;
 }
 
-void artwork_shelf_tick(App *app)
+bool artwork_shelf_tick(App *app)
 {
     TopContentMode mode = top_content_mode(app);
     bool supplemental =
@@ -252,7 +252,7 @@ void artwork_shelf_tick(App *app)
     if ((app->browser_style != BROWSER_SHELF && !supplemental) || !app->show_covers ||
         app->navigation_held || app->selection_idle_frames < UI_BROWSE_IDLE_FRAMES ||
         (!app->artwork.ready && !app->artwork_resolved))
-        return;
+        return false;
     int indexes[3];
     /* The bottom Shelf keeps its visible neighbors. Other top-screen cards
      * may reuse those images, or retain icons when they are outside the cache. */
@@ -278,7 +278,7 @@ void artwork_shelf_tick(App *app)
                     break;
             }
             if (slot == 3)
-                return;
+                return false;
             path_copy(app->shelf_paths[slot], path, PATH_CAP);
             app->shelf_resolved[slot] = false;
             app->shelf_stage[slot] = 0;
@@ -293,6 +293,7 @@ void artwork_shelf_tick(App *app)
             artwork_entry_step(app, &app->entries[index], &app->shelf_artwork[slot],
                                &app->shelf_resolved[slot], false, &app->shelf_stage[slot]);
         }
-        return;
+        return true;
     }
+    return false;
 }
