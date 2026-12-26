@@ -120,7 +120,7 @@ class GloamSetupTests(unittest.TestCase):
                                       '[tab.extra]\npath=sd:/custom\n')
         files = ['roms/Nintendo DS/Original.nds', 'roms/Nintendo DS/Original.nds.png',
                  'roms/Nintendo DS/saves/Original.sav', 'roms/bios/authored.bin',
-                 'roms/cover.png', 'roms/README.txt', 'media/books/Überblick.txt',
+                 'roms/cover.png', 'roms/Nintendo DS/Icon.PNG', 'roms/README.txt', 'media/books/Überblick.txt',
                  'media/books/Volume One.png',
                  'apps/Player.nds', 'custom/日本語.txt']
         for name in files:

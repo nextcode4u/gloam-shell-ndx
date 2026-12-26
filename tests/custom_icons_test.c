@@ -86,6 +86,72 @@ int main(int argc, char **argv)
         icons_tick(&app);
     icon = icons_for_entry(&app, app.locations[CATEGORY_GAMES].selected);
     assert(icon && icon->pixels[0] == 0 && icon->pixels[1] == 0x801F);
+    // The assigned PNG wins. Clearing it reveals the folder-local PNG,
+    // including when hidden files are not listed.
+    char local[PATH_CAP], joined[PATH_CAP];
+    assert(path_join(local, folder, "icon.png"));
+    FILE *src = fopen(image, "rb"), *dst = fopen(local, "wb");
+    assert(src && dst);
+    for (int c; (c = fgetc(src)) != EOF;)
+        assert(fputc(c, dst) != EOF);
+    assert(!fclose(src) && !fclose(dst));
+    int selected = app.locations[CATEGORY_GAMES].selected;
+    icons_reset(&app);
+    for (int i = 0; i < 20; i++)
+        icons_tick(&app);
+    icon = icons_for_entry(&app, selected);
+    assert(icon && !strcmp(icon->path, image));
+    assert(picker_clear_icon(&app));
+    for (int show = 0; show <= 1; show++) {
+        app.show_hidden = show;
+        app.show_system = show;
+        icons_reset(&app);
+        unsigned before = app.icon_reads;
+        app.navigation_held = true;
+        for (int i = 0; i < 20; i++)
+            icons_tick(&app);
+        assert(app.icon_reads == before);
+        app.navigation_held = false;
+        for (int i = 0; i < 20; i++)
+            icons_tick(&app);
+        icon = icons_for_entry(&app, selected);
+        assert(icon && !strcmp(icon->path, local) && icon->pixels[1] == 0x801F);
+        before = app.icon_reads;
+        icons_rebind(&app);
+        assert(icons_for_entry(&app, selected) == icon && app.icon_reads == before);
+        DirectoryRecord record = {
+            .valid = true, .regular = true, .hidden = true, .system = true, .name = "ICON.PNG"};
+        assert(!browser_record_visible(&app, folder, record, joined));
+        record.hidden = record.system = false;
+        assert(!browser_record_visible(&app, folder, record, joined));
+        record.regular = false;
+        record.directory = true;
+        record.hidden = true;
+        assert(browser_record_visible(&app, folder, record, joined) == (bool)show);
+    }
+    app.show_hidden = app.show_system = false;
+    path_copy(item.icon, broken, PATH_CAP);
+    assert(item_preferences_save(root, folder, &item));
+    icons_reset(&app);
+    for (int i = 0; i < 20; i++)
+        icons_tick(&app);
+    assert(icons_for_entry(&app, selected) &&
+           !strcmp(icons_for_entry(&app, selected)->path, local));
+    assert(picker_clear_icon(&app));
+    dst = fopen(local, "wb");
+    assert(dst && fputs("bad", dst) >= 0 && !fclose(dst));
+    browser_refresh(&app);
+    for (int i = 0; i < 20; i++)
+        icons_tick(&app);
+    assert(!icons_for_entry(&app, selected));
+    assert(!remove(local));
+    browser_refresh(&app);
+    for (int i = 0; i < 20; i++)
+        icons_tick(&app);
+    unsigned misses = app.icon_reads;
+    for (int i = 0; i < 120; i++)
+        icons_tick(&app);
+    assert(!icons_for_entry(&app, selected) && app.icon_reads == misses);
     /* Profile artwork never replaces a title banner or the launch target. */
     char profile[PATH_CAP], content[PATH_CAP], plugins[PATH_CAP];
     assert(path_join(plugins, root, "_nds/dsi-frontend/plugins") && !mkdir(plugins, 0777));

@@ -384,6 +384,10 @@ static bool hidden_folder(const App *app, const char *path, const char *root)
 }
 static bool allowed(const App *app, const char *path, unsigned flags)
 {
+    // Older SD Setup indexes can still contain folder artwork.
+    const char *leaf = strrchr(path, '/');
+    if (!strcasecmp(leaf ? leaf + 1 : path, "icon.png"))
+        return false;
     if ((!app->show_hidden && (flags & 1)) || (!app->show_system && (flags & 2)))
         return false;
     for (int i = CATEGORY_GAMES; i < app->tab_count; i++) {

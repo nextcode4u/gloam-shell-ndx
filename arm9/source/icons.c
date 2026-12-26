@@ -26,17 +26,23 @@ bool icon_load_png(const char *path, uint16_t pixels[32 * 32])
     return icon_load_png_coverage(path, pixels, NULL);
 }
 
-bool icon_load_png_coverage(const char *path, uint16_t pixels[32 * 32], uint8_t coverage[256])
+static bool decode_png_file(FILE *file, uint16_t pixels[32 * 32], uint8_t coverage[256])
 {
-    FILE *file = fopen(path, "rb");
-    if (!file)
-        return false;
     size_t bytes;
     bool valid = image_file_size(file, 24, 65536, &bytes);
     unsigned char *data = valid ? malloc((size_t)bytes) : NULL;
     valid = data && fread(data, 1, (size_t)bytes, file) == (size_t)bytes &&
             image_decode_component(pixels, coverage, data, (size_t)bytes);
     free(data);
+    return valid;
+}
+
+bool icon_load_png_coverage(const char *path, uint16_t pixels[32 * 32], uint8_t coverage[256])
+{
+    FILE *file = fopen(path, "rb");
+    if (!file)
+        return false;
+    bool valid = decode_png_file(file, pixels, coverage);
     fclose(file);
     return valid;
 }
@@ -270,6 +276,17 @@ static bool load_path(App *app, int index, const char *path, bool png, int syste
                                               app->frame_count - app->icons[slot].last_used))
             slot = i;
     }
+    // Most folders have no artwork. A miss must not evict a cached game
+    // banner. The -2 binding suppresses retries until this list is rebuilt.
+    FILE *folder_png = NULL;
+    if (png && app->entries[index].kind == ITEM_DIRECTORY) {
+        app->icon_reads++;
+        folder_png = fopen(path, "rb");
+        if (!folder_png) {
+            app->entry_icons[index] = -2;
+            return false;
+        }
+    }
     /* Unlink every old reference before reusing a slot. */
     BrowserIcon *icon = &app->icons[slot];
     if (icon->occupied) {
@@ -285,7 +302,10 @@ static bool load_path(App *app, int index, const char *path, bool png, int syste
     icon->animation_pending = false;
     icon->ready = false;
     icon->system_fallback = false;
-    if (strncmp(path, "system:", 7)) {
+    if (folder_png) {
+        icon->ready = decode_png_file(folder_png, icon->pixels, NULL);
+        fclose(folder_png);
+    } else if (strncmp(path, "system:", 7)) {
         if (png) {
             app->icon_reads++;
             icon->ready = icon_load_png(path, icon->pixels);
@@ -321,6 +341,20 @@ static void load_entry_icon(App *app, int index)
         else
             snprintf(path, sizeof path, "system:%d", target);
         load_path(app, index, path, false, target);
+        return;
+    }
+    if (entry->kind == ITEM_DIRECTORY) {
+        // Open by exact path, independent of the browser's FAT visibility
+        // filters. Never enumerate a child directory to look for its icon.
+        bool assigned = association_icon_source(app, entry, path);
+        if (assigned && load_path(app, index, path, true, -1))
+            return;
+        char local[PATH_CAP];
+        if (*entry->path && path_join(local, entry->path, "icon.png") &&
+            (!assigned || strcmp(path, local)))
+            load_path(app, index, local, true, -1);
+        else
+            app->entry_icons[index] = -2;
         return;
     }
     if (!association_icon_source(app, entry, path)) {

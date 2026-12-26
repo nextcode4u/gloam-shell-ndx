@@ -218,8 +218,8 @@ bool browser_record_visible(const App *app, const char *directory, DirectoryReco
         !strcasecmp(record.name + name_bytes - 10, ".gloam.ini"))
         return false;
     if (record.regular &&
-        (!strcasecmp(record.name, "cover.png") || !strcasecmp(record.name, "cover.jpg") ||
-         !strcasecmp(record.name, "cover.jpeg")))
+        (!strcasecmp(record.name, "icon.png") || !strcasecmp(record.name, "cover.png") ||
+         !strcasecmp(record.name, "cover.jpg") || !strcasecmp(record.name, "cover.jpeg")))
         return false;
     const char *dot = strrchr(record.name, '.');
     if (record.regular && dot &&

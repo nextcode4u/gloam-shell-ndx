@@ -100,11 +100,19 @@ their original identities and are not silently applied to a replacement title.
 
 ## Independent browser icons
 
-SELECT → Choose browser icon assigns a 32×32 PNG (up to 64 KiB) to a file or
-folder, with picker preview and validation. Clear browser icon returns to the
-native banner, associated application icon or generic folder/file icon. The
-per-item `icon=sd:/...` record is independent of `cover=` and `application=`;
-clearing one preserves the others and never deletes the image. Custom icons
+Put a 32×32 PNG (up to 64 KiB) named `icon.png` inside a folder. For example,
+`sd:/roms/GBA/icon.png` supplies the GBA folder icon. Use `cover.png` in the
+same folder for a separate top-screen cover.
+
+Gloam reads `icon.png` even when the PNG has the Hidden attribute. **Show hidden**
+still controls whether a hidden folder appears. The browser and search skip
+`icon.png` as a separate item. Refresh the folder's parent after replacing the PNG.
+
+**SELECT → Choose browser icon** overrides automatic artwork for a file or folder.
+**Clear browser icon** removes only that assignment. For a missing or invalid
+assignment, Gloam tries the folder's `icon.png`, then the theme or built-in folder
+icon. The `icon=`, `cover=` and `application=` settings are independent.
+Clearing one preserves the others and never deletes an image. Custom icons
 use binary transparency (alpha below 128 is transparent), RGB555 color and the
 existing bounded visible-icon cache. A malformed custom icon falls back to the
 file's banner/application icon. Custom PNG icons are static; native DSi banner

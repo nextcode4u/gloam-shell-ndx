@@ -80,6 +80,15 @@ Place `Lunar Atlas.nds.png` beside `Lunar Atlas.nds`. Keep the original file ext
 </details>
 
 <details markdown="1">
+<summary>How do I give a folder its own icon?</summary>
+
+Put a **32×32 PNG up to 64 KiB** named `icon.png` inside it. For example, place `icon.png` and `cover.png` together in `sd:/roms/SNES/`. Go back to the parent folder and refresh to see the new icon.
+
+The PNG can be hidden. **Show hidden** still controls which folders appear. If you already picked an icon manually, use **Clear browser icon** to switch back to automatic discovery.
+
+</details>
+
+<details markdown="1">
 <summary>Where are my installed players?</summary>
 
 For add-ons installed through Gloam, look in `/_nds/dsi-frontend/plugins/apps/`. An entry in **Apps** may just be a shortcut. If the folder is hidden, check [Show hidden](system.md#find-a-hidden-file).
