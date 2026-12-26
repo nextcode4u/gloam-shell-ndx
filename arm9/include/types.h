@@ -505,6 +505,12 @@ typedef struct {
     bool internal_titles;
     int title_language;
     SettingsState settings;
+    struct {
+        struct SdTestJob *job;
+        bool ready;
+        unsigned progress, read_kib, write_kib, mean_us, peak_us;
+        char detail[160];
+    } sd_test;
     PickerState picker;
     ThemeState themes;
     char theme_id[THEME_ID_CAP];

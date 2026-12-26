@@ -152,6 +152,11 @@ bool diagnostics_export(const App *app)
             app->audio.effects_volume, app->system_catalog.attempted, app->system_catalog.ready,
             app->system_catalog.mount_error, app->launch.route, app->launch.arguments.count,
             (unsigned long)sizeof *app);
+    if (app->sd_test.ready)
+        fprintf(file,
+                "sd_read_kib_s=%u\nsd_write_kib_s=%u\nsd_random_mean_us=%u\nsd_random_peak_us=%u\n",
+                app->sd_test.read_kib, app->sd_test.write_kib, app->sd_test.mean_us,
+                app->sd_test.peak_us);
     if (app->folders)
         fprintf(file,
                 "folder_hits=%u\nfolder_misses=%u\nfolder_oversized=%u\nfolder_preloaded=%"

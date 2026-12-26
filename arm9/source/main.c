@@ -26,6 +26,7 @@
 #include "picker.h"
 #include "preferences.h"
 #include "renderer.h"
+#include "sd_test.h"
 #include "settings.h"
 #include "slot1.h"
 #include "splash_preferences.h"
@@ -181,7 +182,7 @@ static void stop_update_checker(void)
 }
 static void update_checker_tick(void)
 {
-    if (app.navigation_held || app.scan_directory)
+    if (app.navigation_held || app.scan_directory || app.sd_test.job)
         return; /* Cache load and completion both touch the SD card. */
     finish_update_checker();
     if (update_thread >= 0)
@@ -580,6 +581,11 @@ int main(int argc, char **argv)
         app.library_jump_held = (keysHeld() & KEY_Y) != 0;
         if (app.dsi_mode && !strcmp(app.root, "sd:/") && app.frame_count % 30 == 0)
             storage_observe(&app, (sdmmc_GetDiskStatus() & SDMMC_STATUS_NODISK) == 0);
+        if (app.sd_test.job) {
+            if (down & KEY_B)
+                sd_test_cancel(&app);
+            down = repeat = 0;
+        }
         if (app_ds_warning_pending(&app)) {
             details_pending = false;
             app_ds_warning_input(&app, down & KEY_Y, down & KEY_X, down & KEY_B);

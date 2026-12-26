@@ -11,6 +11,21 @@ hide:
 
 [Check the search index and the selected tab](walkthrough/search.md). After moving or adding ROMs, refresh the index so Search can see the changes.
 
+## Browsing pauses or artwork takes a long time
+
+In Advanced Settings, open **Maintenance → SD speed test** and press **A**.
+Leave the card inserted. Press **B** to cancel. The test writes and verifies
+a temporary 1 MiB file, then removes it. It runs only when you ask.
+
+Compare **Read** and **Write** in KiB/s. Higher is faster. The last two
+numbers show the average and slowest reads from 32 scattered 4 KiB blocks.
+Lower is better. A single slow read can interrupt browsing even on a card
+with fast large transfers. These timings depend on the console and card.
+
+**Export diagnostics** includes the latest successful measurements and
+folder cache counters. Use **Refresh metadata** to reread a changed folder.
+If the test reports a data mismatch, back up the card before testing again.
+
 ## A game or file won't open
 
 For ROMs from other consoles, books or videos, install the matching app through

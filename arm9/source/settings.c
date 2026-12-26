@@ -25,6 +25,7 @@
 #include "paths.h"
 #include "picker.h"
 #include "preferences.h"
+#include "sd_test.h"
 #include "splash.h"
 #include "tabs.h"
 #include "themes.h"
@@ -117,7 +118,8 @@ enum {
     OPT_ROUTE_MENU,
     OPT_ICON_LABELS,
     OPT_INTERFACE_LANGUAGE,
-    OPT_GRID_ZOOM
+    OPT_GRID_ZOOM,
+    OPT_SD_TEST
 };
 
 static const char *option_keys[] = {
@@ -128,6 +130,7 @@ static const char *option_keys[] = {
     [OPT_CONFIG_EXPORT] = "config_export",
     [OPT_CONFIG_IMPORT] = "config_import",
     [OPT_RESET_CONFIGURATION] = "reset_configuration",
+    [OPT_SD_TEST] = "sd_test",
     [OPT_DIAGNOSTICS] = "diagnostics",
     [OPT_RESET_BROWSER] = "reset_browser",
     [OPT_CLEAR_RECENT] = "clear_recent",
@@ -448,6 +451,10 @@ static const SettingsOption maintenance[] = {
      "Write observed runtime and build state to _nds/dsi-frontend/diagnostics.txt. No BIOS, NAND, "
      "keys or content files are exported.",
      false, OPT_DIAGNOSTICS},
+    {"SD speed test",
+     "A tests a temporary 1 MiB file and checks the data. Measures read, write and random access. "
+     "B cancels. Leave the card inserted.",
+     false, OPT_SD_TEST},
     {"Clear caches",
      "Discard prepared icons, RAM artwork and disposable disk thumbnails. Source images, "
      "assignments and game saves remain on SD.",
@@ -651,6 +658,7 @@ void settings_open(App *app)
 }
 bool settings_close(App *app)
 {
+    sd_test_cancel(app);
     app->settings.reset_confirm = false;
     app->settings.open = false;
     if (app->preferences_dirty && !app_save(app)) {
@@ -952,6 +960,9 @@ void settings_activate(App *app)
         if (app->recovery_mode || !app_save(app) || !picker_open_configuration(app))
             path_copy(app->settings.status, "Import unavailable; check SD or restart normally",
                       sizeof app->settings.status);
+        return;
+    case OPT_SD_TEST:
+        sd_test_start(app);
         return;
     case OPT_DIAGNOSTICS:
         path_copy(app->settings.status,
@@ -1294,6 +1305,12 @@ void settings_value(const App *app, const SettingsOption *option, char *out, siz
     case OPT_CONFIG_IMPORT:
         value = "Choose archive";
         break;
+    case OPT_SD_TEST:
+        if (app->sd_test.job)
+            snprintf(out, capacity, "%u%%  B", app->sd_test.progress);
+        else
+            path_copy(out, ui_translate(&app->language, "value.sd_run", "Run test"), capacity);
+        return;
     case OPT_DIAGNOSTICS:
         value = "Write report";
         break;
@@ -1535,6 +1552,8 @@ void settings_format_clock(char out[12], int hour, int minute, bool twelve_hour)
 
 const char *settings_option_text(const App *app, const SettingsOption *option, bool help)
 {
+    if (help && option->id == OPT_SD_TEST && app->sd_test.ready)
+        return app->sd_test.detail;
     char key[48];
     snprintf(key, sizeof key, "setting.%s.%s", option_keys[option->id], help ? "help" : "label");
     return ui_translate(&app->language, key, help ? option->help : option->label);

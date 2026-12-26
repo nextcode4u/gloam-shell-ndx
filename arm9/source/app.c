@@ -30,6 +30,7 @@
 #include "picker.h"
 #include "preferences.h"
 #include "script_fonts.h"
+#include "sd_test.h"
 #include "settings.h"
 #include "splash.h"
 #include "startup.h"
@@ -1169,6 +1170,10 @@ void app_tick_elapsed(App *app, unsigned vblanks)
         return;
     }
     if (app->settings.open) {
+        if (app->sd_test.job) {
+            sd_test_step(app);
+            return;
+        }
         /* Keep explicit settings work available. The browser's scans and
          * idle saves can wait until its screen is visible again. */
         if (!app->navigation_held)
