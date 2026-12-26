@@ -48,6 +48,8 @@ static inline bool app_storage_budget_used(const App *app, unsigned started)
 {
     return app->storage_clock && app_storage_now(app) - started >= 48;
 }
+/* Main-thread gate for cooperative update work. Never call from ARM7 or the worker. */
+bool app_update_io_idle(const App *app);
 void app_tick(App *app);
 void app_tick_elapsed(App *app, unsigned vblanks);
 bool app_is_favorite(const App *app, const char *path);

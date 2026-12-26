@@ -124,11 +124,13 @@ static int update_worker(void *unused)
 {
     (void)unused;
     update_result[0] = 0;
-    if (!update_network_attempted) {
+    /* A folder can open after the worker is queued but before its first turn. */
+    bool start = update_wait();
+    if (start && !update_network_attempted) {
         update_network_attempted = true;
         update_network_initialized = Wifi_InitDefault(INIT_ONLY | WIFI_ATTEMPT_DSI_MODE);
     }
-    bool initialized = update_network_initialized;
+    bool initialized = start && update_network_initialized;
     if (initialized && update_wait()) {
         Wifi_AutoConnect();
         while (update_wait()) {
@@ -182,7 +184,7 @@ static void stop_update_checker(void)
 }
 static void update_checker_tick(void)
 {
-    if (app.navigation_held || app.scan_directory || app.sd_test.job)
+    if (!app_update_io_idle(&app) && !app.storage_lost)
         return; /* Cache load and completion both touch the SD card. */
     finish_update_checker();
     if (update_thread >= 0)
@@ -191,15 +193,23 @@ static void update_checker_tick(void)
         !app.updates.enabled || (app.frame_count < 1800 && !app.updates.requested) ||
         (app.settings.open && !app.updates.requested))
         return;
+    if (!app.updates.requested &&
+        (app.selection_idle_frames < 120 || app.panel != PANEL_NONE || app.themes.open ||
+         app.search || app.picker.open || app.cheats || app.dashboard.open ||
+         app.game_editor.open || app.association_editor.open ||
+         (app.folders && app.folders->pending) || artwork_cache_pending() ||
+         image_job_task_pending()))
+        return;
     if (!app.updates.cache_loaded)
         update_cache_load(&app.updates, app.root);
     if (!update_should_start(&app.updates, app.frame_count, app.selection_idle_frames,
                              !app.launch_requested && !app.startup_due, time(NULL)))
         return;
+    folder_cache_stop(&app);
     update_cancel = false;
     update_expired = false;
     update_started = app.frame_count;
-    update_idle = app.selection_idle_frames >= 30;
+    update_idle = app_update_io_idle(&app) && app.selection_idle_frames >= 30;
     update_connected = false;
     update_started_time = time(NULL);
     char ca[PATH_CAP];
@@ -1080,7 +1090,7 @@ int main(int argc, char **argv)
             }
         }
         if (update_thread >= 0) {
-            update_idle = app.selection_idle_frames >= 30;
+            update_idle = app_update_io_idle(&app) && app.selection_idle_frames >= 30;
             if (!app.updates.enabled || app.storage_lost)
                 update_cancel = true;
             if (app.frame_count - update_started >= 45 * 60)

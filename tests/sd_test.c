@@ -76,6 +76,20 @@ int main(int argc, char **argv)
         }
     assert(option && path_preferences_file(scratch, app.root, "gloam-test.tmp"));
     assert(!sd_test_start(&app));
+    assert(app_update_io_idle(&app));
+    app.scan_directory = &app;
+    assert(!app_update_io_idle(&app));
+    app.scan_directory = NULL;
+    app.picker.directory = &app;
+    assert(!app_update_io_idle(&app));
+    app.picker.directory = NULL;
+    app.installed_catalog.scanning = true;
+    assert(!app_update_io_idle(&app));
+    app.installed_catalog.scanning = false;
+    app.navigation_held = true;
+    assert(!app_update_io_idle(&app));
+    app.navigation_held = false;
+    assert(app_update_io_idle(&app));
     app.storage_clock = clock_lines;
     app.updates.busy = true;
     assert(!sd_test_start(&app));
@@ -116,7 +130,7 @@ int main(int argc, char **argv)
     now = ~0u - 100;
     writes = reads = 0;
     settings_activate(&app);
-    assert(app.sd_test.job);
+    assert(app.sd_test.job && !app_update_io_idle(&app));
     drain();
     assert(app.sd_test.ready && access(scratch, F_OK));
     assert(writes == 32 && reads == 64);
@@ -127,7 +141,7 @@ int main(int argc, char **argv)
     assert(sd_test_start(&app));
     sd_test_step(&app);
     storage_observe(&app, false);
-    assert(!app.sd_test.job && !app.sd_test.ready && app.storage_lost);
+    assert(!app.sd_test.job && !app.sd_test.ready && app.storage_lost && !app_update_io_idle(&app));
     // After ejection, never delete by name on a possibly different card.
     assert(!remove(scratch));
     puts("PASS: SD timing, data verification, one transfer per tick, clock wrap, cancellation, "

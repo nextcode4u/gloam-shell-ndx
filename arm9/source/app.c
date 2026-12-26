@@ -1111,6 +1111,16 @@ static void prepare_script_fonts(const App *app)
         for (int i = app->picker.scroll; i < app->picker.count && i < app->picker.scroll + 7; i++)
             script_fonts_prepare_text(app->picker.entries[i].name);
 }
+
+bool app_update_io_idle(const App *app)
+{
+    return app->storage_ready && !app->storage_lost && !app->navigation_held &&
+           !app->scan_directory && !app->picker.directory && !app->installed_catalog.scanning &&
+           !app->sd_test.job && !app->launch_requested && !app->startup_due &&
+           !app->configuration_reload_requested && !app->slot1_requested &&
+           !app->system_menu_requested && app->system_title_requested < 0;
+}
+
 void app_tick_elapsed(App *app, unsigned vblanks)
 {
     if (app->navigation_held)

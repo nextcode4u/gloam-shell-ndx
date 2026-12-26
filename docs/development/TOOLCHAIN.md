@@ -56,3 +56,21 @@ cache. It uses authored loopback DNS/TLS servers and the actual transport with
 sanitizers; no external requests are made by the client. It checks trust/hostname
 failures, success, malformed responses, cancellation and deadlines. DSi Wi-Fi,
 entropy and timing still need hardware checks.
+
+### DSi SD and Wi-Fi scheduling
+
+In BlocksDS 2.0.2, aligned SD reads use NDMA 1 and DSi Wi-Fi uses NDMA 3.
+The controllers have separate interrupt handlers. Wi-Fi packet processing still
+runs on ARM7, so separate channels alone cannot rule out delays.
+See [SD transfers](https://github.com/blocksds/libnds/blob/4b4c7eabf5be83f7193a2e41cee27dbff1d4bcff/source/arm7/storage/storage_fifo.twl.c#L242-L260)
+and [Wi-Fi DMA](https://github.com/blocksds/dswifi/blob/826d43e302d0c33c2179edc46041067b7b458eb2/source/arm7/twl/ndma.h).
+
+Gloam waits for idle time before automatic update checks. Manual checks
+take priority over speculative folder reads. The worker yields at checkpoints
+during navigation and foreground scans. This cannot interrupt an SDK call
+already in progress. Leave the ARM7 interrupt masks and SDK drivers intact.
+
+On hardware, compare browsing with update checks disabled and during a manual
+check. Watch battery and SD status while moving between tabs. Export diagnostics
+after returning to Games to check folder_preloaded, folder_hits and folder_promoted.
+Run the SD speed test separately once the check finishes.
