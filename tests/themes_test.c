@@ -201,6 +201,24 @@ int main(int argc, char **argv)
     assert(top[8] == component_over_clear(expected_component[8], expected_coverage, 8));
     assert(top[256 + 8] ==
            component_over_clear(expected_component[31 * 32 + 8], expected_coverage, 31 * 32 + 8));
+    Entry named = {.kind = ITEM_DIRECTORY, .path = "sd:/roms/Game Boy Advance", .name = "Favorite"};
+    const uint16_t *custom = themes_folder_icon(&app.themes.candidate, &named);
+    assert(custom && !memcmp(custom, themes_icon(&app.themes.candidate, PLACEHOLDER_GAME), 2048));
+    assert(!themes_folder_icon(&original, &named));
+    named.kind = ITEM_FILE;
+    assert(!themes_folder_icon(&app.themes.candidate, &named));
+    named.kind = ITEM_DIRECTORY;
+    strcpy(named.path, "sd:/roms/space_TRADERS");
+    assert(!memcmp(themes_folder_icon(&app.themes.candidate, &named),
+                   themes_icon(&app.themes.candidate, PLACEHOLDER_AUDIO), 2048));
+    strcpy(named.path, "sd:/roms/SEGA Mega Drive");
+    assert(themes_folder_icon(&app.themes.candidate, &named));
+    strcpy(named.path, "sd:/roms/SNES");
+    assert(!themes_folder_icon(&app.themes.candidate, &named));
+    strcpy(named.path, "sd:/roms/GBA/Other");
+    assert(!themes_folder_icon(&app.themes.candidate, &named));
+    strcpy(named.path, "sd:/roms/gba");
+    assert(themes_folder_icon(&app.themes.candidate, &named) == custom);
     const uint16_t *folder = themes_icon(&app.themes.candidate, PLACEHOLDER_FOLDER);
     assert(folder && themes_icon(&app.themes.candidate, PLACEHOLDER_COUNT + 6));
     uint16_t expected[32 * 32];
@@ -216,6 +234,7 @@ int main(int argc, char **argv)
     themes_cancel(&app);
     assert(!app.themes.open && !*app.theme_id);
     assert(!themes_icon(&app.themes.candidate, PLACEHOLDER_FOLDER));
+    assert(!themes_folder_icon(&app.themes.candidate, &named));
     assert(!themes_component(&app.themes.candidate, THEME_ROW_SELECTED));
     assert(font_row('A', 3) == original.font.rows['A' - 32][3]);
     themes_open(&app);
@@ -224,6 +243,7 @@ int main(int argc, char **argv)
     themes_preview(&app);
     themes_apply(&app);
     assert(!app.themes.open && !strcmp(app.theme_id, "copper") && app.preferences_dirty);
+    assert(themes_folder_icon(&app.themes.active, &named));
     assert(!memcmp(themes_icon(&app.themes.active, PLACEHOLDER_FOLDER), expected, sizeof expected));
     assert(!memcmp(themes_component(&app.themes.active, THEME_ROW_SELECTED), expected_component,
                    sizeof expected_component));

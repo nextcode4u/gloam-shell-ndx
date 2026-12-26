@@ -25,6 +25,16 @@ To use your own icon, choose **Import image…** there. For a sheet of icons, **
 
 </section>
 
+## Give a folder its own icon
+
+In **Icons → Folder icons**, choose a console or type a folder name. Use
+**Edit folder icon** to draw or **Import folder icon** to start with a file.
+Leave **Save as** on **Current file path**, then choose **Save artwork**.
+For example, `nds` supplies the Nintendo DS folder in the browser preview.
+
+[Folder names and icon priority](../guides/THEME_PACKAGES.md#folder-icons)
+explain how the theme works with personal icons.
+
 ## Edit a copy
 
 1. Choose **Duplicate** under **Layers**. Hide the original layer using its checkbox if you want to compare silhouettes.

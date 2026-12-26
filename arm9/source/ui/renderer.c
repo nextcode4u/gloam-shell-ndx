@@ -990,7 +990,12 @@ static void draw_icon_image(const App *app, uint16_t *pixels, int index, int x, 
         return;
     }
     const Entry *entry = index >= 0 && index < app->entry_count ? &app->entries[index] : NULL;
-    draw_theme_icon(&app->themes.active, pixels, x, y, size, entry_file_type(entry).icon, color);
+    const uint16_t *folder = themes_folder_icon(&app->themes.active, entry);
+    if (folder)
+        draw_icon_bitmap(pixels, folder, x, y, size);
+    else
+        draw_theme_icon(&app->themes.active, pixels, x, y, size, entry_file_type(entry).icon,
+                        color);
 }
 
 /* Browser cells keep their existing footprint and touch geometry. */
@@ -1114,8 +1119,7 @@ static void draw_grid(const App *app, uint16_t *pixels, Palette colors)
         if (selected && !skinned)
             draw_theme_selection(&app->themes.active, pixels, x, y, width - 1, height - 1);
         if (selected)
-            draw_theme_focus(app, pixels, x, y, width - 1, height - 1,
-                             app->selection_idle_frames);
+            draw_theme_focus(app, pixels, x, y, width - 1, height - 1, app->selection_idle_frames);
         draw_browser_icon(app, pixels, index, x + icon_x, y + icon_y, size,
                           selected ? colors.accent : colors.muted);
         if (labels) {

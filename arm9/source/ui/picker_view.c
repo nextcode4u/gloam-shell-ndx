@@ -194,8 +194,12 @@ void picker_render(const App *app, uint16_t *top, uint16_t *bottom)
         int y = draw_list_y(&list, index);
         bool selected = index == picker->selected;
         const Entry *entry = &picker->entries[index];
-        draw_theme_icon(&app->themes.active, bottom, 14, y + 3, 12, entry_file_type(entry).icon,
-                        selected ? accent : muted);
+        const uint16_t *folder = themes_folder_icon(&app->themes.active, entry);
+        if (folder)
+            draw_icon_bitmap(bottom, folder, 14, y + 3, 12);
+        else
+            draw_theme_icon(&app->themes.active, bottom, 14, y + 3, 12, entry_file_type(entry).icon,
+                            selected ? accent : muted);
         draw_text_scrolling(bottom, 36, draw_list_text_y(&list, index), entry->name,
                             selected ? themes_selection_text(&app->themes.active) : muted, 203,
                             picker->idle_frames, selected && !app->reduced_motion);

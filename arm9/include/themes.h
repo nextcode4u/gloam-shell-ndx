@@ -7,6 +7,8 @@
 #define THEME_VISIBLE_ROWS 7
 #define THEME_TAB_ICON_FIRST (PLACEHOLDER_COUNT + 7)
 #define THEME_ICON_COUNT (THEME_TAB_ICON_FIRST + CATEGORY_COUNT + 1)
+#define THEME_FOLDER_LIMIT 48
+const uint16_t *themes_folder_icon(const ThemePackage *package, const Entry *entry);
 void themes_icons_load(const ThemePackage *package, bool preview);
 void themes_icons_accept(void);
 void themes_icons_cancel(void);

@@ -154,6 +154,12 @@ cc "${common_flags[@]}" -O1 -g -fsanitize=address,undefined \
 mkdir -p "$fixture/themes/_nds/dsi-frontend/themes/zzzbad"
 cp -r sdroot/_nds/dsi-frontend/themes/copper sdroot/_nds/dsi-frontend/themes/slate "$fixture/themes/_nds/dsi-frontend/themes/"
 printf '[theme]\nversion=1\n[colors]\ntext=#0c1018\n' > "$fixture/themes/_nds/dsi-frontend/themes/zzzbad/theme.ini"
+folder_icons="$fixture/themes/_nds/dsi-frontend/themes/copper/icons/folders"
+mkdir -p "$folder_icons"
+cp "$folder_icons/../game.png" "$folder_icons/gba.png"
+cp "$folder_icons/../audio.png" "$folder_icons/Space-Traders.PNG"
+cp "$folder_icons/../book.png" "$folder_icons/genesis.png"
+printf 'invalid png' > "$folder_icons/snes.png"
 ASAN_OPTIONS=detect_leaks=1 build/host/themes-test "$fixture/themes"
 
 cc "${common_flags[@]}" -O1 -g -fsanitize=address,undefined \

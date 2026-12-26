@@ -110,8 +110,8 @@ still controls whether a hidden folder appears. The browser and search skip
 
 **SELECT → Choose browser icon** overrides automatic artwork for a file or folder.
 **Clear browser icon** removes only that assignment. For a missing or invalid
-assignment, Gloam tries the folder's `icon.png`, then the theme or built-in folder
-icon. The `icon=`, `cover=` and `application=` settings are independent.
+assignment, Gloam tries the folder's `icon.png`, then the theme's [folder-specific icon](THEME_PACKAGES.md#folder-icons),
+then its generic folder icon or the built-in symbol. The `icon=`, `cover=` and `application=` settings are independent.
 Clearing one preserves the others and never deletes an image. Custom icons
 use binary transparency (alpha below 128 is transparent), RGB555 color and the
 existing bounded visible-icon cache. A malformed custom icon falls back to the

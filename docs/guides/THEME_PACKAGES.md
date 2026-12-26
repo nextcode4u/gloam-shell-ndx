@@ -508,12 +508,41 @@ priority over theme fallbacks. System images replace fallback symbols only;
 readable native system-app banners keep their animations. Cover images remain
 independent. Theme icons are static.
 
-Decoding happens on theme load/preview, never in the renderer. Each decoded
-image uses 2 KiB; all 29 use 58 KiB, or 116 KiB while previewing a second full
-pack. Cancel frees the preview and retains the applied icons. Applying a theme
-replaces its icon bank; no per-frame filesystem reads are added.
+The 29 standard icons use up to 58 KiB per theme. The folder icons below use
+another 2 KiB each, up to 96 KiB of pixel data per theme. Preview keeps the
+active theme in memory. Cancel discards the preview. Gloam decodes theme icons
+only on load or preview.
 
-All eleven bundled themes include matching icon sets. Dedicated navigation art
+#### Folder icons
+
+Add an optional `folders` subdirectory under the configured icon directory.
+For example, `icons/folders/gba.png` changes the Game Boy Advance folder in the
+browser and in icon previews. Older versions still use `icons/folder.png`.
+Keep the PNGs with the theme even when using `assets.gfx`.
+
+Use up to 48 unique **32×32 PNGs**, each at most **64 KiB**. Use the folder's
+last name as the filename stem, up to 63 UTF-8 bytes. ASCII letter case,
+spaces, hyphens, underscores and periods are ignored. For example,
+`puzzle-games.png` matches `Puzzle Games`. Keep this directory for sprites only.
+Gloam checks at most 128 directory entries and ignores malformed pictures.
+
+An explicit browser icon takes priority, followed by the folder's own
+`icon.png`. Gloam then checks for the exact normalized name in the theme,
+followed by a console alias, the generic theme folder and the built-in symbol.
+Hidden folders still follow **Show hidden**. The cover and tab icons are separate.
+
+| Theme file | Additional folder names |
+|---|---|
+| `gba.png`, `gbc.png`, `gb.png` | Game Boy Advance, Game Boy Color, Game Boy |
+| `nds.png`, `dsiware.png` | Nintendo DS or DS, Nintendo DSiWare |
+| `nes.png`, `snes.png` | Nintendo Entertainment System or Famicom, Super Nintendo or Super Famicom |
+| `genesis.png` | Mega Drive, Sega Mega Drive, Sega Genesis |
+| `gg.png`, `sms.png` | Game Gear, Master System, with or without Sega |
+| `pce.png`, `ngp.png`, `ws.png` | PC Engine or TurboGrafx-16, Neo Geo Pocket, WonderSwan |
+| `homebrew.png`, `c64.png`, `cpc.png` | Homebrew Games, Commodore 64, Amstrad CPC |
+| `atari.png`, `spectrum.png` | Atari 2600, ZX Spectrum |
+
+All eleven bundled themes include standard icon sets. Dedicated navigation art
 is authored on a 16-pixel grid and stored at 32×32 with nearest-neighbour scaling,
 so it remains readable in the 16-pixel dock. Copper uses a workshop, handheld,
 wrench and record; Prism uses an arcade cabinet, joystick, blocks and headphones.
