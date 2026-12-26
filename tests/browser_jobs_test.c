@@ -1,6 +1,7 @@
 #include "app.h"
 #include "browser.h"
 #include "directory_scan.h"
+#include "folder_cache.h"
 #include "icons.h"
 #include "item_preferences.h"
 #include "paths.h"
@@ -258,6 +259,32 @@ int main(int argc, char **argv)
     assert(found_cover_folder);
     app_category(&app, CATEGORY_GAMES);
     assert(app.entry_count == 512 && app.truncated);
+    static FolderCache cache;
+    folder_cache_attach(&app, &cache);
+    browser_refresh(&app);
+    app.locations[CATEGORY_GAMES].selected = 17;
+    Entry original = app.entries[17];
+    strcpy(app.entries[17].internal_title, "stale");
+    app.entries[17].artwork_hint = 3;
+    app_category(&app, CATEGORY_FILES);
+    unsigned cold_reads = total_reads, cold_opens = scan_opens;
+    app_category(&app, CATEGORY_GAMES);
+    assert(cache.hits == 1 && scan_opens == cold_opens && total_reads == cold_reads);
+    assert(app.truncated && app.entry_count == ENTRY_CAP &&
+           !strcmp(app_selected(&app)->path, original.path));
+    assert(!app.entries[17].internal_title[0] && !app.entries[17].artwork_hint);
+    app.show_hidden = true;
+    app_category(&app, CATEGORY_GAMES);
+    assert(scan_opens == cold_opens + 1);
+    app.frame_count += 1800;
+    app_category(&app, CATEGORY_GAMES);
+    assert(scan_opens == cold_opens + 2);
+    browser_refresh(&app);
+    assert(scan_opens == cold_opens + 3);
+    app.show_hidden = false;
+    app.locations[CATEGORY_GAMES].selected = 0;
+    folder_cache_attach(&app, NULL);
+    app_scan(&app);
     ItemPreferences item;
     item_preferences_display_clear();
     unsigned baseline_probes = item_probes, baseline_layout = storage_layout_reads;

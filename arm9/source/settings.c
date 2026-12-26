@@ -13,6 +13,7 @@
 #include "configuration_reset.h"
 #include "dashboard.h"
 #include "diagnostics.h"
+#include "folder_cache.h"
 #include "game_options.h"
 #include "grid.h"
 #include "icons.h"
@@ -959,6 +960,7 @@ void settings_activate(App *app)
                   sizeof app->settings.status);
         return;
     case OPT_CLEAR_CACHES:
+        folder_cache_clear(app);
         icons_reset(app);
         artwork_cache_clear();
         app_reset_preview(app);

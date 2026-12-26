@@ -9,6 +9,7 @@
 #include "cheats.h"
 #include "dashboard.h"
 #include "diagnostics.h"
+#include "folder_cache.h"
 #include "frame_pacing.h"
 #include "game_options.h"
 #include "grid.h"
@@ -55,6 +56,7 @@
 #include <time.h>
 #include <unistd.h>
 static App app;
+static FolderCache folders;
 static uint16_t top[256 * 192] __attribute__((aligned(32)));
 static uint16_t bottom[256 * 192] __attribute__((aligned(32)));
 static int music_channel = -1, effect_channel = -1;
@@ -545,6 +547,7 @@ int main(int argc, char **argv)
     image_job_set_clock(artwork_clock, 263, 128); /* Target about 8 ms per slice. */
     artwork_cache_enable_async(true);
     app.storage_clock = storage_clock;
+    folder_cache_attach(&app, &folders);
     diagnostics_observe_hardware(CP15_GetControl(), CP15_GetDataCachable(),
                                  CP15_GetInstructionCachable(), app.dsi_mode ? REG_SCFG_CLK : 0);
     int applied_scroll_speed = -1;
@@ -897,6 +900,8 @@ int main(int argc, char **argv)
             path_copy(root, app.root, sizeof root);
             bool dsi = app.dsi_mode;
             app_init(&app, root, true, dsi);
+            app.storage_clock = storage_clock;
+            folder_cache_attach(&app, &folders);
             startup_cancel(&app);
             path_copy(app.message, result, sizeof app.message);
             app_panel(&app, PANEL_MESSAGE);

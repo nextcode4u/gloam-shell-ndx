@@ -1,6 +1,7 @@
+#include "folder_cache.h"
 /* Bounded INI launch profiles shared by icons and homebrew routing. */
-#include "associations.h"
 #include "arguments.h"
+#include "associations.h"
 #include "icons.h"
 #include "item_preferences.h"
 #include "paths.h"
@@ -146,6 +147,7 @@ static void load_user(App *app);
 
 void associations_load(App *app)
 {
+    folder_cache_clear(app);
     app->association_count = 0;
     load_user(app);
     char directory[PATH_CAP];

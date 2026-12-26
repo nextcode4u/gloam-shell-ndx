@@ -2,6 +2,7 @@
 #define FRONTEND_BROWSER_H
 #include "types.h"
 void app_scan(App *app);
+void browser_navigate(App *app);
 void browser_batch(App *app, int direction);
 void browser_scan_cancel(App *app);
 void browser_scan_begin(App *app);

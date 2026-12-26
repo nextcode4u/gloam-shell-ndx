@@ -7,6 +7,7 @@
 #include "directory_scan.h"
 #include "entry_sort.h"
 #include "file_types.h"
+#include "folder_cache.h"
 #include "grid.h"
 #include "icons.h"
 #include "installed_titles.h"
@@ -138,6 +139,7 @@ void browser_scan_begin(App *app)
         location->batch = 0;
         app_mark_navigation_dirty(app);
     }
+    folder_cache_forget(app, location->path);
     app->scan_directory = app->storage_ready ? directory_scan_open(location->path) : NULL;
     app->directory_error = !app->scan_directory;
     icons_rebind(app);
@@ -152,6 +154,7 @@ static int restore_index(const App *app, int count)
             return i;
     return -1;
 }
+static void publish_scan(App *app);
 static void finish_scan(App *app)
 {
     directory_scan_close(app->scan_directory);
@@ -169,6 +172,12 @@ static void finish_scan(App *app)
         app_mark_navigation_dirty(app);
         return;
     }
+    folder_cache_store(app);
+    publish_scan(app);
+}
+static void publish_scan(App *app)
+{
+    Location *location = &app->locations[app->category];
     app->entry_count = app->scan_count;
     int (*comparators[])(const void *, const void *) = {compare_names, compare_names_desc,
                                                         compare_types, compare_modified};
@@ -305,6 +314,21 @@ bool browser_shortcut_hidden(const App *app, const char *path, bool folder)
         component = end + 1;
     }
     return false;
+}
+
+void browser_navigate(App *app)
+{
+    const Location *loc = &app->locations[app->category];
+    if (app->category != CATEGORY_HOME && app->category != CATEGORY_SYSTEM && app->folders &&
+        path_is_within_root(loc->path, tabs_browse_root(app, app->category))) {
+        browser_scan_cancel(app);
+        if (folder_cache_restore(app)) {
+            app_reset_preview(app);
+            publish_scan(app);
+            return;
+        }
+    }
+    app_scan(app);
 }
 
 void app_scan(App *app)
@@ -506,6 +530,7 @@ void browser_restore_selection(App *app, const char *path)
 
 void browser_refresh(App *app)
 {
+    folder_cache_clear(app);
     icons_reset(app);
     if (app->category == CATEGORY_SYSTEM && app->installed_open) {
         installed_catalog_cancel(&app->installed_catalog);

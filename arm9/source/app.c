@@ -13,6 +13,7 @@
 #include "configuration_reset.h"
 #include "dashboard.h"
 #include "diagnostics.h"
+#include "folder_cache.h"
 #include "game_options.h"
 #include "grid.h"
 #include "icons.h"
@@ -251,7 +252,7 @@ void app_select_category(App *app, int c)
 void app_category(App *app, int c)
 {
     app_select_category(app, c);
-    app_scan(app);
+    browser_navigate(app);
     app_mark_navigation_dirty(app);
 }
 
@@ -529,7 +530,7 @@ void app_open(App *app)
         remember_folder(app);
         path_copy(location->path, path, PATH_CAP);
         recall_folder(app);
-        app_scan(app);
+        browser_navigate(app);
         app_mark_navigation_dirty(app);
         return;
     }
@@ -714,7 +715,7 @@ void app_back(App *app)
             path_copy(location->path, root, PATH_CAP);
     }
     recall_folder(app);
-    app_scan(app);
+    browser_navigate(app);
     browser_restore_selection(app, child);
     app_mark_navigation_dirty(app);
 }

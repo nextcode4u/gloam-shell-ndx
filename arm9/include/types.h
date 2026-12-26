@@ -469,6 +469,7 @@ typedef struct {
     unsigned tab_config_skipped;
     int category;
     Entry entries[ENTRY_CAP];
+    struct FolderCache *folders;
     void *scan_directory; /* DIR owned by browser.c; never accessed by rendering. */
     int scan_count;
     unsigned scan_visited, scan_eligible;

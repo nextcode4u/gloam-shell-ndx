@@ -4,6 +4,7 @@
 #include "artwork_disk_cache.h"
 #include "audio.h"
 #include "browser.h"
+#include "folder_cache.h"
 #include "icons.h"
 #include "inspection.h"
 #include "installed_titles.h"
@@ -17,6 +18,7 @@ void storage_observe(App *app, bool present)
     app->storage_card_present = present;
     if (present || !app->storage_ready)
         return;
+    folder_cache_clear(app);
     browser_scan_cancel(app);
     inspection_close(app);
     library_search_close(app);
