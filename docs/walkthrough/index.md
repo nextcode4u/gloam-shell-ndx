@@ -27,7 +27,7 @@ Start with Gloam open on your DSi. Follow along with any game you own. **Lunar A
 
 [Try a theme](themes.md)
 
-[Switch save slots](games.md#try-a-separate-save)
+[Switch save slots](games.md#share-one-rom-without-sharing-progress)
 
 [Choose a cover](artwork.md)
 
