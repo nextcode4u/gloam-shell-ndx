@@ -77,6 +77,15 @@ def prepare(root):
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text('Original non-runnable test data.\n')
+    direct = [(f'roms/Nintendo DS/E/Echo {n:02}.nds', 0) for n in range(17)]
+    direct += [('roms/Nintendo DS/E/Extras/Echo Demo.nds', 0),
+               ('roms/Nintendo DS/E2/Echo Two.nds', 0),
+               ('roms/Nintendo DS/E/Echo hidden.nds', 1),
+               ('roms/Nintendo DS/E/Echo system.nds', 2),
+               ('roms/Nintendo DS/E/icon.png', 0),
+               ('media/Echo song.mp3', 0)]
+    (root / 'directory.gli').write_bytes(blocked_package(direct))
+    (root / 'directory-old.gli').write_bytes(package(direct))
     (root / "legacy.gli").write_bytes(package(rows))
     plugins = root / '_nds/dsi-frontend/plugins'
     plugins.mkdir()

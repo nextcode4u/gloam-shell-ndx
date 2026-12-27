@@ -13,6 +13,7 @@ typedef struct {
 } SearchKeyBox;
 SearchKeyBox library_search_key_box(unsigned index);
 char library_search_key_letter(unsigned index);
+typedef enum { SEARCH_TAB, SEARCH_ALL, SEARCH_DIRECTORY } SearchScope;
 typedef struct LibrarySearch {
     void *file;
     char query[SEARCH_QUERY_CAP], scope[PATH_CAP], status[160], built[24];
@@ -26,7 +27,8 @@ typedef struct LibrarySearch {
     unsigned char required[SEARCH_FILTER_BYTES];
     bool blocked;
     unsigned page, count, selected, scroll, cursor, idle;
-    bool editing, all, pending, more, available;
+    SearchScope mode;
+    bool editing, pending, more, available;
     Panel parent;
     int parent_selection, parent_scroll;
 } LibrarySearch;

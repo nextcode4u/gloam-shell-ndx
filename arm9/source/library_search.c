@@ -194,8 +194,10 @@ bool library_search_open(App *app)
     inspection_close(app);
     startup_cancel(app);
     s->editing = true;
-    s->all = app->category == CATEGORY_HOME || app->category == CATEGORY_SYSTEM ||
-             app->category == CATEGORY_FILES;
+    s->mode = app->category == CATEGORY_HOME || app->category == CATEGORY_SYSTEM ||
+                      app->category == CATEGORY_FILES
+                  ? SEARCH_ALL
+                  : SEARCH_TAB;
     path_copy(s->scope, tabs_browse_root(app, app->category), PATH_CAP);
     app->rail_focus = false;
     app->panel = PANEL_NONE;
@@ -283,7 +285,7 @@ static void prepare_filter(const App *app)
     LibrarySearch *s = app->search;
     memset(s->required, 0, sizeof s->required);
     filter_text(s->required, s->query, true);
-    if (!s->all && path_is_within_root(s->scope, app->root)) {
+    if (s->mode != SEARCH_ALL && path_is_within_root(s->scope, app->root)) {
         const char *relative = s->scope + strlen(app->root);
         while (*relative == '/')
             relative++;
@@ -406,8 +408,13 @@ static bool hidden_folder(const App *app, const char *path, const char *root)
 }
 static bool allowed(const App *app, const char *path, unsigned flags)
 {
+    const LibrarySearch *s = app->search;
     // Older SD Setup indexes can still contain folder artwork.
     const char *leaf = strrchr(path, '/');
+    // Match the entire parent, never a sibling prefix or a nested folder.
+    if (s->mode == SEARCH_DIRECTORY && (!leaf || (size_t)(leaf - path) != strlen(s->scope) ||
+                                        strncasecmp(path, s->scope, (size_t)(leaf - path))))
+        return false;
     if (!strcasecmp(leaf ? leaf + 1 : path, "icon.png"))
         return false;
     if ((!app->show_hidden && (flags & 1)) || (!app->show_system && (flags & 2)))
@@ -416,7 +423,7 @@ static bool allowed(const App *app, const char *path, unsigned flags)
         if (i == CATEGORY_SYSTEM || i == CATEGORY_FILES)
             continue;
         const char *root = app->tabs[i].home;
-        if (!app->search->all && strcmp(root, app->search->scope))
+        if (s->mode != SEARCH_ALL && app->category != CATEGORY_FILES && i != app->category)
             continue;
         if (path_is_within_root(path, root) && !hidden_folder(app, path, root))
             return !app->filter_recognized || browser_recognizes_file(app, path);
@@ -556,17 +563,45 @@ void library_search_erase(App *app)
     s->query[length] = 0;
     changed(app);
 }
+static bool directory_available(const App *app)
+{
+    if (app->category == CATEGORY_HOME || app->category == CATEGORY_SYSTEM)
+        return false;
+    const char *path = app->locations[app->category].path;
+    if (app->category != CATEGORY_FILES)
+        return path_is_within_root(path, tabs_browse_root(app, app->category));
+    // Files has no assigned library. Restrict it to indexed roots.
+    for (int i = CATEGORY_GAMES; i < app->tab_count; i++)
+        if (i != CATEGORY_FILES && i != CATEGORY_SYSTEM &&
+            path_is_within_root(path, app->tabs[i].home))
+            return true;
+    return false;
+}
+
 void library_search_scope(App *app)
 {
-    if (!app->search)
+    LibrarySearch *s = app->search;
+    if (!s || !s->available)
         return;
-    if (!strcmp(app->search->scope, app->root)) {
-        strcpy(app->search->status, "This tab has no folder; search uses all libraries.");
+    if (s->mode == SEARCH_TAB || (s->mode == SEARCH_DIRECTORY && app->category == CATEGORY_FILES)) {
+        s->mode = SEARCH_ALL;
+    } else if (s->mode == SEARCH_ALL && directory_available(app)) {
+        s->mode = SEARCH_DIRECTORY;
+        path_copy(s->scope, app->locations[app->category].path, PATH_CAP);
+        size_t length = strlen(s->scope);
+        while (length && s->scope[length - 1] == '/')
+            s->scope[--length] = 0;
+    } else if (app->category != CATEGORY_HOME && app->category != CATEGORY_SYSTEM &&
+               app->category != CATEGORY_FILES) {
+        s->mode = SEARCH_TAB;
+        path_copy(s->scope, tabs_browse_root(app, app->category), PATH_CAP);
+    } else {
+        strcpy(s->status, "Open a folder in an indexed library for Directory search.");
         return;
     }
-    app->search->all = !app->search->all;
     changed(app);
 }
+
 void library_search_move(App *app, int dx, int dy)
 {
     LibrarySearch *s = app->search;

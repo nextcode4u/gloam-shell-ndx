@@ -5,6 +5,13 @@
 #include <stdio.h>
 #include <string.h>
 
+static const char *empty_query(const LibrarySearch *s)
+{
+    return s->mode == SEARCH_DIRECTORY ? "(files in this directory)"
+           : s->mode == SEARCH_TAB     ? "(files in this tab)"
+                                       : "(all indexed files)";
+}
+
 static void search_keyboard(const LibrarySearch *s, ThemePalette p, uint16_t *bottom)
 {
     draw_rectangle(bottom, 0, 22, 256, 148, p.bg);
@@ -18,7 +25,7 @@ static void search_keyboard(const LibrarySearch *s, ThemePalette p, uint16_t *bo
     if (*start)
         draw_text_scrolling(bottom, 8, 26, start, p.text, 238, 0, false);
     else
-        draw_text_scrolling(bottom, 14, 26, "(all indexed files)", p.muted, 230, 0, false);
+        draw_text_scrolling(bottom, 14, 26, empty_query(s), p.muted, 230, 0, false);
     draw_rectangle(bottom, 8 + width, 25, 2, 16, p.accent);
     for (unsigned i = 0; i < SEARCH_KEYS; i++) {
         SearchKeyBox box = library_search_key_box(i);
@@ -48,9 +55,13 @@ void library_search_render(const App *app, uint16_t *top, uint16_t *bottom)
                  themes_header_color(theme, p.text), 232);
     draw_text(top, 10, 31, s->built, p.muted, 33);
     draw_text_block(top, 10, 51, s->status, p.text, 231, 93);
-    draw_text(top, 10, 96, s->all ? "All configured libraries" : "This tab's library", p.accent,
-              33);
-    draw_text_scrolling(top, 10, 113, s->all ? "Games, Apps, Media and custom folders" : s->scope,
+    draw_text(top, 10, 96,
+              s->mode == SEARCH_ALL         ? "All configured libraries"
+              : s->mode == SEARCH_DIRECTORY ? "Directory (this folder only)"
+                                            : "This tab's library",
+              p.accent, 33);
+    draw_text_scrolling(top, 10, 113,
+                        s->mode == SEARCH_ALL ? "Games, Apps, Media and custom folders" : s->scope,
                         p.muted, 236, s->idle, !app->reduced_motion);
     if (s->selected < s->count) {
         const char *path = s->results[s->selected], *name = strrchr(path, '/');
@@ -66,12 +77,16 @@ void library_search_render(const App *app, uint16_t *top, uint16_t *bottom)
     draw_text(top, 10, 176, info, themes_footer_color(theme, p.muted), 33);
     draw_heading(theme, bottom, 10, 7, s->editing ? "Search words" : "Results",
                  themes_header_color(theme, p.text), 164);
-    draw_text(bottom, 181, 8, s->all ? "[All]" : "[Tab]", themes_header_color(theme, p.accent), 9);
+    draw_text(bottom, 181, 8,
+              s->mode == SEARCH_ALL         ? "[All]"
+              : s->mode == SEARCH_DIRECTORY ? "[Dir]"
+                                            : "[Tab]",
+              themes_header_color(theme, p.accent), 9);
     if (s->editing) {
         search_keyboard(s, p, bottom);
     } else {
-        draw_text_scrolling(bottom, 10, 29, *s->query ? s->query : "(all indexed files)", p.accent,
-                            236, s->idle, !app->reduced_motion);
+        draw_text_scrolling(bottom, 10, 29, *s->query ? s->query : empty_query(s), p.accent, 236,
+                            s->idle, !app->reduced_motion);
         DrawList list =
             draw_list_begin(app, s->selected, s->scroll, 48, 18, 6, app->panel == PANEL_NONE);
         draw_list_paint(&list, theme, bottom, s->selected, s->count, 8, 240, false);

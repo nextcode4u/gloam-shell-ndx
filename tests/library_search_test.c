@@ -149,6 +149,77 @@ static void index_failures(const char *root)
     assert(app.search->available && app.search->count == 1);
     library_search_close(&app);
 }
+static void directory_search(const char *root)
+{
+    char folder[PATH_CAP];
+    assert(path_join(folder, root, "roms/Nintendo DS/E"));
+    app.show_hidden = app.show_system = false;
+    app.filter_recognized = false;
+    app_category(&app, CATEGORY_GAMES);
+    Location previous = app.locations[CATEGORY_GAMES];
+    path_copy(app.locations[CATEGORY_GAMES].path, folder, PATH_CAP);
+    for (int legacy = 0; legacy < 2; legacy++) {
+        install(root, legacy ? "directory-old.gli" : "directory.gli");
+        unsigned opens = directory_opens;
+        assert(library_search_open(&app) && app.search->mode == SEARCH_TAB);
+        query("echo");
+        library_search_page(&app, 1);
+        finish();
+        assert(app.search->count == 3);
+        library_search_scope(&app);
+        assert(app.search->mode == SEARCH_ALL && app.search->page == 0 && !app.search->count);
+        library_search_start(&app);
+        assert(app.search->pending);
+        library_search_touch(&app, 202, 10);
+        assert(app.search->mode == SEARCH_DIRECTORY && !app.search->pending && !app.search->file);
+        assert(!strcmp(app.search->scope, folder) && !strcmp(app.search->query, "echo"));
+        library_search_start(&app);
+        finish();
+        assert(app.search->count == 16 && app.search->more);
+        library_search_page(&app, 1);
+        finish();
+        assert(app.search->count == 1 && strstr(app.search->results[0], "/E/Echo 16.nds"));
+        query("");
+        library_search_page(&app, 1);
+        finish();
+        assert(app.search->count == 1 && !app.search->more);
+        query("demo");
+        assert(!app.search->count);
+        library_search_scope(&app);
+        assert(app.search->mode == SEARCH_TAB);
+        library_search_start(&app);
+        finish();
+        assert(app.search->count == 1 && directory_opens == opens);
+        library_search_close(&app);
+    }
+    app.locations[CATEGORY_GAMES] = previous;
+    app_category(&app, CATEGORY_FILES);
+    previous = app.locations[CATEGORY_FILES];
+    path_copy(app.locations[CATEGORY_FILES].path, root, PATH_CAP);
+    assert(library_search_open(&app));
+    library_search_scope(&app);
+    assert(app.search->mode == SEARCH_ALL);
+    library_search_close(&app);
+    path_copy(app.locations[CATEGORY_FILES].path, folder, PATH_CAP);
+    assert(library_search_open(&app));
+    library_search_scope(&app);
+    assert(app.search->mode == SEARCH_DIRECTORY);
+    query("two");
+    assert(!app.search->count);
+    library_search_scope(&app);
+    assert(app.search->mode == SEARCH_ALL);
+    query("two");
+    assert(app.search->count == 1);
+    library_search_close(&app);
+    app.locations[CATEGORY_FILES] = previous;
+    app_category(&app, CATEGORY_HOME);
+    assert(library_search_open(&app));
+    library_search_scope(&app);
+    assert(app.search->mode == SEARCH_ALL);
+    library_search_close(&app);
+    install(root, "valid.gli");
+}
+
 int main(int argc, char **argv)
 {
     assert(argc == 2);
@@ -250,10 +321,10 @@ int main(int argc, char **argv)
     assert(path_join(app.tabs[direct].home, app.root, "roms/SAVES"));
     query("SaveNeedle");
     assert(app.search->count == 1);
-    app.search->all = false;
+    app.search->mode = SEARCH_TAB;
     query("SaveNeedle");
     assert(!app.search->count); /* Games still hides that descendant. */
-    app.search->all = true;
+    app.search->mode = SEARCH_ALL;
     path_copy(app.tabs[direct].home, previous_root, PATH_CAP);
     query("VisibleNeedle");
     assert(app.search->count == 1);
@@ -420,11 +491,18 @@ int main(int argc, char **argv)
     app_back(&app);
     assert(!app.search && app.panel == PANEL_ACTIONS && app.panel_selection == 2);
     app_panel_close(&app);
+    directory_search(root);
     /* Custom roots bound search and locate chooses the most specific tab. */
     int collection = tabs_find(&app, "collection");
     assert(collection >= CATEGORY_COUNT);
     app_category(&app, collection);
-    assert(library_search_open(&app) && !app.search->all);
+    assert(library_search_open(&app) && app.search->mode == SEARCH_TAB);
+    library_search_scope(&app);
+    library_search_scope(&app);
+    assert(app.search->mode == SEARCH_DIRECTORY);
+    query("Scoped");
+    assert(!app.search->count);
+    library_search_scope(&app);
     query("Escape");
     assert(!app.search->count); /* A similarly named sibling is outside this tab. */
     query("Scoped");
