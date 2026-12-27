@@ -198,6 +198,8 @@ enum {
 };
 typedef struct {
     int values[GAME_OPTION_COUNT];
+    char slot_names[10][16];
+    unsigned char ask_slot;
 } GameOptions;
 typedef struct {
     bool open, defaults;

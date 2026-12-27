@@ -713,7 +713,9 @@ int main(int argc, char **argv)
             if (repeat & KEY_RIGHT || down & KEY_A)
                 game_editor_adjust(&app, 1);
             if (down & KEY_Y) {
-                game_options_defaults(&app.game_editor.options, !app.game_editor.defaults);
+                GameOptions reset;
+                game_options_defaults(&reset, !app.game_editor.defaults);
+                memcpy(app.game_editor.options.values, reset.values, sizeof reset.values);
                 app.game_editor.text_started_frame = app.frame_count;
             }
         } else if (app.themes.open) {

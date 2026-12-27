@@ -15,6 +15,7 @@ static const int minimum[] = {-1, -1, -1, -1, -1, -1, 0, -1, 0, -1, -1, -1, -1, 
 static const int maximum[] = {1, 1, 1, 1, 1, 7, 9, 10, 5, 30, 2, 1, GAME_REGION_KOREA, 1};
 void game_options_defaults(GameOptions *options, bool inherit)
 {
+    memset(options, 0, sizeof *options);
     for (int i = 0; i < GAME_OPTION_COUNT; i++)
         options->values[i] = inherit ? GAME_INHERIT : minimum[i];
 }
@@ -51,8 +52,20 @@ typedef enum {
     RECORD_PROTECTED,
     RECORD_VALID
 } RecordStatus;
+static bool valid_name(const char *s)
+{
+    for (int i = 0; i < 16; i++) {
+        if (!s[i])
+            return true;
+        if ((unsigned char)s[i] < 32 || (unsigned char)s[i] > 126)
+            return false;
+    }
+    return false;
+}
+
 static RecordStatus read_record(const char *file_path, const char *key, GameOptions *options)
 {
+    game_options_defaults(options, true);
     FILE *file = fopen(file_path, "rb");
     if (!file)
         return errno == ENOENT ? RECORD_MISSING : RECORD_UNREADABLE;
@@ -97,6 +110,20 @@ static RecordStatus read_record(const char *file_path, const char *key, GameOpti
             field = 1;
             identity = !strcmp(value, key);
             foreign |= *value && !identity;
+        } else if (!strcmp(line, "ask_slot")) {
+            field = GAME_OPTION_COUNT + 2;
+            if (strcmp(value, "1") && strcmp(value, "0"))
+                valid = false;
+            else
+                options->ask_slot = value[0] == '1';
+        } else if (!strncmp(line, "slot_name_", 10) && line[10] >= '0' && line[10] <= '9' &&
+                   !line[11]) {
+            int index = line[10] - '0';
+            field = GAME_OPTION_COUNT + 3 + index;
+            if (!valid_name(value))
+                valid = false;
+            else
+                strcpy(options->slot_names[index], value);
         } else {
             int i;
             for (i = 0; i < GAME_OPTION_COUNT && strcmp(line, keys[i]); i++) {
@@ -167,6 +194,11 @@ bool game_options_write(const char *root, const char *path, const GameOptions *o
         if (options->values[i] != GAME_INHERIT &&
             (options->values[i] < minimum[i] || options->values[i] > maximum[i]))
             return false;
+    for (int slot = 0; slot < 10; slot++)
+        if (!valid_name(options->slot_names[slot]))
+            return false;
+    if (options->ask_slot > 1)
+        return false;
     char key[PATH_CAP], current[PATH_CAP], temporary[PATH_CAP], backup[PATH_CAP], dir[PATH_CAP];
     if (!record_identity(root, path, key) || !path_prepare_preferences_directory(root) ||
         !path_preferences_file(dir, root, "games"))
@@ -188,7 +220,9 @@ bool game_options_write(const char *root, const char *path, const GameOptions *o
                 return false;
             recovered = true;
         }
-        if (!recovered && !memcmp(existing.values, options->values, sizeof existing.values))
+        if (!recovered && !memcmp(existing.values, options->values, sizeof existing.values) &&
+            existing.ask_slot == options->ask_slot &&
+            !memcmp(existing.slot_names, options->slot_names, sizeof existing.slot_names))
             return true;
     }
     FILE *file = fopen(temporary, "w");
@@ -197,6 +231,11 @@ bool game_options_write(const char *root, const char *path, const GameOptions *o
     fprintf(file, "version=1\ncontent=%s\n", key);
     for (int i = 0; i < GAME_OPTION_COUNT; i++)
         fprintf(file, "%s=%d\n", keys[i], options->values[i]);
+    if (options->ask_slot)
+        fprintf(file, "ask_slot=1\n");
+    for (int slot = 0; slot < 10; slot++)
+        if (*options->slot_names[slot])
+            fprintf(file, "slot_name_%d=%s\n", slot, options->slot_names[slot]);
     bool written = !ferror(file);
     if (fclose(file))
         written = false;
@@ -225,6 +264,10 @@ static bool effective_options(const char *root, const char *path, GameOptions *o
         RecordStatus status = load_options(root, layer ? path : "", &record, false);
         if (status != RECORD_VALID && status != RECORD_MISSING && require_readable)
             return false;
+        if (layer && status == RECORD_VALID) {
+            effective.ask_slot = record.ask_slot;
+            memcpy(effective.slot_names, record.slot_names, sizeof effective.slot_names);
+        }
         if (status == RECORD_VALID)
             for (int i = 0; i < GAME_OPTION_COUNT; i++)
                 if (record.values[i] != GAME_INHERIT) {
