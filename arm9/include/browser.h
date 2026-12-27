@@ -14,6 +14,7 @@ void browser_reflow(App *app);
 /* Geometry only: selection changes keep the current folder's artwork cache. */
 void browser_ensure_visible(App *app);
 void browser_refresh(App *app);
+void browser_filters_changed(App *app);
 void browser_restore_selection(App *app, const char *path);
 /* Explicit search result: locate across bounded folder batches, never launch. */
 bool browser_reveal_file(App *app, const char *path);

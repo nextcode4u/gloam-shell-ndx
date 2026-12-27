@@ -286,11 +286,12 @@ void browser_scan_step(App *app)
     }
 }
 
-static bool path_hidden(const App *app, const char *path, bool folder, bool special)
+static bool path_hidden(const App *app, const char *root, const char *path, bool folder,
+                        bool special)
 {
-    if (!path_is_within_root(path, app->root))
+    if (!path_is_within_root(path, root))
         return false;
-    const char *part = path + strlen(app->root);
+    const char *part = path + strlen(root);
     while (*part == '/')
         part++;
     char prefix[PATH_CAP];
@@ -324,17 +325,41 @@ static bool path_hidden(const App *app, const char *path, bool folder, bool spec
 
 bool browser_shortcut_hidden(const App *app, const char *path, bool folder)
 {
-    return path_hidden(app, path, folder, true);
+    return path_hidden(app, app->root, path, folder, true);
 }
 
 bool browser_search_hidden(const App *app, const char *path)
 {
     // Search already checks save and BIOS folders relative to each configured root.
-    return path_hidden(app, path, false, false);
+    return path_hidden(app, app->root, path, false, false);
+}
+
+void browser_filters_changed(App *app)
+{
+    // Defer FAT lookups for inactive tabs. Explicit library roots remain accessible.
+    for (int tab = CATEGORY_GAMES; tab < app->tab_count; tab++)
+        app->check_location[tab] =
+            tab != CATEGORY_SYSTEM && strcmp(app->locations[tab].path, tabs_browse_root(app, tab));
+}
+
+static void check_restored_location(App *app)
+{
+    int tab = app->category;
+    if (!app->storage_ready || !app->check_location[tab])
+        return;
+    app->check_location[tab] = false;
+    Location *loc = &app->locations[tab];
+    const char *root = tabs_browse_root(app, tab);
+    if (path_hidden(app, root, loc->path, true, true)) {
+        path_copy(loc->path, root, PATH_CAP);
+        loc->selected = loc->scroll = loc->batch = 0;
+        app_mark_navigation_dirty(app);
+    }
 }
 
 void browser_navigate(App *app)
 {
+    check_restored_location(app);
     const Location *loc = &app->locations[app->category];
     if (app->category != CATEGORY_HOME && app->category != CATEGORY_SYSTEM && app->folders &&
         path_is_within_root(loc->path, tabs_browse_root(app, app->category))) {
@@ -357,6 +382,7 @@ void browser_navigate(App *app)
 
 void app_scan(App *app)
 {
+    check_restored_location(app);
     browser_scan_cancel(app);
     app->entry_count = 0;
     app->truncated = false;

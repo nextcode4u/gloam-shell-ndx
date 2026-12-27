@@ -342,6 +342,17 @@ int main(int argc, char **argv)
                "[tab.nested]\npath=roms/A/Sub\n");
     char state[4096];
     snprintf(state, sizeof state,
+             "version=1\nactive_tab=games\nlocation=1,4,2,%s/roms/A/.setup\n"
+             "location=2,3,1,%s/roms/B/.private\nfolder_batch=games,2\nshow_hidden=0\n",
+             root, root);
+    write_file(root, "_nds/dsi-frontend/state.ini", state);
+    app_init(&restored, root, true, true);
+    assert(!strcmp(restored.locations[1].path, restored.tabs[1].home));
+    assert(!restored.locations[1].batch && restored.check_location[2]);
+    app_category(&restored, CATEGORY_APPS);
+    assert(!strcmp(restored.locations[2].path, restored.tabs[2].home));
+    assert(!restored.check_location[2]);
+    snprintf(state, sizeof state,
              "version=1\nactive_tab=games\nlocation=1,4,2,%s/roms/B\n"
              "location=2,0,0,%s/roms/B\nlocation=3,0,0,%s/roms/A\nfolder_batch=games,2\n",
              root, root, root);

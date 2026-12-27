@@ -891,6 +891,9 @@ void settings_adjust(App *app, int direction)
     default:
         return;
     }
+    if (option->id == OPT_HIDDEN || option->id == OPT_SYSTEM_FILES ||
+        option->id == OPT_HIDE_SAVES || option->id == OPT_HIDE_BIOS)
+        browser_filters_changed(app);
     if (refresh)
         browser_refresh(app);
     app_mark_preferences_dirty(app);
@@ -1003,6 +1006,7 @@ void settings_activate(App *app)
         app->internal_titles = false;
         app->title_language = 1;
         app->scroll_speed = SCROLL_NORMAL;
+        browser_filters_changed(app);
         browser_refresh(app);
         app_mark_preferences_dirty(app);
         path_copy(app->settings.status, "Browser options restored", sizeof app->settings.status);

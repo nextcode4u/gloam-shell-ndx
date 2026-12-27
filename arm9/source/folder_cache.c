@@ -197,7 +197,8 @@ static const char *destination(const App *app)
             tab == CATEGORY_FILES)
             return NULL;
         const Location *loc = &app->locations[tab];
-        if (loc->batch || !path_is_within_root(loc->path, tabs_browse_root(app, tab)))
+        if (app->check_location[tab] || loc->batch ||
+            !path_is_within_root(loc->path, tabs_browse_root(app, tab)))
             return NULL;
         return loc->path;
     }

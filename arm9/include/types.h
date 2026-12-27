@@ -575,5 +575,6 @@ typedef struct {
     bool shelf_motion_fresh;
     bool artwork_resolved, artwork_hint_safe;
     unsigned artwork_reads, artwork_source_generation;
+    bool check_location[TAB_CAP];
 } App;
 #endif

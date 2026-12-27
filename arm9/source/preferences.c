@@ -336,6 +336,7 @@ static bool read_state_file(App *app, const char *filename)
         }
     }
     free(contents);
+    browser_filters_changed(app);
     /* Batch records can precede or follow locations in a hand-edited file. */
     for (int tab = 0; tab < app->tab_count; tab++)
         if (reset_locations[tab])
