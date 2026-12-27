@@ -323,13 +323,17 @@ int main(int argc, char **argv)
     folder_cache_idle(&app);
     fail_after = -1;
     assert(!cache.pending && !cache.directory && !cache.completed && home_count == app.entry_count);
-    folder_cache_clear(&app);
+    before_open = scan_opens;
+    app.frame_count += 179;
+    folder_cache_idle(&app);
+    assert(!cache.pending && scan_opens == before_open);
+    app.frame_count++;
     for (int i = 0; i < 300 && !cache.completed; i++) {
         unsigned last = total_reads;
         folder_cache_idle(&app);
         assert(total_reads - last <= 4 && app.entry_count == home_count);
     }
-    assert(cache.completed == 1 && !cache.directory);
+    assert(cache.completed == 1 && !cache.directory && scan_opens == before_open + 1);
     before_open = scan_opens;
     before_read = total_reads;
     app_category(&app, CATEGORY_GAMES);

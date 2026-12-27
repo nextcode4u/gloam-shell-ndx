@@ -206,6 +206,8 @@ static const char *destination(const App *app)
 
 void folder_cache_idle(App *app)
 {
+    if (app->folders && !app->folders->pending && app->selection_idle_frames < 45)
+        app->folders->attempted[0] = 0;
     if (!enabled(app) || app->scan_directory || app->settings.open || app->panel != PANEL_NONE ||
         app->updates.busy || app->updates.requested || app->launch_requested || app->startup_due ||
         app->rail_focus || app->navigation_held || app->selection_idle_frames < 45 ||
@@ -221,16 +223,25 @@ void folder_cache_idle(App *app)
         return;
     }
     if (!c->pending) {
-        if (!strcmp(c->attempted, path))
+        bool same = !strcmp(c->attempted, path) && c->attempt_filters == filters(app);
+        // One retry after a quiet interval. Never poll an empty or oversized folder.
+        if (same && (!c->retry || c->retried || app->frame_count - c->failed_at < 180u))
             return;
         Location loc = {0};
         path_copy(loc.path, path, sizeof loc.path);
         if (find(app, &loc) || (fresh(app, &c->slots[0]) && fresh(app, &c->slots[1])))
             return;
+        c->retried = same;
+        c->retry = false;
+        c->attempt_filters = filters(app);
         path_copy(c->attempted, path, sizeof c->attempted);
         c->directory = directory_scan_open(path);
         if (c->directory)
             c->pending = reserve(app, &loc);
+        else {
+            c->retry = true;
+            c->failed_at = app->frame_count;
+        }
         return;
     }
     FolderSnapshot *s = c->pending;
@@ -242,6 +253,8 @@ void folder_cache_idle(App *app)
         errno = 0;
         if (!directory_scan_read(c->directory, &record)) {
             if (errno || !s->count) {
+                c->retry = errno != 0;
+                c->failed_at = app->frame_count;
                 folder_cache_stop(app);
                 return;
             }
