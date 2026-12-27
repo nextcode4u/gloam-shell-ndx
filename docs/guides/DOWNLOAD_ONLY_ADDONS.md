@@ -9,7 +9,7 @@ permission is inferred from availability, age or the absence of an explicit ban.
 
 | Application | Version | Delivery |
 | --- | --- | --- |
-| ds994a | 2.9 | Direct download; not bundled. |
+| ds994a | 3.0 | Direct download; not bundled. |
 | fastvideods | v2.4 | nextcode4u/FastVideoDSPlayer-2 compatibility fork; direct download, not bundled. |
 | gbarunner3 | hicode (third-party snapshot) | Direct download; not bundled. |
 | jenesisdsplus | v0.8.1 | Direct download; not bundled. |
@@ -24,8 +24,7 @@ permission is inferred from availability, age or the absence of an explicit ban.
 | wasabids | v0.2.6-audio-init.1 | Temporary startup-fix fork; direct download, not bundled. |
 
 DS994a and PicoDriveTWL retain their noncommercial conditions: the downloader requires
-`--noncommercial` / `-Noncommercial`. DS994a's embedded speech samples have no separately
-established redistribution grant. Other unconfirmed component terms remain
+`--noncommercial` / `-Noncommercial`. DS994a 3.0 uses an optional 32 KiB `spchrom.bin` in `/roms/bios/` for built-in speech. Other unconfirmed component terms remain
 recorded in the [dependency lock](../../config/addon-dependencies.json).
 
 GBARunner3's direct argv path is statically verified in the supplied core, but

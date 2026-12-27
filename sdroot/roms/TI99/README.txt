@@ -21,7 +21,7 @@ addons.zip/addon-installer, or install directly from upstream. Existing files
 are preserved by default.
 
 Upstream: https://github.com/wavemotion-dave/DS994a
-Release: https://github.com/wavemotion-dave/DS994a/releases/tag/2.9
+Release: https://github.com/wavemotion-dave/DS994a/releases/tag/3.0
 
 Launch the matching cartridge or start DS994a, then use its disk menu to mount
 the image. Some disks require the disk-controller firmware. Keep matching

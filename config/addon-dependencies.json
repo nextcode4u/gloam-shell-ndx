@@ -467,56 +467,56 @@
     {
       "id": "ds994a",
       "repository": "https://github.com/wavemotion-dave/DS994a",
-      "version": "2.9",
-      "commit": "85098fcfcaa176a919fa4f2162706ac7814ea263",
-      "release": "https://github.com/wavemotion-dave/DS994a/releases/tag/2.9",
+      "version": "3.0",
+      "commit": "3462b5e4e43219d53bda261d7853cbba84e2c745",
+      "release": "https://github.com/wavemotion-dave/DS994a/releases/tag/3.0",
       "release_assets": [
         {
           "name": "DS994a.nds",
-          "url": "https://github.com/wavemotion-dave/DS994a/releases/download/2.9/DS994a.nds"
+          "url": "https://github.com/wavemotion-dave/DS994a/releases/download/3.0/DS994a.nds"
         },
         {
           "name": "README.md",
-          "url": "https://github.com/wavemotion-dave/DS994a/releases/download/2.9/README.md"
+          "url": "https://github.com/wavemotion-dave/DS994a/releases/download/3.0/README.md"
         }
       ],
       "argv": "direct",
-      "argv_evidence": "https://github.com/wavemotion-dave/DS994a/blob/85098fcfcaa176a919fa4f2162706ac7814ea263/arm9/source/DS99.c",
+      "argv_evidence": "https://github.com/wavemotion-dave/DS994a/blob/3462b5e4e43219d53bda261d7853cbba84e2c745/arm9/source/DS99.c",
       "redistribution": "download-only",
       "license": "Noncommercial redistribution with constituent permissions/notices",
-      "distribution_notes": "Not bundled: redistribution permission or complete component coverage remains unconfirmed. Use the shared downloader to obtain the pinned files directly from their recorded upstream/host URLs. The application has no-profit terms; its embedded speech samples have no separately established grant.",
+      "distribution_notes": "Not bundled: redistribution permission or complete component coverage remains unconfirmed. Use the shared downloader to obtain the pinned files directly from their recorded upstream/host URLs. The application has no-profit terms. Built-in speech vocabulary requires an optional spchrom.bin.",
       "bios": "Requires 994aROM.bin and 994aGROM.bin in /roms/bios or /roms/ti99; 994aDISK.bin is needed for disk support.",
-      "bios_evidence": "https://github.com/wavemotion-dave/DS994a/blob/85098fcfcaa176a919fa4f2162706ac7814ea263/README.md",
-      "license_evidence": "https://github.com/wavemotion-dave/DS994a/tree/85098fcfcaa176a919fa4f2162706ac7814ea263",
+      "bios_evidence": "https://github.com/wavemotion-dave/DS994a/blob/3462b5e4e43219d53bda261d7853cbba84e2c745/README.md",
+      "license_evidence": "https://github.com/wavemotion-dave/DS994a/tree/3462b5e4e43219d53bda261d7853cbba84e2c745",
       "package": {
         "source": {
           "asset": "ds994a-source.tar.gz",
-          "url": "https://codeload.github.com/wavemotion-dave/DS994a/tar.gz/85098fcfcaa176a919fa4f2162706ac7814ea263",
-          "sha256": "af2b91ac02fef9f0e6ff2440b0f7da423bf241a496cdf07db23a9911845b34c2"
+          "url": "https://codeload.github.com/wavemotion-dave/DS994a/tar.gz/3462b5e4e43219d53bda261d7853cbba84e2c745",
+          "sha256": "52e04a258a47e6dcb2952ba747f15c67ca9102fee04b2a941a50758df3e67ca6"
         },
         "files": [
           {
             "download": {
               "asset": "ds994a-DS994a.nds",
-              "url": "https://github.com/wavemotion-dave/DS994a/releases/download/2.9/DS994a.nds",
-              "sha256": "a4e0412336702b0ee89a80db8d74022cc53c973c2aedc8bbc78df6c3bbc6a8b0"
+              "url": "https://github.com/wavemotion-dave/DS994a/releases/download/3.0/DS994a.nds",
+              "sha256": "50458b9348b59ebfe184dd26d63c61f7e9f722dd56115fe3da5f0b73c7972cff"
             },
             "format": "raw",
             "destination": "_nds/dsi-frontend/plugins/apps/DS994a.nds",
-            "sha256": "a4e0412336702b0ee89a80db8d74022cc53c973c2aedc8bbc78df6c3bbc6a8b0"
+            "sha256": "50458b9348b59ebfe184dd26d63c61f7e9f722dd56115fe3da5f0b73c7972cff"
           }
         ],
         "notices": [
           {
-            "member": "DS994a-85098fcfcaa176a919fa4f2162706ac7814ea263/README.md",
+            "member": "DS994a-3462b5e4e43219d53bda261d7853cbba84e2c745/README.md",
             "destination": "README.md"
           },
           {
-            "member": "DS994a-85098fcfcaa176a919fa4f2162706ac7814ea263/arm9/source/rpk/LICENSE-lowzip.txt",
+            "member": "DS994a-3462b5e4e43219d53bda261d7853cbba84e2c745/arm9/source/rpk/LICENSE-lowzip.txt",
             "destination": "arm9/source/rpk/LICENSE-lowzip.txt"
           },
           {
-            "member": "DS994a-85098fcfcaa176a919fa4f2162706ac7814ea263/arm9/source/rpk/LICENSE-yxml.txt",
+            "member": "DS994a-3462b5e4e43219d53bda261d7853cbba84e2c745/arm9/source/rpk/LICENSE-yxml.txt",
             "destination": "arm9/source/rpk/LICENSE-yxml.txt"
           }
         ],
@@ -575,6 +575,21 @@
             ],
             [
               "_nds/dsi-frontend/plugins/apps/994aDISK.bin"
+            ]
+          ]
+        },
+        {
+          "label": "TI speech vocabulary",
+          "scope": "optional",
+          "any_of": [
+            [
+              "roms/bios/spchrom.bin"
+            ],
+            [
+              "roms/ti99/spchrom.bin"
+            ],
+            [
+              "_nds/dsi-frontend/plugins/apps/spchrom.bin"
             ]
           ]
         }
