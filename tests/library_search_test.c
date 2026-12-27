@@ -336,59 +336,73 @@ int main(int argc, char **argv)
     assert(!app.search && app_selected(&app) && !strcmp(app_selected(&app)->path, later));
     assert(app.locations[app.category].batch == 1 && !app.launch_requested);
     assert(library_search_open(&app));
-    /* Special keys stay recognizable independently of the active font, and
-     * use the same focus ink and guarded framebuffer as ordinary keys. */
-    for (unsigned key = 40; key <= 42; key++) {
-        app.search->cursor = key;
+    assert(library_search_key_letter(app.search->cursor) == 'q');
+    static const char layout[] = "1234567890qwertyuiopasdfghjkl-zxcvbnm_./";
+    for (unsigned i = 0; i < SEARCH_KEYS; i++) {
+        SearchKeyBox k = library_search_key_box(i);
+        assert(k.x >= 0 && k.x + k.width <= 256 && k.y >= 45 && k.y + SEARCH_KEY_HEIGHT <= 170);
+        if (i < SEARCH_SPACE) {
+            library_search_touch(&app, k.x + k.width / 2, k.y + SEARCH_KEY_HEIGHT / 2);
+            assert(app.search->cursor == i && app.search->query[i] == layout[i]);
+        }
+        int y = k.y + 1;
+        app.search->cursor = i;
         draw();
-        unsigned ink_pixels = 0;
-        int x = 8 + (key - 40) * 80 + 31;
-        for (int y = 147; y < 163; y++)
-            for (int xx = x; xx < x + 16; xx++)
-                ink_pixels +=
-                    bottom.pixels[y * 256 + xx] == themes_selection_text(&app.themes.active);
-        assert(ink_pixels >= 20);
+        assert(bottom.pixels[y * 256 + k.x] == themes_palette(&app).accent);
+        if (i >= SEARCH_SPACE) {
+            unsigned ink_pixels = 0;
+            for (int row = k.y; row < k.y + SEARCH_KEY_HEIGHT; row++)
+                for (int col = k.x; col < k.x + k.width; col++)
+                    ink_pixels += bottom.pixels[row * 256 + col] == themes_palette(&app).ink;
+            assert(ink_pixels >= 20);
+        }
     }
-    app.search->cursor = 42;
+    assert(!strcmp(app.search->query, layout));
+    app.search->query[0] = 0;
+    app.search->cursor = SEARCH_SUBMIT;
     library_search_move(&app, 0, -1);
-    assert(app.search->cursor == 38); /* The key above Search's center, not the far right. */
+    assert(library_search_key_letter(app.search->cursor) == '_');
     library_search_move(&app, 0, 1);
-    assert(app.search->cursor == 42);
-    app.search->cursor = 41;
+    assert(app.search->cursor == SEARCH_SUBMIT);
+    app.search->cursor = SEARCH_ERASE;
     library_search_move(&app, 0, 1);
-    assert(app.search->cursor == 4);
-    app.search->cursor = 0;
-    library_search_touch(&app, 31, 55);   /* Right-hand gutter. */
-    library_search_touch(&app, 9, 73);    /* Between keyboard rows. */
-    library_search_touch(&app, 167, 150); /* Between Backspace and Search. */
-    library_search_touch(&app, 170, 165); /* Below Search. */
+    assert(library_search_key_letter(app.search->cursor) == '8');
+    app.search->cursor = 10;
+    library_search_move(&app, -1, 0);
+    assert(library_search_key_letter(app.search->cursor) == 'p');
+    library_search_move(&app, 1, 0);
+    assert(library_search_key_letter(app.search->cursor) == 'q');
+    library_search_touch(&app, 27, 80);   /* Between Q and W. */
+    library_search_touch(&app, 9, 69);    /* Between keyboard rows. */
+    library_search_touch(&app, 202, 150); /* Between Backspace and Search. */
+    library_search_touch(&app, 222, 169); /* Below Search. */
     assert(app.search->editing && !*app.search->query);
     library_search_touch(&app, 9, 192);
     assert(app.search);
-    library_search_touch(&app, 10, 150);
-    assert(!*app.search->query);
-    memset(app.search->query, 'q', SEARCH_QUERY_CAP - 1);
-    library_search_touch(&app, 9, 55);
-    assert(strstr(app.search->status, "full"));
-    app.search->query[0] = 0;
-    app.search->idle = 300;
-    library_search_touch(&app, 9, 55); /* First key: q. */
-    assert(!app.search->idle);
-    assert(!strcmp(app.search->query, "q"));
-    library_search_touch(&app, 10, 150); /* Space. */
-    library_search_touch(&app, 10, 150);
-    assert(!strcmp(app.search->query, "q "));
-    library_search_touch(&app, 90, 150); /* Backspace. */
-    assert(!strcmp(app.search->query, "q"));
     library_search_touch(&app, 90, 150);
     assert(!*app.search->query);
-    library_search_touch(&app, 170, 150); /* Search. */
+    memset(app.search->query, 'q', SEARCH_QUERY_CAP - 1);
+    library_search_touch(&app, 9, 75);
+    assert(strstr(app.search->status, "full"));
+    draw();
+    app.search->query[0] = 0;
+    app.search->idle = 300;
+    library_search_touch(&app, 4, 75);
+    assert(!app.search->idle && !strcmp(app.search->query, "q"));
+    library_search_touch(&app, 90, 150);
+    library_search_touch(&app, 90, 150);
+    assert(!strcmp(app.search->query, "q "));
+    library_search_touch(&app, 170, 150);
+    assert(!strcmp(app.search->query, "q"));
+    library_search_touch(&app, 170, 150);
+    assert(!*app.search->query);
+    library_search_touch(&app, 225, 150);
     assert(!app.search->editing);
     finish();
     library_search_edit(&app);
     for (int i = 0; i < 100; i++)
         library_search_move(&app, -1, -1);
-    assert(app.search->cursor < 43);
+    assert(app.search->cursor < SEARCH_KEYS);
     draw();
     library_search_touch(&app, 10, 180);
     assert(!app.search);

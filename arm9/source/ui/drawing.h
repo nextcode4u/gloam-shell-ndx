@@ -64,6 +64,9 @@ void draw_theme_icon(const ThemePackage *package, uint16_t *pixels, int x, int y
                      PlaceholderIcon icon, uint16_t color);
 bool draw_theme_component(const ThemePackage *package, uint16_t *pixels, ThemeComponent component,
                           int x, int y, int width, int height);
+typedef enum { KB_TEXT, KB_SHIFT, KB_ERASE, KB_SEARCH, KB_SPACE } KeyboardSymbol;
+void draw_keyboard_key(uint16_t *pixels, ThemePalette p, int x, int y, int width, int height,
+                       const char *label, KeyboardSymbol symbol, bool selected, bool lit);
 void draw_theme_selection(const ThemePackage *package, uint16_t *pixels, int x, int y, int width,
                           int height);
 void draw_theme_chrome(const ThemePackage *package, uint16_t *pixels, int header_height);

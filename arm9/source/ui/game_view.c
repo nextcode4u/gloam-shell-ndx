@@ -4,7 +4,6 @@
 #include "themes.h"
 #include "ui_strings.h"
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 void game_editor_render(const App *app, uint16_t *top, uint16_t *bottom)
 {
@@ -133,25 +132,6 @@ static const char *slot_state(SlotState state)
     }
 }
 
-static void key_symbol(uint16_t *pixels, int x, int y, bool shift, uint16_t color)
-{
-    if (shift) {
-        for (int i = 0; i < 7; i++)
-            draw_rectangle(pixels, x - i, y - 6 + i, 1 + 2 * i, 1, color);
-        draw_rectangle(pixels, x - 3, y + 1, 7, 5, color);
-    } else {
-        for (int i = -5; i <= 5; i++) {
-            int left = x - 8 + abs(i);
-            draw_rectangle(pixels, left, y + i, abs(i) == 5 ? x + 8 - left : 1, 1, color);
-        }
-        draw_rectangle(pixels, x + 7, y - 5, 1, 11, color);
-        for (int i = -2; i <= 2; i++) {
-            draw_rectangle(pixels, x + 2 + i, y + i, 1, 1, color);
-            draw_rectangle(pixels, x + 2 - i, y + i, 1, 1, color);
-        }
-    }
-}
-
 static void name_keyboard(const SaveManager *s, const ThemePackage *theme, ThemePalette p,
                           uint16_t *bottom)
 {
@@ -178,30 +158,14 @@ static void name_keyboard(const SaveManager *s, const ThemePackage *theme, Theme
     draw_rectangle(bottom, caret, 29, 2, 18, p.accent);
     for (int i = 0; i < NAME_KEYS; i++) {
         NameKeyBox box = slots_key_box(i);
-        bool selected = s->cursor == i;
-        bool lit = (i == NAME_SHIFT && s->shift) || i == NAME_SAVE;
-        uint16_t ink = selected ? p.ink : lit ? p.accent : p.text;
-        int x = box.x + box.width / 2, y = box.y + box.height / 2;
-        draw_rectangle(bottom, box.x + 1, box.y + 1, box.width - 2, box.height - 2,
-                       selected ? p.accent : p.line);
-        if (!selected)
-            draw_rectangle(bottom, box.x + 2, box.y + 2, box.width - 4, box.height - 5, p.surface);
-        if (i == NAME_SHIFT || i == NAME_ERASE) {
-            key_symbol(bottom, x, y, i == NAME_SHIFT, ink);
-            if (i == NAME_SHIFT && s->shift)
-                draw_rectangle(bottom, x - 7, y + 7, 15, 2, ink);
-        } else {
-            char letter[] = {slots_letter(i, s->shift), 0};
-            const char *label = i == NAME_SPACE    ? "Space"
-                                : i == NAME_SAVE   ? "Save"
-                                : i == NAME_CANCEL ? "Cancel"
-                                                   : letter;
-            int width = draw_text_width(label);
-            if (width > box.width - 6)
-                width = box.width - 6;
-            draw_text_scrolling(bottom, x - width / 2, y - (int)font_height(font_current()) / 2,
-                                label, ink, width, 0, false);
-        }
+        char letter[] = {slots_letter(i, s->shift), 0};
+        const char *label = i == NAME_SPACE    ? "Space"
+                            : i == NAME_SAVE   ? "Save"
+                            : i == NAME_CANCEL ? "Cancel"
+                                               : letter;
+        KeyboardSymbol symbol = i == NAME_SHIFT ? KB_SHIFT : i == NAME_ERASE ? KB_ERASE : KB_TEXT;
+        draw_keyboard_key(bottom, p, box.x + 1, box.y + 1, box.width - 2, box.height - 2, label,
+                          symbol, s->cursor == i, (i == NAME_SHIFT && s->shift) || i == NAME_SAVE);
     }
 }
 

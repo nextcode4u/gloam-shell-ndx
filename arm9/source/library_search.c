@@ -19,12 +19,32 @@
 #include <time.h>
 
 #define INDEX_LIMIT (64u * 1024 * 1024)
-static const char keyboard[] = "qwertyuiopasdfghjkl-zxcvbnm_./0123456789";
+static const char keyboard[] = "1234567890qwertyuiopasdfghjkl-zxcvbnm_./";
+static const unsigned row_start[] = {0, 10, 20, 29, 38, SEARCH_KEYS};
+_Static_assert(sizeof keyboard - 1 == SEARCH_SPACE, "Search key count");
+
+static unsigned key_row(unsigned index)
+{
+    unsigned row = 0;
+    while (row < 4 && index >= row_start[row + 1])
+        row++;
+    return row;
+}
+
 SearchKeyBox library_search_key_box(unsigned index)
 {
-    if (index < 40)
-        return (SearchKeyBox){8 + (int)(index % 10) * 24, 53 + (int)(index / 10) * 22, 23};
-    return (SearchKeyBox){8 + (int)(index - 40) * 80, 145, index == 42 ? 80 : 78};
+    if (index >= SEARCH_KEYS)
+        return (SearchKeyBox){0};
+    unsigned row = key_row(index), column = index - row_start[row];
+    int x = 4 + 25 * (int)column, width = 23;
+    if (row == 2 || row == 3)
+        x += 12;
+    if (row == 4) {
+        static const int edges[] = {4, 29, 54, 154, 204, 254};
+        x = edges[column];
+        width = edges[column + 1] - x - 2;
+    }
+    return (SearchKeyBox){x, 46 + 25 * (int)row, width};
 }
 
 char library_search_key_letter(unsigned index)
@@ -167,6 +187,7 @@ bool library_search_open(App *app)
     if (!s)
         return false;
     app->search = s;
+    s->cursor = row_start[1]; /* Start on Q. */
     s->parent = app->panel;
     s->parent_selection = app->panel_selection;
     s->parent_scroll = app->panel_scroll;
@@ -553,26 +574,25 @@ void library_search_move(App *app, int dx, int dy)
         return;
     s->idle = 0;
     if (s->editing) {
-        int row = s->cursor < 40 ? (int)s->cursor / 10 : 4;
-        int column = row == 4 ? (int)s->cursor - 40 : (int)s->cursor % 10;
-        int width = row == 4 ? 3 : 10;
+        int row = key_row(s->cursor);
+        int column = s->cursor - row_start[row];
+        int width = row_start[row + 1] - row_start[row];
         column = (column + dx % width + width) % width;
+        s->cursor = row_start[row] + column;
         if (dy) {
-            SearchKeyBox key = library_search_key_box(row == 4 ? 40 + column : row * 10 + column);
+            SearchKeyBox key = library_search_key_box(s->cursor);
             int center = key.x + key.width / 2;
             row = (row + dy % 5 + 5) % 5;
-            int candidates = row == 4 ? 3 : 10;
             int distance = 256;
-            for (int i = 0; i < candidates; i++) {
-                SearchKeyBox target = library_search_key_box(row == 4 ? 40 + i : row * 10 + i);
+            for (unsigned i = row_start[row]; i < row_start[row + 1]; i++) {
+                SearchKeyBox target = library_search_key_box(i);
                 int delta = abs(center - (target.x + target.width / 2));
                 if (delta < distance) {
-                    column = i;
+                    s->cursor = i;
                     distance = delta;
                 }
             }
         }
-        s->cursor = row == 4 ? 40 + column : row * 10 + column;
     } else if (dx)
         library_search_page(app, dx);
     else if (s->count) {
@@ -609,16 +629,16 @@ void library_search_activate(App *app)
     if (!s)
         return;
     if (s->editing) {
-        if (s->cursor == 41) {
+        if (s->cursor == SEARCH_ERASE) {
             library_search_erase(app);
             return;
         }
-        if (s->cursor == 42) {
+        if (s->cursor == SEARCH_SUBMIT) {
             library_search_start(app);
             return;
         }
         size_t length = strlen(s->query);
-        char c = s->cursor == 40 ? ' ' : library_search_key_letter(s->cursor);
+        char c = s->cursor == SEARCH_SPACE ? ' ' : library_search_key_letter(s->cursor);
         if (c == ' ' && (!length || s->query[length - 1] == ' '))
             return;
         if (length + 1 >= sizeof s->query) {
@@ -657,7 +677,9 @@ void library_search_locate(App *app)
 void library_search_touch(App *app, int x, int y)
 {
     LibrarySearch *s = app->search;
-    if (!s || x < 8 || x >= 248 || y < 0 || y >= 192)
+    if (!s || x < 0 || x >= 256 || y < 0 || y >= 192)
+        return;
+    if ((!s->editing || y < 45 || y >= 170) && (x < 8 || x >= 248))
         return;
     if (y < 24) {
         if (x >= 176 && y < 22)
@@ -674,7 +696,7 @@ void library_search_touch(App *app, int x, int y)
         return;
     }
     if (s->editing) {
-        for (unsigned i = 0; i < 43; i++) {
+        for (unsigned i = 0; i < SEARCH_KEYS; i++) {
             SearchKeyBox key = library_search_key_box(i);
             if (x >= key.x && x < key.x + key.width && y >= key.y &&
                 y < key.y + SEARCH_KEY_HEIGHT) {

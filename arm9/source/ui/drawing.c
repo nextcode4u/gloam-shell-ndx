@@ -4,6 +4,7 @@
 #include "navigation_motion.h"
 #include "text.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 int draw_clip_top = 0, draw_clip_bottom = 192;
@@ -315,4 +316,57 @@ void draw_text_wrapped(uint16_t *pixels, int x, int y, const char *value, uint16
     if (width > 246 - x)
         width = 246 - x;
     draw_text_block(pixels, x, y, value, color, width, y + max_lines * paragraph_step());
+}
+
+static void key_symbol(uint16_t *pixels, int x, int y, bool shift, uint16_t color)
+{
+    if (shift) {
+        for (int i = 0; i < 7; i++)
+            draw_rectangle(pixels, x - i, y - 6 + i, 1 + 2 * i, 1, color);
+        draw_rectangle(pixels, x - 3, y + 1, 7, 5, color);
+    } else {
+        for (int i = -5; i <= 5; i++) {
+            int left = x - 8 + abs(i);
+            draw_rectangle(pixels, left, y + i, abs(i) == 5 ? x + 8 - left : 1, 1, color);
+        }
+        draw_rectangle(pixels, x + 7, y - 5, 1, 11, color);
+        for (int i = -2; i <= 2; i++) {
+            draw_rectangle(pixels, x + 2 + i, y + i, 1, 1, color);
+            draw_rectangle(pixels, x + 2 - i, y + i, 1, 1, color);
+        }
+    }
+}
+
+void draw_keyboard_key(uint16_t *pixels, ThemePalette p, int x, int y, int width, int height,
+                       const char *label, KeyboardSymbol symbol, bool selected, bool lit)
+{
+    uint16_t ink = selected ? p.ink : lit ? p.accent : p.text;
+    draw_rectangle(pixels, x, y, width, height, selected ? p.accent : p.line);
+    if (!selected)
+        draw_rectangle(pixels, x + 1, y + 1, width - 2, height - 3, p.surface);
+    x += width / 2;
+    y += height / 2;
+    if (symbol == KB_SHIFT || symbol == KB_ERASE) {
+        key_symbol(pixels, x, y, symbol == KB_SHIFT, ink);
+        if (symbol == KB_SHIFT && lit)
+            draw_rectangle(pixels, x - 7, y + 7, 15, 2, ink);
+    } else if (symbol == KB_SEARCH) {
+        static const uint16_t lens[] = {0x0f80, 0x3060, 0x4020, 0x8010, 0x8010, 0x8010,
+                                        0x8010, 0x8010, 0x4020, 0x3060, 0x0fc0, 0x0060,
+                                        0x0030, 0x0018, 0x000c, 0};
+        for (int row = 0; row < 16; row++)
+            for (int col = 0; col < 16; col++)
+                if (lens[row] & (0x8000u >> col))
+                    draw_rectangle(pixels, x + col - 7, y + row - 7, 1, 1, ink);
+    } else if (symbol == KB_SPACE) {
+        draw_rectangle(pixels, x - 9, y, 2, 5, ink);
+        draw_rectangle(pixels, x + 7, y, 2, 5, ink);
+        draw_rectangle(pixels, x - 9, y + 4, 18, 2, ink);
+    } else {
+        int w = draw_text_width(label);
+        if (w > width - 4)
+            w = width - 4;
+        draw_text_scrolling(pixels, x - w / 2, y - (int)font_height(font_current()) / 2, label, ink,
+                            w, 0, false);
+    }
 }

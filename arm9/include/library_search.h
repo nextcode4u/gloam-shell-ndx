@@ -6,7 +6,8 @@
 #define SEARCH_FILTER_BYTES 256
 #define SEARCH_BLOCK_SIZE 276
 #define SEARCH_PAGE_BOOKMARKS 8
-#define SEARCH_KEY_HEIGHT 20
+#define SEARCH_KEY_HEIGHT 23
+enum { SEARCH_SPACE = 40, SEARCH_ERASE, SEARCH_SUBMIT, SEARCH_KEYS };
 typedef struct {
     int x, y, width;
 } SearchKeyBox;
