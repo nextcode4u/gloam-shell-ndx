@@ -1,6 +1,7 @@
 #include "app.h"
 #include "associations.h"
 #include "browser.h"
+#include "folder_cache.h"
 #include "icons.h"
 #include "item_preferences.h"
 #include "layout.h"
@@ -144,7 +145,9 @@ int main(int argc, char **argv)
     for (int i = 0; i < 20; i++)
         icons_tick(&app);
     assert(!icons_for_entry(&app, selected));
-    assert(!remove(local));
+    static FolderCache folders;
+    folder_cache_attach(&app, &folders);
+    assert(app.folders && !remove(local));
     browser_refresh(&app);
     for (int i = 0; i < 20; i++)
         icons_tick(&app);
@@ -152,6 +155,15 @@ int main(int argc, char **argv)
     for (int i = 0; i < 120; i++)
         icons_tick(&app);
     assert(!icons_for_entry(&app, selected) && app.icon_reads == misses);
+    icons_rebind(&app);
+    for (int i = 0; i < 20; i++)
+        icons_tick(&app);
+    assert(app.icon_reads == misses);
+    app.frame_count += 1800;
+    icons_rebind(&app);
+    for (int i = 0; i < 20; i++)
+        icons_tick(&app);
+    assert(app.icon_reads > misses);
     /* Profile artwork never replaces a title banner or the launch target. */
     char profile[PATH_CAP], content[PATH_CAP], plugins[PATH_CAP];
     assert(path_join(plugins, root, "_nds/dsi-frontend/plugins") && !mkdir(plugins, 0777));

@@ -1,11 +1,13 @@
 /* Visible-row banner cache. Rendering never opens files. */
 #include "icons.h"
 #include "associations.h"
+#include "folder_cache.h"
 #include "image_decode.h"
 #include "image_input.h"
 #include "item_preferences.h"
 #include "layout.h"
 #include "paths.h"
+#include <errno.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -124,6 +126,8 @@ bool icon_decode_banner(const void *data, size_t bytes, uint16_t pixels[32 * 32]
 
 void icons_reset(App *app)
 {
+    if (app->folders)
+        memset(app->folders->missing, 0, sizeof app->folders->missing);
     item_preferences_display_clear();
     for (int index = 0; index < ICON_CACHE_CAP; index++)
         app->icons[index].occupied = false;
@@ -280,9 +284,28 @@ static bool load_path(App *app, int index, const char *path, bool png, int syste
     // banner. The -2 binding suppresses retries until this list is rebuilt.
     FILE *folder_png = NULL;
     if (png && app->entries[index].kind == ITEM_DIRECTORY) {
+        FolderCache *cache = app->folders;
+        // Retain only exact short paths. Long names and I/O errors always retry on revisit.
+        if (cache && strlen(path) < sizeof cache->missing[0].path) {
+            for (unsigned i = 0; i < sizeof cache->missing / sizeof cache->missing[0]; i++) {
+                if (app->frame_count - cache->missing[i].stamp < 1800u &&
+                    !strcmp(path, cache->missing[i].path)) {
+                    app->entry_icons[index] = -2;
+                    return false;
+                }
+            }
+        } else
+            cache = NULL;
         app->icon_reads++;
+        errno = 0;
         folder_png = fopen(path, "rb");
         if (!folder_png) {
+            if (cache && errno == ENOENT) {
+                unsigned i =
+                    cache->next_missing++ % (sizeof cache->missing / sizeof cache->missing[0]);
+                strcpy(cache->missing[i].path, path);
+                cache->missing[i].stamp = app->frame_count;
+            }
             app->entry_icons[index] = -2;
             return false;
         }

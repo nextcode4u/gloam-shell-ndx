@@ -16,6 +16,11 @@ typedef struct FolderCache {
     unsigned hits, misses, oversized, completed, promoted;
     FolderSnapshot *pending;
     void *directory;
+    struct {
+        char path[128];
+        unsigned stamp;
+    } missing[16];
+    unsigned next_missing;
     unsigned attempt_filters, failed_at;
     bool retry, retried;
     char attempted[PATH_CAP];

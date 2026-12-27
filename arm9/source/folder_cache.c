@@ -43,8 +43,11 @@ void folder_cache_stop(App *app)
 void folder_cache_clear(App *app)
 {
     folder_cache_stop(app);
-    if (app->folders)
+    if (app->folders) {
         app->folders->attempted[0] = 0;
+        app->folders->next_missing = 0;
+        memset(app->folders->missing, 0, sizeof app->folders->missing);
+    }
     if (app->folders)
         for (unsigned i = 0; i < 2; i++)
             app->folders->slots[i].valid = false;
