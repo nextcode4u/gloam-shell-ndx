@@ -55,7 +55,8 @@ System initially search all configured libraries.
   spaces and basic punctuation, without a Japanese IME.
 - Up/down selects results; L/R or left/right pages through matches. Touch the
   page controls for the same action. Only 16 matches are retained at a time.
-- SELECT or the **All/Tab** button changes scope; X returns to editing.
+- Press SELECT or tap the scope button to cycle **Tab → All → Dir → Tab**.
+  The words stay in place. Press X to search again from the first page.
 - A or a second tap launches through the existing preflight/backend route. The
   shared-extension chooser and launch errors return to results when cancelled.
   Y locates the selected file in its folder for title options or browsing; it can
@@ -63,6 +64,24 @@ System initially search all configured libraries.
   pass. Y erases a character while editing.
 - B, START or the bottom back area closes search, including while a query runs,
   and returns to the menu that opened it.
+
+### Search scope
+
+| Button | Where Gloam looks |
+| --- | --- |
+| **Tab** | The assigned library, including all its subfolders |
+| **All** | All configured libraries, including custom tabs |
+| **Dir** | Only files directly in the open directory, across all browser batches |
+
+Open the directory before pressing X. Highlighting a subfolder does not enter it.
+In Files, SELECT alternates between All and Dir inside a configured library.
+Elsewhere in Files, and on Home and System, only All is available.
+
+Directory uses the existing index and respects browser filters. A blank query
+lists the indexed files in that directory. Refresh the index in SD Setup after
+adding or moving files.
+
+### Index performance
 
 The PC also prepares a filter for each 64-file block. Search words of three or
 more characters let Gloam skip blocks that cannot match, without reading their

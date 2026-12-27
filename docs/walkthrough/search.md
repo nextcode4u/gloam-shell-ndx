@@ -74,6 +74,29 @@ Now the song appears too. **All** covers Games, Apps, Media and configured folde
 
 </section>
 
+<section class="walk-step" markdown="1">
+<div markdown="1">
+
+## Search just the open directory
+
+Open **Games → Nintendo DS → E**, then press <kbd>X</kbd>. Press
+<kbd>SELECT</kbd> twice, or tap **[Tab]** and then **[All]**, until you see
+**[Dir]**. Check the folder path on the top screen.
+
+Enter your words and press <kbd>X</kbd>. Leave the search blank to list
+every indexed file directly inside **E**. Files in **E/Extras** and **E2**
+stay out of the results.
+
+Press <kbd>SELECT</kbd> again to return to **Tab**. Your words stay in place.
+Press <kbd>X</kbd> to search again. In Files, **[Dir]** is available inside
+configured libraries.
+
+</div>
+
+[![Directory results for the E folder](../images/walkthrough/directory-b.png)](../images/walkthrough/directory-b.png)
+
+</section>
+
 ## When a search comes up empty
 
 1. **Check the scope.** Searching Games for a song won’t find it. Try **All**, then press <kbd>X</kbd> to run the search again.
