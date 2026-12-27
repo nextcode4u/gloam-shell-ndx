@@ -91,11 +91,59 @@ static uint16_t expected_material(unsigned shade)
     return 0x8000 | (8 + delta) | ((12 + delta) << 5) | ((16 + delta) << 10);
 }
 
+/* Differential check: keep a direct per-pixel mapping independent of the
+ * renderer's inverted run boundaries. A 32px height maps each row to itself. */
+static void compare_stretched(ThemePackage *theme, ThemeComponent component)
+{
+    const uint16_t *image = themes_component(theme, component), *colors;
+    const uint8_t *coverage = themes_component_alpha(theme, component);
+    const uint8_t *material = themes_component_material(theme, component, &colors);
+    unsigned saved_border = theme->component_border;
+    bool tiled = theme->component_tiled;
+    theme->component_tiled = false;
+    draw_clip_rows(3, 29);
+    for (int border = 0; border <= 12; border++) {
+        theme->component_border = border;
+        for (int w = 79; w <= 512; w++) {
+            int x = (w % 3 == 0) ? 1 : (w % 3 == 1) ? -13 : 255 - w;
+            for (int i = 0; i < 256 * 32; i++)
+                surface.pixels[i] = 0x8000 | (i & 0x7fff);
+            assert(draw_theme_component(theme, surface.pixels, component, x, 0, w, 32));
+            for (int y = 0; y < 32; y++)
+                for (int screen = 0; screen < 256; screen++) {
+                    int col = screen - x;
+                    unsigned pos = 256 * y + screen;
+                    uint16_t expected = 0x8000 | (pos & 0x7fff);
+                    if (y >= 3 && y < 29 && col >= 0 && col < w) {
+                        int u = col < border        ? col
+                                : col >= w - border ? 32 - w + col
+                                                    : border + (col - border) * (32 - 2 * border) /
+                                                                   (w - 2 * border);
+                        unsigned index = y * 32 + u;
+                        uint16_t color = image[index];
+                        unsigned alpha =
+                            coverage ? (coverage[index / 4] >> (index % 4 * 2)) & 3 : 3;
+                        if (color & 0x8000) {
+                            if (material && color == colors[8])
+                                color = colors[(material[pos / 2] >> (pos % 2 * 4)) & 15];
+                            expected = draw_blend_coverage(color, expected, alpha);
+                        }
+                    }
+                    assert(surface.pixels[pos] == expected);
+                }
+        }
+    }
+    draw_clip_reset();
+    theme->component_tiled = tiled;
+    theme->component_border = saved_border;
+}
+
 static void material_surfaces(void)
 {
     strcpy(app.theme_id, "material");
     themes_init(&app);
     assert(!strcmp(app.themes.active.id, "material"));
+    compare_stretched(&app.themes.active, THEME_ROW);
     char source_path[PATH_CAP];
     assert(path_preferences_file(source_path, app.root, "themes/material/normal.png"));
     FILE *source_file = fopen(source_path, "rb");
@@ -176,6 +224,7 @@ int main(int argc, char **argv)
     surface.before = surface.after = 0xc0ffee;
     sprite_scaling(&app.themes.active);
     component_clipping(&app.themes.active);
+    compare_stretched(&app.themes.active, THEME_ROW_SELECTED);
     for (unsigned i = 0; i < 256 * 192; i++)
         surface.pixels[i] = 0xfc00; /* Opaque blue under the red panel. */
     assert(draw_theme_component(&app.themes.active, surface.pixels, THEME_ROW_SELECTED, 10, 10, 32,

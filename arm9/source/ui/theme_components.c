@@ -19,6 +19,32 @@ static unsigned source_position(int position, int length, unsigned border, bool 
         return border + (unsigned)(position - edge) % middle;
     return border + (unsigned)(position - edge) * middle / (length - 2 * edge);
 }
+// Material texels are two screen-aligned palette indexes per byte.
+static inline void material_span(uint16_t *pixels, unsigned pos, unsigned end,
+                                 const uint8_t *material, const uint16_t *material_colors,
+                                 unsigned alpha)
+{
+    if (alpha == 3) {
+        if (pos & 1) {
+            pixels[pos] = material_colors[material[pos / 2] >> 4];
+            pos++;
+        }
+        while (pos + 1 < end) {
+            unsigned pair = material[pos / 2];
+            pixels[pos] = material_colors[pair & 15];
+            pixels[pos + 1] = material_colors[pair >> 4];
+            pos += 2;
+        }
+        if (pos < end)
+            pixels[pos] = material_colors[material[pos / 2] & 15];
+    } else {
+        for (; pos < end; pos++) {
+            unsigned shade = (material[pos / 2] >> ((pos % 2) * 4)) & 15;
+            pixels[pos] = draw_blend_coverage(material_colors[shade], pixels[pos], alpha);
+        }
+    }
+}
+
 bool draw_theme_component(const ThemePackage *package, uint16_t *pixels, ThemeComponent component,
                           int x, int y, int width, int height)
 {
@@ -34,11 +60,53 @@ bool draw_theme_component(const ThemePackage *package, uint16_t *pixels, ThemeCo
     int bottom = y + height > draw_clip_bottom ? draw_clip_bottom - y : height;
     if (left >= right || top >= bottom)
         return true;
+    /* Small control glyphs and narrow scroll tracks retain their usual scaling. */
+    bool tiled = package->component_tiled && component <= THEME_ARTWORK_FRAME;
+    if (!tiled && right - left >= 80) {
+        /* Stretched panels repeat the same source pixel across long runs.
+         * Decode its color and coverage once. A material still uses absolute
+         * screen coordinates, even for clipped runs starting on odd pixels. */
+        unsigned border = package->component_border;
+        unsigned middle = 32 - 2 * border;
+        unsigned span = width - 2 * border;
+        unsigned ends[32];
+        // Invert floor(x * middle / span) to find the first output column
+        // belonging to the next texel. Clip endpoints in component coordinates.
+        unsigned first = source_position(left, width, border, false);
+        unsigned last = source_position(right - 1, width, border, false);
+        for (unsigned i = first; i < last; i++)
+            ends[i] = i < border         ? i + 1
+                      : i >= 32 - border ? width - 31 + i
+                                         : border + ((i + 1 - border) * span + middle - 1) / middle;
+        ends[last] = right;
+        for (int row = top; row < bottom; row++) {
+            unsigned source = source_position(row, height, package->component_border, false) * 32;
+            int base = (y + row) * 256 + x;
+            unsigned pos = base + left;
+            for (unsigned col = first; col <= last; col++) {
+                unsigned index = source + col;
+                uint16_t color = image[index];
+                unsigned end = base + ends[col];
+                if (color & 0x8000) {
+                    unsigned alpha = coverage ? (coverage[index / 4] >> ((index % 4) * 2)) & 3 : 3;
+                    if (material && color == material_colors[8]) {
+                        material_span(pixels, pos, end, material, material_colors, alpha);
+                    } else if (alpha == 3) {
+                        for (; pos < end; pos++)
+                            pixels[pos] = color;
+                    } else {
+                        for (; pos < end; pos++)
+                            pixels[pos] = draw_blend_coverage(color, pixels[pos], alpha);
+                    }
+                }
+                pos = end;
+            }
+        }
+        return true;
+    }
     /* Source columns are 0..31, including when the destination is wider than
      * the screen. Store only visible columns and keep this hot stack small. */
     uint8_t columns[256];
-    /* Small control glyphs and narrow scroll tracks retain their usual scaling. */
-    bool tiled = package->component_tiled && component <= THEME_ARTWORK_FRAME;
     for (int column = left; column < right; column++)
         columns[x + column] = source_position(column, width, package->component_border, tiled);
     for (int row = top; row < bottom; row++) {
