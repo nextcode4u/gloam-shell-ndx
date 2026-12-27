@@ -40,7 +40,7 @@ unsigned font_advance(const FontPack *font, unsigned character)
 {
     unsigned advance;
     uint32_t coverage;
-    if (script_fonts_glyph(character, -1, &advance, &coverage))
+    if (character >= 0x100 && script_fonts_glyph(character, -1, &advance, &coverage))
         return advance;
     if (!font)
         return FONT_WIDTH;
@@ -64,7 +64,7 @@ uint32_t font_glyph_row(const FontPack *font, unsigned character, int row)
     unsigned advance;
     uint32_t coverage;
     int fallback_row = row - ((int)font_height(font) - FONT_HEIGHT);
-    if (script_fonts_glyph(character, fallback_row, &advance, &coverage))
+    if (character >= 0x100 && script_fonts_glyph(character, fallback_row, &advance, &coverage))
         return coverage;
     if (character >= 160 && character <= 255) {
         unsigned glyph = FONT_ASCII_GLYPHS + character - 160;

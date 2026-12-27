@@ -129,18 +129,28 @@ unsigned draw_text_width(const char *value)
 }
 
 static void glyph(uint16_t *pixels, const FontPack *font, int x, int y, unsigned character,
-                  uint16_t color, int left, int right)
+                  int advance, uint16_t color, int left, int right)
 {
-    unsigned advance = font_advance(font, character);
-    for (unsigned row = 0; row < font_height(font); row++) {
+    int first = x < left ? left - x : 0;
+    int end = x + advance > right ? right - x : advance;
+    if (first >= end)
+        return;
+    int start = y < draw_clip_top ? draw_clip_top - y : 0;
+    int stop = (int)font_height(font);
+    if (y + stop > draw_clip_bottom)
+        stop = draw_clip_bottom - y;
+    // The active face already contains these rows. Script/fallback faces
+    // keep their own baseline and coverage rules in font_glyph_row.
+    const uint32_t *rows =
+        font && character >= 32 && character <= 126 ? font->rows[character - 32] : NULL;
+    for (int row = start; row < stop; row++) {
+        uint32_t bits = rows ? rows[row] : font_glyph_row(font, character, row);
+        bits >>= first * 2;
         int screen_y = y + row;
-        if (screen_y < draw_clip_top || screen_y >= draw_clip_bottom)
-            continue;
-        uint32_t bits = font_glyph_row(font, character, row);
-        for (unsigned column = 0; column < advance; column++) {
+        for (int column = first; bits && column < end; column++, bits >>= 2) {
             int screen_x = x + column;
-            unsigned coverage = (bits >> (column * 2)) & 3;
-            if (screen_x < left || screen_x >= right || !coverage)
+            unsigned coverage = bits & 3;
+            if (!coverage)
                 continue;
             uint16_t *destination = &pixels[screen_y * 256 + screen_x];
             *destination =
@@ -164,12 +174,12 @@ static void text_fit(uint16_t *pixels, const FontPack *font, int x, int y, const
         unsigned character = text_next(&value), advance = font_advance(font, character);
         if (used + (int)advance > limit)
             break;
-        glyph(pixels, font, x + used, y, character, color, left, right);
+        glyph(pixels, font, x + used, y, character, advance, color, left, right);
         used += advance;
     }
     if (shortened) {
-        glyph(pixels, font, x + used, y, '.', color, left, right);
-        glyph(pixels, font, x + used + dots / 2, y, '.', color, left, right);
+        glyph(pixels, font, x + used, y, '.', dots / 2, color, left, right);
+        glyph(pixels, font, x + used + dots / 2, y, '.', dots / 2, color, left, right);
     }
 }
 
@@ -197,7 +207,7 @@ static void text_scrolling(uint16_t *pixels, const FontPack *font, int x, int y,
         }
         unsigned character = text_next(&cursor), advance = font_advance(font, character);
         if (origin + (int)advance > left)
-            glyph(pixels, font, origin, y, character, color, left, right);
+            glyph(pixels, font, origin, y, character, advance, color, left, right);
         origin += advance;
     }
 }
@@ -287,12 +297,12 @@ void draw_text_block(uint16_t *pixels, int x, int y, const char *value, uint16_t
             int advance = (int)font_advance(font, character);
             if (pen + advance > limit)
                 break;
-            glyph(pixels, font, pen, y, character, color, left, right);
+            glyph(pixels, font, pen, y, character, advance, color, left, right);
             pen += advance;
         }
         if (truncated && dots <= width) {
-            glyph(pixels, font, pen, y, '.', color, left, right);
-            glyph(pixels, font, pen + dots / 2, y, '.', color, left, right);
+            glyph(pixels, font, pen, y, '.', dots / 2, color, left, right);
+            glyph(pixels, font, pen + dots / 2, y, '.', dots / 2, color, left, right);
         }
         cursor = next_line;
     }

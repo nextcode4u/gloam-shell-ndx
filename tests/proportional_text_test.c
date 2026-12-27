@@ -22,6 +22,35 @@ static void fill(void)
     for (unsigned i = 0; i < 256 * 192; i++)
         screen.pixels[i] = expected[i] = 0x8421;
 }
+/* Compare the fast ASCII path with the general glyph reader, including
+ * partially visible letters and rows at both clip boundaries. */
+static void compare_glyphs(const FontPack *face)
+{
+    font_use(face);
+    draw_clip_rows(5, 23);
+    for (unsigned ch = 32; ch <= 126; ch++) {
+        char text[2] = {(char)ch, 0};
+        int width = font_advance(face, ch), height = font_height(face);
+        for (int x = 1 - width; x <= 0; x++) {
+            int y = (ch & 1) ? 1 : 17;
+            fill();
+            draw_text(screen.pixels, x, y, text, 0x9db3, 4);
+            for (int row = 0; row < height; row++) {
+                if (y + row < 5 || y + row >= 23)
+                    continue;
+                uint32_t bits = font_glyph_row(face, ch, row);
+                for (int col = -x; col < width; col++) {
+                    unsigned alpha = (bits >> (2 * col)) & 3;
+                    expected[(y + row) * 256 + x + col] =
+                        draw_blend_coverage(0x9db3, 0x8421, alpha);
+                }
+            }
+            assert(!memcmp(screen.pixels, expected, sizeof expected));
+            assert(screen.before == 0xdecaf && screen.after == 0xdecaf);
+        }
+    }
+    draw_clip_reset();
+}
 static void configuration(const char *path, const char *value)
 {
     FILE *file = fopen(path, "w");
@@ -36,6 +65,9 @@ int main(int argc, char **argv)
     themes_init(&app);
     assert(!strcmp(app.themes.active.id, "type") && app.themes.active.custom_heading);
     assert(app.themes.active.font.height == 12 && app.themes.active.heading_font.height == 16);
+    compare_glyphs(NULL);
+    compare_glyphs(&app.themes.active.heading_font);
+    compare_glyphs(&app.themes.active.font);
     font = app.themes.active.font;
     font_use(&font);
     assert(draw_text_width("WiWi") == 26 && draw_text_width("iiiiiiiiii") == 30);
