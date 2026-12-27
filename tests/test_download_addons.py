@@ -22,6 +22,9 @@ class DownloadAddonTests(unittest.TestCase):
     def test_full_catalog_keeps_user_facing_content_and_firmware_guidance(self):
         catalog = json.loads((Path(__file__).resolve().parents[1] / 'config/addon-dependencies.json').read_text())
         apps = {app['id']: app for app in reviewed_apps(catalog)}
+        speech = next(req for req in apps['ds994a']['support_requirements']
+                      if ['roms/bios/spchrom.bin'] in req['any_of'])
+        self.assertEqual(speech['scope'], 'optional')
         for app in catalog['applications']:
             self.assertTrue(app['content_guidance'], app['id'])
             self.assertEqual(apps[app['id']]['content_guidance'], app['content_guidance'])

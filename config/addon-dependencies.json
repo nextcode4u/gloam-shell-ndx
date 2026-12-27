@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "reviewed": "2026-12-12",
+  "reviewed": "2026-12-26",
   "default_policy": "bundle approved entries with confirmed coverage; --noncommercial adds permitted no-profit packages; unconfirmed entries are direct-download only",
   "application_directory": "_nds/dsi-frontend/plugins/apps",
   "applications": [
