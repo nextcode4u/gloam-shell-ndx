@@ -21,7 +21,7 @@ From **Games**, press <kbd>X</kbd>. If you see **No search index**, open the ins
 
 Tap letters on the lower screen, or move with the D-pad and press <kbd>A</kbd> for each letter.
 
-The bottom row is **Space**, **Backspace**, then **Search**. Press <kbd>Y</kbd> to erase one character. Tap the magnifying glass or press <kbd>X</kbd> to search.
+The bottom row has a period, a slash, **Space**, **Backspace** and **Search**. Tap the magnifying glass or press <kbd>X</kbd> to search. Press <kbd>Y</kbd> to erase the last character. Lowercase letters match uppercase letters too.
 
 </div>
 
