@@ -281,6 +281,15 @@ static bool read_state_file(App *app, const char *filename)
                     app->tab_display[index].saved = true;
                 }
             }
+        } else if (!strncmp(line, "tab_sort=", 9)) {
+            char id[TAB_ID_CAP];
+            const char *cursor = line + 9;
+            if (read_tab_id(&cursor, id) && read_integer(&cursor, '\0', &value) && value >= 0 &&
+                value < SORT_COUNT) {
+                int index = tabs_find(app, id);
+                if (index >= CATEGORY_COUNT)
+                    app->tab_display[index].sort_override = value + 1;
+            }
         } else if (!strncmp(line, "tab_grid_zoom=", 14)) {
             char id[TAB_ID_CAP];
             const char *cursor = line + 14;
@@ -453,6 +462,9 @@ static void write_state(FILE *file, const App *app)
                 (unsigned)(active ? app->browser_style : app->tab_display[index].view),
                 (unsigned)(active ? app->icon_size : app->tab_display[index].icons),
                 (unsigned)(active ? app->show_icon_labels : app->tab_display[index].labels));
+        if (index >= CATEGORY_COUNT && app->tab_display[index].sort_override)
+            fprintf(file, "tab_sort=%s,%u\n", app->tabs[index].id,
+                    app->tab_display[index].sort_override - 1u);
         unsigned zoom = active ? app->grid_zoom : app->tab_display[index].grid_zoom;
         if (zoom != GRID_ZOOM_THEME)
             fprintf(file, "tab_grid_zoom=%s,%u\n", app->tabs[index].id, zoom);

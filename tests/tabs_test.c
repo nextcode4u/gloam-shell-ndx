@@ -87,6 +87,8 @@ static void check_display_preferences(const char *root)
     app_category(&app, tabs_find(&app, "books"));
     app.browser_style = BROWSER_EXTENDED;
     app.icon_size = ICON_SMALL;
+    assert(tabs_sort(&app) == app.sort_mode);
+    app.tab_display[app.category].sort_override = SORT_MODIFIED + 1;
     app.grid_zoom = GRID_ZOOM_8X5;
     assert(app_save(&app));
     /* ID-based records survive custom-tab reordering and startup-tab overrides. */
@@ -95,9 +97,11 @@ static void check_display_preferences(const char *root)
                "[tab.books]\npath=roms/A\n");
     app_init(&restored, root, true, true);
     assert(restored.category == tabs_find(&restored, "books"));
+    assert(tabs_sort(&restored) == SORT_MODIFIED);
     assert(restored.grid_zoom == GRID_ZOOM_8X5);
     assert(restored.browser_style == BROWSER_EXTENDED && restored.icon_size == ICON_SMALL);
     app_category(&restored, CATEGORY_GAMES);
+    assert(tabs_sort(&restored) == restored.sort_mode && restored.sort_mode != SORT_MODIFIED);
     assert(restored.browser_style == BROWSER_SHELF && restored.icon_size == ICON_LARGE &&
            restored.show_icon_labels && restored.grid_zoom == GRID_ZOOM_6X4);
     app_category(&restored, CATEGORY_APPS);

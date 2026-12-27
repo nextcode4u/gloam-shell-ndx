@@ -182,7 +182,7 @@ static void publish_scan(App *app)
     app->entry_count = app->scan_count;
     int (*comparators[])(const void *, const void *) = {compare_names, compare_names_desc,
                                                         compare_types, compare_modified};
-    entry_sort(app->entries, app->entry_count, comparators[app->sort_mode]);
+    entry_sort(app->entries, app->entry_count, comparators[tabs_sort(app)]);
     int restored = restore_index(app, app->entry_count);
     bool found = restored >= 0;
     if (found)

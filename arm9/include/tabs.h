@@ -3,6 +3,16 @@
 #include "types.h"
 
 /* Built-in indices remain stable; custom folder tabs follow configuration order. */
+static inline SortMode tabs_sort(const App *app)
+{
+    if (app->category >= CATEGORY_COUNT && app->category < app->tab_count && !app->recovery_mode) {
+        unsigned choice = app->tab_display[app->category].sort_override;
+        if (choice && choice <= SORT_COUNT)
+            return (SortMode)(choice - 1);
+    }
+    return app->sort_mode;
+}
+
 void tabs_load(App *app);
 int tabs_find(const App *app, const char *id);
 const char *tabs_label(const App *app, int index);

@@ -464,6 +464,7 @@ typedef struct {
     unsigned char tab_details[TAB_CAP];
     struct {
         unsigned char view, icons, labels, grid_zoom;
+        unsigned char sort_override; // Zero inherits the global order, otherwise SortMode + 1.
         bool saved;
     } tab_display[TAB_CAP];
     unsigned tab_config_skipped;

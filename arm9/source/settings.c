@@ -875,7 +875,11 @@ void settings_adjust(App *app, int direction)
         refresh = true;
         break;
     case OPT_SORT:
-        app->sort_mode = (app->sort_mode + (direction < 0 ? SORT_COUNT - 1 : 1)) % SORT_COUNT;
+        if (app->category >= CATEGORY_COUNT && !app->recovery_mode) {
+            unsigned char *choice = &app->tab_display[app->category].sort_override;
+            *choice = (*choice + (direction < 0 ? SORT_COUNT : 1)) % (SORT_COUNT + 1);
+        } else
+            app->sort_mode = (app->sort_mode + (direction < 0 ? SORT_COUNT - 1 : 1)) % SORT_COUNT;
         refresh = true;
         break;
     case OPT_STARTUP: {
@@ -991,6 +995,8 @@ void settings_activate(App *app)
         return;
     case OPT_RESET_BROWSER:
         app->sort_mode = SORT_NAME_ASC;
+        for (int i = CATEGORY_COUNT; i < app->tab_count; i++)
+            app->tab_display[i].sort_override = 0;
         app->show_hidden = app->show_system = app->filter_recognized = false;
         app->hide_save_folders = app->hide_bios_folders = true;
         app->show_extensions = true;
@@ -1435,7 +1441,10 @@ void settings_value(const App *app, const SettingsOption *option, char *out, siz
         break;
     case OPT_SORT: {
         static const char *names[] = {"Name A-Z", "Name Z-A", "Type", "Newest"};
-        value = names[app->sort_mode];
+        value = app->category >= CATEGORY_COUNT && !app->recovery_mode &&
+                        !app->tab_display[app->category].sort_override
+                    ? "Auto"
+                    : names[tabs_sort(app)];
         break;
     }
     case OPT_HIDDEN:

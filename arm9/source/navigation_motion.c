@@ -5,6 +5,7 @@
 #include "layout.h"
 #include "library_search.h"
 #include "navigation.h"
+#include "tabs.h"
 #include "ui_motion.h"
 #include <stdlib.h>
 
@@ -85,7 +86,7 @@ static unsigned target(const App *app, int *selected, int *scroll)
     scope = scope_path(scope, app->theme_id);
     scope ^= location->batch * 65537u;
     scope ^= (unsigned)layout_row_height(app) << 20;
-    scope ^= (unsigned)app->sort_mode << 28;
+    scope ^= (unsigned)tabs_sort(app) << 28;
     return scope ^ ((unsigned)(app->collection_open + 1) << 16) ^
            ((unsigned)app->installed_open << 24);
 }

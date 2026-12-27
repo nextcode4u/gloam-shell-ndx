@@ -58,8 +58,13 @@ View, icon size, grid zoom and bottom-screen icon labels are saved separately fo
 tab, including Home, System and custom tabs. Open START settings while on the tab
 you want to change, or use Quick controls for its view/icon size. All folders
 within that tab share its display choices. New installations default to 4 × 3
-in Grid view. Existing installations start with the theme layout. Sorting and
-file filters remain global.
+in Grid view. Existing installations start with the theme layout. File filters remain global.
+
+For a different sort order in one folder, give it a custom tab. Open that tab,
+press START and change **Browser & Home → Sort order**. Choose **Auto** to
+follow the order used by the built-in tabs. The override follows the tab ID
+and applies to its subfolders. Opening the same folder through Files uses
+the global order. Resetting browser options clears all sort overrides.
 
 Existing state files without per-tab records retain their previous global display
 choices across all tabs. Display records use stable tab IDs, so reordering custom
