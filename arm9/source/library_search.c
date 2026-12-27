@@ -582,6 +582,21 @@ void library_search_move(App *app, int dx, int dy)
             s->scroll = s->selected - 5;
     }
 }
+static bool result_available(App *app, const char *path)
+{
+    struct stat st;
+    if (!allowed(app, path, 0) || browser_search_hidden(app, path)) {
+        strcpy(app->search->status, "Hidden result. Refresh the index in SD Setup.");
+        return false;
+    }
+    if (stat(path, &st) || !S_ISREG(st.st_mode)) {
+        strcpy(app->search->status,
+               "File moved or disappeared. Refresh the index in desktop Setup.");
+        return false;
+    }
+    return true;
+}
+
 void library_search_activate(App *app)
 {
     LibrarySearch *s = app->search;
@@ -613,11 +628,8 @@ void library_search_activate(App *app)
     }
     if (s->selected >= s->count || s->pending)
         return;
-    struct stat st;
-    if (stat(s->results[s->selected], &st) || !S_ISREG(st.st_mode)) {
-        strcpy(s->status, "File moved or disappeared. Refresh the index in desktop Setup.");
+    if (!result_available(app, s->results[s->selected]))
         return;
-    }
     app_launch_file(app, s->results[s->selected]);
 }
 void library_search_locate(App *app)
@@ -627,11 +639,8 @@ void library_search_locate(App *app)
         return;
     char path[PATH_CAP];
     path_copy(path, s->results[s->selected], PATH_CAP);
-    struct stat st;
-    if (stat(path, &st) || !S_ISREG(st.st_mode)) {
-        strcpy(s->status, "File moved or disappeared. Refresh the index in desktop Setup.");
+    if (!result_available(app, path))
         return;
-    }
     if (!browser_reveal_file(app, path))
         strcpy(s->status, "Could not open the result folder. Check SD access.");
 }

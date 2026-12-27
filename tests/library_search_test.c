@@ -266,6 +266,17 @@ int main(int argc, char **argv)
     app.filter_recognized = true;
     query("Game0012");
     assert(app.search->count == 1); /* Recognized TXT files also appear in browsing. */
+    char visible[PATH_CAP];
+    path_copy(visible, app.search->results[0], PATH_CAP);
+    app.show_hidden = false;
+    strcpy(strrchr(app.search->results[0], '/') + 1, ".setup.nds");
+    library_search_activate(&app);
+    assert(app.search && strstr(app.search->status, "Hidden") && !app.launch_requested);
+    app.search->status[0] = 0;
+    library_search_locate(&app);
+    assert(app.search && strstr(app.search->status, "Hidden"));
+    path_copy(app.search->results[0], visible, PATH_CAP);
+    app.show_hidden = true;
     unsigned scans = directory_opens;
     library_search_locate(&app);
     assert(!app.search && app_selected(&app) && app.filter_recognized);

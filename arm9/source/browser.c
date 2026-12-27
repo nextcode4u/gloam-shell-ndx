@@ -286,7 +286,7 @@ void browser_scan_step(App *app)
     }
 }
 
-bool browser_shortcut_hidden(const App *app, const char *path, bool folder)
+static bool path_hidden(const App *app, const char *path, bool folder, bool special)
 {
     if (!path_is_within_root(path, app->root))
         return false;
@@ -303,8 +303,8 @@ bool browser_shortcut_hidden(const App *app, const char *path, bool folder)
         DirectoryRecord record = {.directory = end || folder};
         path_copy(record.name, component, sizeof record.name);
         if ((!app->show_hidden && record.name[0] == '.') ||
-            (app->hide_save_folders && directory_scan_is_save_folder(&record)) ||
-            (app->hide_bios_folders && directory_scan_is_bios_folder(&record)))
+            (special && app->hide_save_folders && directory_scan_is_save_folder(&record)) ||
+            (special && app->hide_bios_folders && directory_scan_is_bios_folder(&record)))
             return true;
 #ifndef HOST_PREVIEW
         if (!app->show_hidden || !app->show_system) {
@@ -320,6 +320,17 @@ bool browser_shortcut_hidden(const App *app, const char *path, bool folder)
         component = end + 1;
     }
     return false;
+}
+
+bool browser_shortcut_hidden(const App *app, const char *path, bool folder)
+{
+    return path_hidden(app, path, folder, true);
+}
+
+bool browser_search_hidden(const App *app, const char *path)
+{
+    // Search already checks save and BIOS folders relative to each configured root.
+    return path_hidden(app, path, false, false);
 }
 
 void browser_navigate(App *app)
