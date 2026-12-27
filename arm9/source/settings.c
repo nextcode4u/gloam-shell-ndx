@@ -1558,3 +1558,15 @@ const char *settings_option_text(const App *app, const SettingsOption *option, b
     snprintf(key, sizeof key, "setting.%s.%s", option_keys[option->id], help ? "help" : "label");
     return ui_translate(&app->language, key, help ? option->help : option->label);
 }
+
+void settings_detail_value(const App *app, const SettingsOption *option, char *out, size_t capacity)
+{
+    if (option->id == OPT_DIAGNOSTICS && app->folders) {
+        snprintf(out, capacity, "%s %u\n%s %u",
+                 ui_translate(&app->language, "value.folder_hits", "Folder hits"),
+                 app->folders->hits, ui_translate(&app->language, "value.icon_reads", "Icon reads"),
+                 app->icon_reads);
+        return;
+    }
+    settings_value(app, option, out, capacity);
+}

@@ -10,6 +10,7 @@
 #include "startup.h"
 #include "tabs.h"
 #include "text.h"
+#include "ui_strings.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -586,12 +587,17 @@ static bool result_available(App *app, const char *path)
 {
     struct stat st;
     if (!allowed(app, path, 0) || browser_search_hidden(app, path)) {
-        strcpy(app->search->status, "Hidden result. Refresh the index in SD Setup.");
+        path_copy(app->search->status,
+                  ui_translate(&app->language, "dialog.search_hidden",
+                               "Hidden result. Refresh the index in SD Setup."),
+                  sizeof app->search->status);
         return false;
     }
     if (stat(path, &st) || !S_ISREG(st.st_mode)) {
-        strcpy(app->search->status,
-               "File moved or disappeared. Refresh the index in desktop Setup.");
+        path_copy(app->search->status,
+                  ui_translate(&app->language, "dialog.search_missing",
+                               "File moved or missing. Refresh the index in SD Setup."),
+                  sizeof app->search->status);
         return false;
     }
     return true;
@@ -642,7 +648,10 @@ void library_search_locate(App *app)
     if (!result_available(app, path))
         return;
     if (!browser_reveal_file(app, path))
-        strcpy(s->status, "Could not open the result folder. Check SD access.");
+        path_copy(s->status,
+                  ui_translate(&app->language, "dialog.search_folder",
+                               "Could not open folder. Check SD access."),
+                  sizeof s->status);
 }
 
 void library_search_touch(App *app, int x, int y)

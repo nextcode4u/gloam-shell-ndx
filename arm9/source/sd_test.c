@@ -41,7 +41,7 @@ static void finish(App *app, const char *status)
 void sd_test_cancel(App *app)
 {
     if (app->sd_test.job)
-        finish(app, "SD test cancelled");
+        finish(app, ui_translate(&app->language, "dialog.sd_cancel", "SD test cancelled"));
 }
 
 bool sd_test_start(App *app)

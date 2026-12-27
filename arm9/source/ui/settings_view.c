@@ -34,7 +34,7 @@ void settings_render(const App *app, uint16_t *top, uint16_t *bottom)
     draw_text_scrolling(top, 14, 32, settings_option_text(app, option, false), palette.text, 228,
                         elapsed, !app->reduced_motion);
     char value[96];
-    settings_value(app, option, value, sizeof value);
+    settings_detail_value(app, option, value, sizeof value);
     draw_text_block(top, 14, 51, value, palette.accent, 228, 77);
     draw_text_block(top, 14, 80, settings_option_text(app, option, true), palette.text, 228, 157);
     draw_text_scrolling(
