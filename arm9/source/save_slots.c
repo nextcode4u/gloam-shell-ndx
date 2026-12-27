@@ -15,7 +15,78 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-const char slot_keys[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 -";
+// Key geometry is shared by the renderer, touch and directional navigation.
+static const unsigned row_start[] = {0, 10, 20, NAME_SHIFT, NAME_CANCEL, NAME_KEYS};
+
+static unsigned key_row(unsigned index)
+{
+    unsigned row = 0;
+    while (row < 4 && index >= row_start[row + 1])
+        row++;
+    return row;
+}
+
+NameKeyBox slots_key_box(unsigned index)
+{
+    if (index >= NAME_KEYS)
+        return (NameKeyBox){0};
+    unsigned row = key_row(index), column = index - row_start[row];
+    int x = 3 + 25 * column, width = 25;
+    if (row == 2)
+        x += 12;
+    if (row == 3) {
+        if (index == NAME_SHIFT)
+            width = 38;
+        else {
+            x += 13;
+            if (index == NAME_ERASE)
+                width = 37;
+        }
+    }
+    if (row == 4) {
+        static const int edges[] = {3, 63, 90, 193, 253};
+        x = edges[column];
+        width = edges[column + 1] - x;
+    }
+    return (NameKeyBox){x, 55 + 27 * (int)row, width, 27};
+}
+
+char slots_letter(unsigned index, bool shift)
+{
+    static const char keys[] = "1234567890qwertyuiopasdfghjkl zxcvbnm";
+    if (index == NAME_DASH)
+        return '-';
+    if (index == NAME_SPACE)
+        return ' ';
+    if (index >= NAME_ERASE || index == NAME_SHIFT)
+        return 0;
+    char ch = keys[index];
+    return shift && ch >= 'a' && ch <= 'z' ? ch - 'a' + 'A' : ch;
+}
+
+static void move_key(SaveManager *s, SlotKey key)
+{
+    unsigned row = key_row(s->cursor), start = row_start[row], end = row_start[row + 1];
+    unsigned current = s->cursor;
+    if (key == SLOT_LEFT || key == SLOT_RIGHT) {
+        s->cursor = key == SLOT_LEFT ? (current == start ? end - 1 : current - 1)
+                                     : (current + 1 == end ? start : current + 1);
+        return;
+    }
+    NameKeyBox box = slots_key_box(current);
+    int center = box.x + box.width / 2;
+    row = (row + (key == SLOT_UP ? 4 : 1)) % 5;
+    int best = 257;
+    for (unsigned i = row_start[row]; i < row_start[row + 1]; i++) {
+        box = slots_key_box(i);
+        int distance = abs(center - (box.x + box.width / 2));
+        if (distance < best) {
+            s->cursor = i;
+            best = distance;
+        }
+    }
+}
+
 typedef struct {
     char from[PATH_CAP], to[PATH_CAP], temp[PATH_CAP], backup[PATH_CAP];
     bool owned, moved, published;
@@ -399,23 +470,54 @@ void slots_input(App *app, SlotKey key)
     GameOptions options = s->options;
     if (s->mode == SLOT_NAME) {
         size_t n = strlen(s->edit);
-        int offset = key == SLOT_UP      ? -16
-                     : key == SLOT_DOWN  ? 16
-                     : key == SLOT_LEFT  ? -1
-                     : key == SLOT_RIGHT ? 1
-                                         : 0;
-        s->cursor = (s->cursor + 64 + offset) % 64;
-        if (key == SLOT_A && n < sizeof s->edit - 1) {
-            s->edit[n] = slot_keys[s->cursor];
-            s->edit[n + 1] = 0;
+        s->status[0] = 0;
+        if (key <= SLOT_RIGHT) {
+            move_key(s, key);
+            return;
         }
-        if (key == SLOT_Y && n)
-            s->edit[n - 1] = 0;
+        if (key == SLOT_A) {
+            switch (s->cursor) {
+            case NAME_CANCEL:
+                slots_input(app, SLOT_B);
+                return;
+            case NAME_ERASE:
+                key = SLOT_Y;
+                break;
+            case NAME_SAVE:
+                key = SLOT_START;
+                break;
+            case NAME_SHIFT:
+                key = SLOT_X;
+                break;
+            default: {
+                if (n == sizeof s->edit - 1) {
+                    status(s, "Name full. Y erases a letter.");
+                    return;
+                }
+                char ch = slots_letter(s->cursor, s->shift);
+                memmove(s->edit + s->caret + 1, s->edit + s->caret, n - s->caret + 1);
+                s->edit[s->caret++] = ch;
+                s->shift = ch == ' ';
+                return;
+            }
+            }
+        }
+        if (key == SLOT_L && s->caret)
+            s->caret--;
+        if (key == SLOT_R && s->caret < n)
+            s->caret++;
+        if (key == SLOT_X)
+            s->shift = !s->shift;
+        if (key == SLOT_Y && s->caret) {
+            memmove(s->edit + s->caret - 1, s->edit + s->caret, n - s->caret + 1);
+            s->caret--;
+            s->shift = !s->caret || s->edit[s->caret - 1] == ' ';
+        }
         if (key == SLOT_START) {
             while (n && s->edit[n - 1] == ' ')
-                s->edit[--n] = 0;
+                n--;
             memset(options.slot_names[s->selected], 0, sizeof options.slot_names[0]);
-            strcpy(options.slot_names[s->selected], s->edit);
+            memcpy(options.slot_names[s->selected], s->edit, n);
             if (persist(app, &options)) {
                 s->mode = SLOT_PICK;
                 status(s, "Name saved.");
@@ -445,7 +547,9 @@ void slots_input(App *app, SlotKey key)
         if (key == SLOT_X) {
             s->mode = SLOT_NAME;
             strcpy(s->edit, s->options.slot_names[s->selected]);
-            s->cursor = 0;
+            s->cursor = 10; // Q
+            s->caret = strlen(s->edit);
+            s->shift = !s->caret;
             return;
         }
     }
@@ -479,11 +583,26 @@ void slots_touch(App *app, int x, int y)
     if (!s || x < 0 || x >= 256 || y < 0 || y >= 192)
         return;
     if (s->mode == SLOT_NAME) {
-        if (y >= 54 && y < 154) {
-            s->cursor = ((y - 54) / 25) * 16 + x / 16;
-            slots_input(app, SLOT_A);
-        } else if (y >= 162)
-            slots_input(app, x < 86 ? SLOT_Y : x < 170 ? SLOT_B : SLOT_START);
+        if (y >= 24 && y < 52) {
+            int pen = 8;
+            s->caret = 0;
+            while (s->edit[s->caret]) {
+                int width = font_advance(font_current(), (unsigned char)s->edit[s->caret]);
+                if (x < pen + width / 2)
+                    break;
+                pen += width;
+                s->caret++;
+            }
+            return;
+        }
+        for (unsigned i = 0; i < NAME_KEYS; i++) {
+            NameKeyBox box = slots_key_box(i);
+            if (x >= box.x && x < box.x + box.width && y >= box.y && y < box.y + box.height) {
+                s->cursor = i;
+                slots_input(app, SLOT_A);
+                return;
+            }
+        }
     } else if (s->mode == SLOT_PICK || s->mode == SLOT_TARGET) {
         if (y >= 26 && y < 166) {
             int selected = (y - 26) / 14;

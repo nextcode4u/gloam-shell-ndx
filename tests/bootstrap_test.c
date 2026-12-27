@@ -527,6 +527,72 @@ static void enhanced_modes(const char *root, const unsigned char *base)
     assert(!remove(game));
 }
 
+static void tap_key(unsigned index)
+{
+    NameKeyBox k = slots_key_box(index);
+    slots_touch(&app, k.x + k.width / 2, k.y + k.height / 2);
+}
+
+static void test_name_keyboard(SaveManager *manager)
+{
+    static const char letters[] = "1234567890qwertyuiopasdfghjkl";
+    for (unsigned i = 0; i < NAME_KEYS; i++) {
+        NameKeyBox k = slots_key_box(i);
+        assert(k.x >= 0 && k.x + k.width <= 256 && k.y >= 52 && k.y + k.height <= 192);
+        if (i < NAME_SHIFT)
+            assert(slots_letter(i, false) == letters[i]);
+        if (i > NAME_SHIFT && i < NAME_ERASE)
+            assert(slots_letter(i, false) == "zxcvbnm"[i - NAME_SHIFT - 1]);
+    }
+    slots_input(&app, SLOT_X);
+    assert(manager->mode == SLOT_NAME && manager->shift);
+    slots_input(&app, SLOT_LEFT);
+    assert(slots_letter(manager->cursor, true) == 'P');
+    slots_input(&app, SLOT_RIGHT);
+    slots_input(&app, SLOT_DOWN);
+    assert(slots_letter(manager->cursor, true) == 'A');
+    slots_input(&app, SLOT_RIGHT);
+    slots_input(&app, SLOT_RIGHT);
+    slots_input(&app, SLOT_A);
+    assert(!manager->shift);
+    tap_key(22);
+    slots_input(&app, SLOT_L);
+    tap_key(20);
+    assert(!strcmp(manager->edit, "Dad"));
+    slots_input(&app, SLOT_R);
+    tap_key(NAME_SPACE);
+    tap_key(21);
+    tap_key(18);
+    tap_key(35);
+    assert(!strcmp(manager->edit, "Dad Son"));
+    slots_touch(&app, 8, 34);
+    assert(manager->caret == 0);
+    slots_input(&app, SLOT_Y);
+    tap_key(NAME_SHIFT);
+    tap_key(10);
+    assert(!strcmp(manager->edit, "QDad Son"));
+    tap_key(NAME_ERASE);
+    assert(!strcmp(manager->edit, "Dad Son"));
+    slots_touch(&app, 245, 34);
+    tap_key(NAME_DASH);
+    for (int i = 0; i < 8; i++)
+        tap_key(i);
+    assert(!strcmp(manager->edit, "Dad Son-1234567") && *manager->status);
+    tap_key(NAME_CANCEL);
+    assert(manager->mode == SLOT_PICK && !*manager->options.slot_names[2]);
+    slots_input(&app, SLOT_X);
+    tap_key(34);
+    tap_key(NAME_SAVE);
+    assert(!strcmp(manager->options.slot_names[2], "B"));
+    slots_input(&app, SLOT_X);
+    slots_input(&app, SLOT_X);
+    slots_input(&app, SLOT_A);
+    assert(!strcmp(manager->edit, "BQ"));
+    slots_input(&app, SLOT_Y);
+    slots_input(&app, SLOT_START);
+    assert(manager->mode == SLOT_PICK && !strcmp(manager->options.slot_names[2], "B"));
+}
+
 int main(int argc, char **argv)
 {
     assert(argc == 2);
@@ -792,11 +858,7 @@ int main(int argc, char **argv)
     static uint16_t slot_top[256 * 192], slot_bottom[256 * 192];
     render_app(&app, slot_top, slot_bottom, "12:00");
     assert(slot_bottom[(26 + 2 * 14 + 4) * 256 + 10] != slot_bottom[(26 + 3 * 14 + 4) * 256 + 10]);
-    slots_input(&app, SLOT_X);
-    slots_input(&app, SLOT_RIGHT);
-    slots_input(&app, SLOT_A);
-    slots_input(&app, SLOT_START);
-    assert(!strcmp(manager->options.slot_names[2], "B"));
+    test_name_keyboard(manager);
     slots_input(&app, SLOT_R);
     assert(manager->options.ask_slot);
     slots_input(&app, SLOT_Y);

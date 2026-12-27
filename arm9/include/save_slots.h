@@ -30,6 +30,8 @@ typedef struct SaveManager {
     SlotInfo info[10];
     int selected, active, next, source, cursor;
     bool prompt, logged, ware;
+    bool shift;
+    unsigned caret;
     SlotMode mode;
     uint32_t sizes[2], done, total;
     LaunchPlan scratch;
@@ -42,5 +44,10 @@ void slots_input(App *app, SlotKey key);
 void slots_touch(App *app, int x, int y);
 void slots_render(const App *app, uint16_t *top, uint16_t *bottom);
 void slots_request_launch(App *app);
-extern const char slot_keys[];
+enum { NAME_SHIFT = 29, NAME_ERASE = 37, NAME_CANCEL, NAME_DASH, NAME_SPACE, NAME_SAVE, NAME_KEYS };
+typedef struct {
+    int x, y, width, height;
+} NameKeyBox;
+NameKeyBox slots_key_box(unsigned index);
+char slots_letter(unsigned index, bool shift);
 #endif
