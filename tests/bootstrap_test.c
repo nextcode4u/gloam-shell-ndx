@@ -7,6 +7,7 @@
 #include "launch.h"
 #include "paths.h"
 #include "renderer.h"
+#include "save_slots.h"
 #include <assert.h>
 #include <errno.h>
 #include <inttypes.h>
@@ -774,6 +775,77 @@ int main(int argc, char **argv)
     assert(!stat(plan.save, &status) && status.st_size == 8192);
     char slot2[PATH_CAP];
     path_copy(slot2, plan.save, PATH_CAP);
+    app_category(&app, CATEGORY_GAMES);
+    browser_restore_selection(&app, game);
+    app_panel(&app, PANEL_ACTIONS);
+    app_action_turn_page(&app, 1);
+    app_panel_move(&app, 2);
+    assert(app.panel_selection == ACTION_SAVE_SLOTS);
+    app_panel_activate(&app);
+    assert(app.slots);
+    for (int i = 0; i < 10; i++)
+        slots_tick(&app);
+    SaveManager *manager = app.slots;
+    assert(manager->active == 2 && manager->info[2].state == SLOT_USED &&
+           manager->info[2].bytes == 8192);
+    assert(manager->info[9].state == SLOT_EMPTY);
+    static uint16_t slot_top[256 * 192], slot_bottom[256 * 192];
+    render_app(&app, slot_top, slot_bottom, "12:00");
+    assert(slot_bottom[(26 + 2 * 14 + 4) * 256 + 10] != slot_bottom[(26 + 3 * 14 + 4) * 256 + 10]);
+    slots_input(&app, SLOT_X);
+    slots_input(&app, SLOT_RIGHT);
+    slots_input(&app, SLOT_A);
+    slots_input(&app, SLOT_START);
+    assert(!strcmp(manager->options.slot_names[2], "B"));
+    slots_input(&app, SLOT_R);
+    assert(manager->options.ask_slot);
+    slots_input(&app, SLOT_Y);
+    manager->selected = 9;
+    slots_input(&app, SLOT_A);
+    slots_input(&app, SLOT_A);
+    assert(manager->mode == SLOT_COPY);
+    slots_tick(&app);
+    slots_input(&app, SLOT_B);
+    for (int i = 0; i < 10; i++)
+        slots_tick(&app);
+    assert(manager->info[9].state == SLOT_EMPTY);
+    for (int pass = 0; pass < 2; pass++) {
+        manager->selected = 2;
+        slots_input(&app, SLOT_Y);
+        manager->selected = 9;
+        slots_input(&app, SLOT_A);
+        assert(manager->mode == SLOT_CONFIRM);
+        slots_input(&app, SLOT_A);
+        for (int i = 0; i < 20; i++)
+            slots_tick(&app);
+        assert(manager->info[9].state == SLOT_USED);
+    }
+    char copy[PATH_CAP];
+    path_copy(copy, slot2, sizeof copy);
+    copy[strlen(copy) - 1] = '9';
+    assert(!stat(copy, &status) && status.st_size == 8192);
+    assert(!remove(copy));
+    strcat(copy, ".bak1");
+    assert(!stat(copy, &status) && status.st_size == 8192);
+    assert(!remove(copy));
+    slots_input(&app, SLOT_B);
+    assert(app.panel == PANEL_ACTIONS && app.panel_selection == ACTION_SAVE_SLOTS);
+    app_back(&app);
+    app_launch_file(&app, game);
+    assert(app.slots && app.slots->prompt && !app.launch_requested);
+    slots_input(&app, SLOT_B);
+    assert(!app.slots && !app.launch_requested);
+    app_launch_file(&app, game);
+    for (int i = 0; i < 10; i++)
+        slots_tick(&app);
+    slots_input(&app, SLOT_DOWN);
+    slots_input(&app, SLOT_A);
+    assert(!app.slots && app.launch_requested && strstr(app.launch.save, ".sav3"));
+    app.launch_requested = false;
+    GameOptions selected;
+    assert(game_options_load(root, game, &selected) && selected.values[GAME_SLOT] == 3 &&
+           selected.ask_slot && !strcmp(selected.slot_names[2], "B"));
+    assert(game_options_write(root, game, &item));
     write_file(slot2, "test", 4);
     assert(!launch_prepare(&app, game, &plan, error) && strstr(error, "size differs"));
     read_text(slot2, text);

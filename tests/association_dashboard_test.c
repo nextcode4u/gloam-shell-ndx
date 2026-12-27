@@ -574,8 +574,10 @@ int main(int argc, char **argv)
     assert(!strcmp(app_selected(&app)->path, content));
     Location origin = app.locations[app.category];
     app_panel(&app, PANEL_ACTIONS);
-    app_action_turn_page(&app, 1);
-    app_panel_move(&app, 4);
+    app_action_turn_page(&app, -1);
+    assert(app_action_page(&app) == ACTION_PAGE_BROWSE);
+    app_panel_move(&app, 6);
+    assert(app.panel_selection == ACTION_ASSOCIATIONS);
     app_panel_activate(&app);
     assert(app.association_editor.count == 1);
     association_editor_activate(&app);
@@ -588,7 +590,8 @@ int main(int argc, char **argv)
     app_back(&app); /* Extension options -> extension list. */
     assert(app.association_editor.open && app.association_editor.option == -1);
     app_back(&app); /* Extension list -> SELECT menu. */
-    assert(!app.association_editor.open && app.panel == PANEL_ACTIONS && app.panel_selection == 7);
+    assert(!app.association_editor.open && app.panel == PANEL_ACTIONS &&
+           app.panel_selection == ACTION_ASSOCIATIONS);
     app_back(&app);
     assert(app.panel == PANEL_NONE);
     LaunchPlan plan;

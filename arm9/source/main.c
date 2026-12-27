@@ -26,6 +26,7 @@
 #include "picker.h"
 #include "preferences.h"
 #include "renderer.h"
+#include "save_slots.h"
 #include "sd_test.h"
 #include "settings.h"
 #include "slot1.h"
@@ -591,6 +592,26 @@ int main(int argc, char **argv)
         app.library_jump_held = (keysHeld() & KEY_Y) != 0;
         if (app.dsi_mode && !strcmp(app.root, "sd:/") && app.frame_count % 30 == 0)
             storage_observe(&app, (sdmmc_GetDiskStatus() & SDMMC_STATUS_NODISK) == 0);
+        if (app.slots) {
+            details_pending = false;
+            app.library_jump_held = false;
+            if (down & KEY_TOUCH) {
+                touchPosition t;
+                touchRead(&t);
+                slots_touch(&app, t.px, t.py);
+            } else {
+                unsigned inputs = down | (repeat & (KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT));
+                static const unsigned bits[] = {KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT,
+                                                KEY_A,  KEY_B,    KEY_X,    KEY_Y,
+                                                KEY_L,  KEY_R,    KEY_START};
+                for (unsigned k = 0; k < sizeof bits / sizeof bits[0]; k++)
+                    if (inputs & bits[k]) {
+                        slots_input(&app, (SlotKey)k);
+                        break;
+                    }
+            }
+            down = repeat = 0;
+        }
         if (app.sd_test.job) {
             if (down & KEY_B)
                 sd_test_cancel(&app);
@@ -1100,7 +1121,7 @@ int main(int argc, char **argv)
             app.updates.connected = update_connected;
         }
         update_console_status();
-        if (!layout_panel_quiet_frame(&app) && !settings_entering) {
+        if (!app.slots && !layout_panel_quiet_frame(&app) && !settings_entering) {
             update_checker_tick();
             if (!app.settings.open && !app.navigation_held && !app.scan_directory)
                 slot1_tick(&app, &slot1_probe, &slot1_operations);
@@ -1120,7 +1141,7 @@ int main(int argc, char **argv)
         last_tick = now_vblank;
         if (first_scan)
             boot_profile_leave(BOOT_FOLDER);
-        bool browsing = app.panel == PANEL_NONE && !app.search && !app.storage_lost &&
+        bool browsing = !app.slots && app.panel == PANEL_NONE && !app.search && !app.storage_lost &&
                         !app.scan_directory && !app.cheats && !app.game_editor.open &&
                         !app.themes.open && !app.dashboard.open && !app.association_editor.open &&
                         !app.picker.open && !app.settings.open;

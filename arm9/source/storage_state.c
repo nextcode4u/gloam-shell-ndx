@@ -10,6 +10,7 @@
 #include "installed_titles.h"
 #include "library_search.h"
 #include "picker.h"
+#include "save_slots.h"
 #include "sd_test.h"
 #include "startup.h"
 #include "themes.h"
@@ -27,6 +28,7 @@ void storage_observe(App *app, bool present)
     app->installed_discovery_requested = false;
     startup_cancel(app);
     app->storage_lost = true;
+    slots_close(app);
     sd_test_cancel(app);
     app->storage_ready = false;
     app->launch_requested = false;

@@ -6,6 +6,7 @@
 #include "diagnostics.h"
 #include "launch.h"
 #include "picker.h"
+#include "save_slots.h"
 #include <stdio.h>
 #include <sys/stat.h>
 
@@ -46,9 +47,10 @@ void startup_tick(App *app)
         return; /* A repaired Recent shortcut can point to a folder. */
     if (picker_open_handlers(app, target))
         return;
-    if (launch_prepare(app, target, &app->launch, app->message))
-        app->launch_requested = app->startup_due = true;
-    else {
+    if (launch_prepare(app, target, &app->launch, app->message)) {
+        app->startup_due = true;
+        slots_request_launch(app);
+    } else {
         diagnostics_record_launch(app, LAUNCH_REPORT_REJECTED, app->message);
         app_panel(app, PANEL_MESSAGE);
     }

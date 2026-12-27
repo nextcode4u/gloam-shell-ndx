@@ -294,16 +294,29 @@ static void prepare_options(App *app, const Entry *entry)
         path_copy(app->top.options, "Title options unreadable", sizeof app->top.options);
         return;
     }
-    snprintf(app->top.options, sizeof app->top.options, "Slot %d / %u overrides",
-             effective.values[GAME_SLOT], changed);
-    save_summary(app, entry, effective.values[GAME_SLOT]);
+    int slot = effective.values[GAME_SLOT];
+    if (*effective.slot_names[slot])
+        snprintf(app->top.options, sizeof app->top.options, "Slot %d / %s", slot,
+                 effective.slot_names[slot]);
+    else
+        snprintf(app->top.options, sizeof app->top.options, "Slot %d / %u overrides", slot,
+                 changed);
+    if (top_content_mode(app))
+        save_summary(app, entry, effective.values[GAME_SLOT]);
 }
 
 void top_content_tick(App *app)
 {
-    if (!top_content_mode(app) || app->selection_idle_frames < 7 || !app->storage_ready ||
-        app->storage_lost || app->recovery_mode)
+    if (app->selection_idle_frames < 7 || !app->storage_ready || app->storage_lost ||
+        app->recovery_mode)
         return;
+    if (!top_content_mode(app)) {
+        const Entry *entry = app_selected(app);
+        if (app->detail_tab && entry && entry->kind == ITEM_FILE && icon_is_ds_title(entry->path) &&
+            !*app->top.options)
+            prepare_options(app, entry);
+        return;
+    }
     TopContentState *state = &app->top;
     const Entry *entry = app_selected(app);
     if (state->stage == 0) {

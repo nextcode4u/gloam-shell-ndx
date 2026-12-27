@@ -1,5 +1,6 @@
 #include "drawing.h"
 #include "game_options.h"
+#include "save_slots.h"
 #include "themes.h"
 #include "ui_strings.h"
 #include <stdio.h>
@@ -115,4 +116,132 @@ void game_editor_render(const App *app, uint16_t *top, uint16_t *bottom)
     draw_text(bottom, 10, 180,
               ui_translate(&app->language, "dialog.save_back", "B / START save and back"),
               themes_footer_color(&app->themes.active, p.muted), 33);
+}
+
+static const char *slot_state(SlotState state)
+{
+    switch (state) {
+    case SLOT_USED:
+        return "Used";
+    case SLOT_EMPTY:
+        return "Empty";
+    case SLOT_BLOCKED:
+        return "Check";
+    default:
+        return "...";
+    }
+}
+
+void slots_render(const App *app, uint16_t *top, uint16_t *bottom)
+{
+    const SaveManager *s = app->slots;
+    int index = s->selected;
+    const SlotInfo *info = &s->info[index];
+    const ThemePackage *t = &app->themes.active;
+    ThemePalette p = themes_palette(app);
+    for (int i = 0; i < 2; i++) {
+        uint16_t *pixels = i ? bottom : top;
+        themes_background_draw(t, i, pixels);
+        draw_theme_chrome(t, pixels, 22);
+        draw_rectangle(pixels, 5, 24, 246, 145, p.surface);
+    }
+    draw_heading(t, top, 10, 7, s->prompt ? "Choose a save" : "Save slots",
+                 themes_header_color(t, p.text), 230);
+    const char *leaf = strrchr(s->title, '/');
+    draw_text_scrolling(top, 11, 30, leaf ? leaf + 1 : s->title, p.text, 232, app->frame_count,
+                        !app->reduced_motion);
+    char text[96];
+    snprintf(text, sizeof text, "Slot %d   %s%s", index, slot_state(info->state),
+             index == s->active ? "   Active" : "");
+    draw_text_scrolling(top, 11, 51, text, p.accent, 232, 0, false);
+    snprintf(text, sizeof text, "%s", s->options.slot_names[index]);
+    draw_text_scrolling(top, 11, 68, text, p.text, 232, 0, false);
+    if (info->state == SLOT_USED) {
+        snprintf(text, sizeof text, "%lu bytes", (unsigned long)info->bytes);
+        draw_text_scrolling(top, 11, 85, text, p.text, 232, 0, false);
+        draw_text_scrolling(top, 11, 101, *s->date ? s->date : "Date unavailable", p.muted, 232, 0,
+                            false);
+    } else if (info->state == SLOT_BLOCKED) {
+        draw_text_wrapped(top, 11, 85, "Check save paths, sizes and SD access.", p.text, 31, 2);
+    } else if (info->state == SLOT_EMPTY) {
+        draw_text_wrapped(top, 11, 85, "Start fresh without changing other slots.", p.text, 30, 2);
+    }
+    if (s->mode == SLOT_COPY) {
+        snprintf(text, sizeof text, "Copy + verify   %u%%",
+                 (unsigned)((uint64_t)s->done * 100 / s->total));
+        draw_text_scrolling(top, 11, 125, text, p.accent, 232, 0, false);
+        draw_rectangle(top, 11, 150, 232, 5, p.line);
+        if (s->done)
+            draw_rectangle(top, 11, 150, (uint64_t)s->done * 232 / s->total, 5, p.accent);
+    } else if (s->mode == SLOT_CONFIRM) {
+        snprintf(text, sizeof text, "Copy %d to %d?", s->source, index);
+        draw_text_scrolling(top, 11, 122, text, p.accent, 232, 0, false);
+        draw_text_wrapped(top, 11, 138,
+                          info->state == SLOT_USED
+                              ? "Back up the destination, then replace its save."
+                              : "Create an independent copy.",
+                          p.text, 31, 2);
+    } else {
+        const char *help = s->mode == SLOT_NAME     ? "15 characters. Clear to reset."
+                           : s->mode == SLOT_TARGET ? "Choose a different slot."
+                           : s->prompt              ? "A selects and launches."
+                                                    : "X Name     Y Copy";
+        draw_text_scrolling(top, 11, 124, help, p.text, 232, 0, false);
+        if (s->mode == SLOT_PICK && !s->prompt)
+            draw_text_scrolling(
+                top, 11, 145, s->options.ask_slot ? "R Ask on launch: On" : "R Ask on launch: Off",
+                p.accent, 232, 0, false);
+    }
+    draw_text_scrolling(top, 10, 175,
+                        *s->status ? s->status
+                        : s->ware  ? "DSiWare / SD"
+                                   : "Nintendo DS / SD",
+                        themes_footer_color(t, p.text), 235, app->frame_count,
+                        !app->reduced_motion);
+    if (s->mode == SLOT_NAME) {
+        draw_heading(t, bottom, 10, 7, "Name this slot", themes_header_color(t, p.text), 230);
+        snprintf(text, sizeof text, "%s_", s->edit);
+        draw_text_scrolling(bottom, 10, 32, text, p.accent, 232, 0, false);
+        draw_rectangle(bottom, 0, 54, 256, 100, p.surface);
+        for (int i = 0; i < 64; i++) {
+            int x = i % 16 * 16, y = 54 + i / 16 * 25;
+            if (s->cursor == i)
+                draw_rectangle(bottom, x, y, 16, 25, p.accent);
+            char key[2] = {slot_keys[i] == ' ' ? '_' : slot_keys[i], 0};
+            draw_text_scrolling(bottom, x + 3, y + 6, key, s->cursor == i ? p.ink : p.text, 13, 0,
+                                false);
+        }
+        draw_text_scrolling(bottom, 6, 175, "Y Erase     B Back     START Save",
+                            themes_footer_color(t, p.text), 245, 0, false);
+        return;
+    }
+    snprintf(text, sizeof text, "Copy slot %d to...", s->source);
+    draw_heading(t, bottom, 10, 7,
+                 s->mode == SLOT_TARGET    ? text
+                 : s->mode == SLOT_CONFIRM ? "Confirm copy"
+                 : s->mode == SLOT_COPY    ? "Keep SD inserted"
+                                           : "* Active save",
+                 themes_header_color(t, p.text), 230);
+    for (int i = 0; i < 10; i++) {
+        int y = 26 + 14 * i;
+        uint16_t color = p.text;
+        if (index == i) {
+            if (draw_theme_component(t, bottom, THEME_ROW_SELECTED, 6, y, 244, 14))
+                color = themes_selection_text(t);
+            else {
+                draw_rectangle(bottom, 6, y, 244, 14, p.accent);
+                color = p.ink;
+            }
+        }
+        snprintf(text, sizeof text, "%c %d", i == s->active ? '*' : ' ', i);
+        draw_text_scrolling(bottom, 10, y + 1, text, color, 30, 0, false);
+        draw_text_scrolling(bottom, 42, y + 1, s->options.slot_names[i], color, 136, 0, false);
+        draw_text_scrolling(bottom, 183, y + 1, slot_state(s->info[i].state), color, 62, 0, false);
+    }
+    const char *hint = s->mode == SLOT_COPY      ? "B Cancel copy"
+                       : s->mode == SLOT_CONFIRM ? "A Confirm    B Cancel"
+                       : s->mode == SLOT_TARGET  ? "A Choose    B Cancel"
+                       : s->prompt               ? "A Launch    B Back"
+                                                 : "A Use slot    B Back";
+    draw_text_scrolling(bottom, 10, 175, hint, themes_footer_color(t, p.text), 235, 0, false);
 }

@@ -14,6 +14,7 @@
 #include "library_search.h"
 #include "navigation_motion.h"
 #include "picker.h"
+#include "save_slots.h"
 #include "settings.h"
 #include "storage_state.h"
 #include "tabs.h"
@@ -216,13 +217,14 @@ static void draw_item_information(const App *app, uint16_t *pixels, Palette colo
              (*app->top.developer || *app->top.genre) && *app->top.year ? " / " : "",
              app->top.year);
     const char *lines[] = {
+        app->detail_tab ? app->top.options : "",
         facts,
         extra,
         strcmp(title, name) ? title : "",
         supplemental ? app->top.title : "",
         supplemental ? credits : "",
         supplemental ? app->top.route : "",
-        supplemental ? app->top.options : "",
+        supplemental && !app->detail_tab ? app->top.options : "",
         supplemental ? app->top.save : "",
         supplemental
             ? (app->top.metadata_invalid ? "Invalid optional metadata" : app->top.description)
@@ -882,6 +884,7 @@ static void draw_overlay(const App *app, uint16_t *pixels, Palette colors)
         [ACTION_CHOOSE_TAB] = ui_translate(&app->language, "dialog.choose_tab", "Choose tab"),
         [ACTION_LAUNCH_SUMMARY] =
             ui_translate(&app->language, "dialog.launch_summary", "Launch settings"),
+        [ACTION_SAVE_SLOTS] = "Save slots",
         [ACTION_LAUNCH_LOGGED] =
             ui_translate(&app->language, "dialog.launch_logged", "Launch once with logging")};
     int count = paged ? app_action_count(page) : QUICK_CONTROL_COUNT;
@@ -1379,6 +1382,10 @@ static void draw_ds_warning(const App *app, uint16_t *bottom)
 
 void render_app(const App *app, uint16_t *top, uint16_t *bottom, const char *clock)
 {
+    if (app->slots) {
+        slots_render(app, top, bottom);
+        return;
+    }
     render_content(app, top, bottom, clock);
     if (app_ds_warning_pending(app)) {
         draw_ds_warning(app, bottom);

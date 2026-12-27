@@ -29,6 +29,7 @@
 #include "paths.h"
 #include "picker.h"
 #include "preferences.h"
+#include "save_slots.h"
 #include "script_fonts.h"
 #include "sd_test.h"
 #include "settings.h"
@@ -393,6 +394,8 @@ void app_panel(App *app, Panel p)
         app->action_enabled[ACTION_CLEAR_HANDLER] = false;
         app->action_enabled[ACTION_ASSOCIATIONS] = app->storage_ready;
         app->action_enabled[ACTION_TITLE_OPTIONS] = file && icon_is_ds_title(entry->path);
+        app->action_enabled[ACTION_SAVE_SLOTS] =
+            app->action_enabled[ACTION_TITLE_OPTIONS] && !app->recovery_mode;
         app->action_enabled[ACTION_CHEATS] = app->action_enabled[ACTION_TITLE_OPTIONS];
         app->action_enabled[ACTION_LAUNCH_SUMMARY] = app->action_enabled[ACTION_TITLE_OPTIONS];
         app->action_enabled[ACTION_LAUNCH_LOGGED] = app->action_enabled[ACTION_TITLE_OPTIONS];
@@ -577,7 +580,7 @@ void app_launch_file(App *app, const char *path)
     if (picker_open_handlers(app, path))
         return;
     if (launch_prepare(app, path, &app->launch, app->message))
-        app->launch_requested = true;
+        slots_request_launch(app);
     else {
         diagnostics_record_launch(app, LAUNCH_REPORT_REJECTED, app->message);
         app_panel(app, PANEL_MESSAGE);
@@ -623,6 +626,10 @@ void app_ds_warning_input(App *app, bool once, bool always, bool cancel)
 
 void app_back(App *app)
 {
+    if (app->slots) {
+        slots_input(app, SLOT_B);
+        return;
+    }
     if (app->search) {
         app->launch_requested = false;
         if (app->picker.open)
@@ -751,12 +758,13 @@ static const struct {
                           {ACTION_OPEN, ACTION_INSPECT, ACTION_FAVORITE, ACTION_CHOOSE_COVER,
                            ACTION_CLEAR_COVER, ACTION_CHOOSE_ICON, ACTION_CLEAR_ICON}},
     [ACTION_PAGE_LAUNCH] = {7,
-                            {ACTION_TITLE_OPTIONS, ACTION_CHEATS, ACTION_CHOOSE_HANDLER,
-                             ACTION_CLEAR_HANDLER, ACTION_ASSOCIATIONS, ACTION_LAUNCH_SUMMARY,
+                            {ACTION_TITLE_OPTIONS, ACTION_CHEATS, ACTION_SAVE_SLOTS,
+                             ACTION_CHOOSE_HANDLER, ACTION_CLEAR_HANDLER, ACTION_LAUNCH_SUMMARY,
                              ACTION_LAUNCH_LOGGED}},
-    [ACTION_PAGE_BROWSE] = {6,
+    [ACTION_PAGE_BROWSE] = {7,
                             {ACTION_SEARCH, ACTION_CHOOSE_TAB, ACTION_NEXT_BATCH,
-                             ACTION_PREVIOUS_BATCH, ACTION_LOCATE, ACTION_REMOVE_SHORTCUT}},
+                             ACTION_PREVIOUS_BATCH, ACTION_LOCATE, ACTION_REMOVE_SHORTCUT,
+                             ACTION_ASSOCIATIONS}},
 };
 
 int app_action_count(ItemActionPage page)
@@ -1051,13 +1059,17 @@ void app_panel_activate(App *app)
             app->launch_requested = app->startup_due = false;
             if (inspection_bootstrap_plan(app, entry->path, &app->launch, app->message)) {
                 app->launch.log_once = true;
-                app->launch_requested = true;
+                slots_request_launch(app);
             } else {
                 diagnostics_record_launch(app, LAUNCH_REPORT_REJECTED, app->message);
                 app_panel(app, PANEL_MESSAGE);
             }
             break;
         }
+        case ACTION_SAVE_SLOTS:
+            if (!slots_open(app, app_selected(app)->path, false))
+                app_panel(app, PANEL_MESSAGE);
+            break;
         case ACTION_TITLE_OPTIONS:
             game_editor_open(app, false);
             break;
@@ -1116,7 +1128,7 @@ bool app_update_io_idle(const App *app)
 {
     return app->storage_ready && !app->storage_lost && !app->navigation_held &&
            !app->scan_directory && !app->picker.directory && !app->installed_catalog.scanning &&
-           !app->sd_test.job && !app->launch_requested && !app->startup_due &&
+           !app->slots && !app->sd_test.job && !app->launch_requested && !app->startup_due &&
            !app->configuration_reload_requested && !app->slot1_requested &&
            !app->system_menu_requested && app->system_title_requested < 0;
 }
@@ -1126,6 +1138,10 @@ void app_tick_elapsed(App *app, unsigned vblanks)
     if (app->navigation_held)
         app->selection_idle_frames = 0;
     app->frame_count++;
+    if (app->slots) {
+        slots_tick(app);
+        return;
+    }
     tabs_motion_tick_elapsed(app, vblanks);
     navigation_motion_tick_elapsed(app, vblanks);
     unsigned shelf_elapsed = app->shelf_motion_fresh ? 1 : vblanks;

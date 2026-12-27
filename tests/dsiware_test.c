@@ -2,6 +2,7 @@
 #include "bootstrap.h"
 #include "dsiware.h"
 #include "paths.h"
+#include "save_slots.h"
 #include <assert.h>
 #include <errno.h>
 #include <stdio.h>
@@ -10,6 +11,17 @@
 #include <unistd.h>
 
 static App app;
+static bool fail_private_install;
+int __real_rename(const char *, const char *);
+int __wrap_rename(const char *from, const char *to)
+{
+    if (fail_private_install && strstr(from, ".prv8.gloam-tmp")) {
+        fail_private_install = false;
+        errno = EIO;
+        return -1;
+    }
+    return __real_rename(from, to);
+}
 static const char *probe_save;
 static unsigned fail_check, probe_checks;
 static bool measure_save_writes;
@@ -190,7 +202,16 @@ int main(int argc, char **argv)
     assert(file && fwrite(binary, 1, sizeof binary, file) == sizeof binary && !fclose(file));
     assert(path_join(path, root, "_nds/nds-bootstrap-release.nds"));
     file = fopen(path, "w");
-    assert(file && fputs("Backend presence fixture; not executable", file) >= 0 && !fclose(file));
+    unsigned char stub[1024] = {0};
+    memcpy(stub + 12, "####", 4);
+    for (int cpu = 0; cpu < 2; cpu++) {
+        unsigned base = cpu ? 0x037F8000 : 0x02000000;
+        put32(stub + 0x20 + 16 * cpu, 512 + 64 * cpu);
+        put32(stub + 0x24 + 16 * cpu, base);
+        put32(stub + 0x28 + 16 * cpu, base);
+        put32(stub + 0x2C + 16 * cpu, 64);
+    }
+    assert(file && fwrite(stub, 1, sizeof stub, file) == sizeof stub && !fclose(file));
     app_init(&app, root, true, true);
     app.bootstrap_logging = BOOTSTRAP_LOG_ON;
     LaunchPlan plan = {0};
@@ -246,6 +267,47 @@ int main(int argc, char **argv)
         file = fopen(save_paths[i], "rb");
         assert(file && !fseek(file, 4096, SEEK_SET) && fgetc(file) == markers[i] && !fclose(file));
     }
+    assert(slots_open(&app, target, false));
+    for (int i = 0; i < 10; i++)
+        slots_tick(&app);
+    assert(app.slots->ware && app.slots->info[0].bytes == 24576);
+    slots_input(&app, SLOT_Y);
+    app.slots->selected = 8;
+    slots_input(&app, SLOT_A);
+    slots_input(&app, SLOT_A);
+    for (int i = 0; i < 30; i++)
+        slots_tick(&app);
+    assert(app.slots->info[8].state == SLOT_USED);
+    for (int part = 0; part < 2; part++) {
+        char copy[PATH_CAP];
+        assert(snprintf(copy, sizeof copy, "%s8", save_paths[part]) < PATH_CAP);
+        file = fopen(copy, "rb");
+        assert(file && !fseek(file, 4096, SEEK_SET) && fgetc(file) == markers[part] &&
+               !fclose(file));
+        file = fopen(copy, "r+b");
+        assert(file && !fseek(file, 4096, SEEK_SET) && fputc(0x55, file) == 0x55 && !fclose(file));
+    }
+    /* Fail between the two installs. Both original destination files must return. */
+    slots_close(&app);
+    assert(slots_open(&app, target, false));
+    for (int i = 0; i < 10; i++)
+        slots_tick(&app);
+    slots_input(&app, SLOT_Y);
+    app.slots->selected = 8;
+    slots_input(&app, SLOT_A);
+    slots_input(&app, SLOT_A);
+    fail_private_install = true;
+    for (int i = 0; i < 30; i++)
+        slots_tick(&app);
+    assert(!fail_private_install && strstr(app.slots->status, "failed"));
+    for (int part = 0; part < 2; part++) {
+        char copy[PATH_CAP];
+        assert(snprintf(copy, sizeof copy, "%s8", save_paths[part]) < PATH_CAP);
+        file = fopen(copy, "rb");
+        assert(file && !fseek(file, 4096, SEEK_SET) && fgetc(file) == 0x55 && !fclose(file));
+        assert(!remove(copy));
+    }
+    slots_close(&app);
     /* A private-size conflict blocks handoff without rewriting either save. */
     plan.private_bytes *= 2;
     assert(!bootstrap_commit(root, &plan, error));

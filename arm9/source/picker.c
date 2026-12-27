@@ -14,6 +14,7 @@
 #include "launch.h"
 #include "navigation_motion.h"
 #include "paths.h"
+#include "save_slots.h"
 #include "splash_preferences.h"
 #include "themes.h"
 #include <errno.h>
@@ -421,7 +422,7 @@ void picker_activate(App *app)
             return;
         }
         picker_close(app);
-        app->launch_requested = true;
+        slots_request_launch(app);
         return;
     }
     if (entry->kind == ITEM_DIRECTORY) {

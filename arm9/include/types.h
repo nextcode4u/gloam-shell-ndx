@@ -41,6 +41,7 @@ typedef enum {
     ACTION_CHOOSE_TAB,
     ACTION_LAUNCH_SUMMARY,
     ACTION_LAUNCH_LOGGED,
+    ACTION_SAVE_SLOTS,
     ACTION_COUNT,
 } ItemAction;
 typedef enum {
@@ -551,6 +552,7 @@ typedef struct {
     AssociationEditor association_editor;
     Dashboard dashboard;
     GameEditor game_editor;
+    struct SaveManager *slots;
     struct CheatState *cheats;
     AudioState audio;
     int battery_level, brightness, requested_brightness;
