@@ -921,7 +921,7 @@ void settings_activate(App *app)
             app->updates.requested = true;
             path_copy(app->updates.status, "Queued until idle", sizeof app->updates.status);
             snprintf(app->settings.status, sizeof app->settings.status,
-                     "Installed: %s. Releases on GitHub / PC setup.", GLOAM_VERSION);
+                     "Installed: %s. Releases on GitHub / PC setup.", GLOAM_BUILD_LABEL);
         }
         break;
     case OPT_RESET_CONFIGURATION: {
@@ -1518,7 +1518,7 @@ void settings_value(const App *app, const SettingsOption *option, char *out, siz
             value = *app->updates.status ? app->updates.status : "Not checked";
         break;
     case OPT_ABOUT:
-        value = GLOAM_VERSION;
+        value = GLOAM_BUILD_LABEL;
         translate = false;
         break;
     case OPT_TABS:

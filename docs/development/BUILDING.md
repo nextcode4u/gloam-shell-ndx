@@ -20,6 +20,8 @@ python3 tools/build_release.py
 python3 tools/build_addons.py  # checks/refreshes upstream pins before building
 ```
 
+Use `make dev` in a Git checkout for hardware tests. About and diagnostics show the short commit ID. Build from a clean checkout so the ID matches the code. A normal `make` restores the release label.
+
 The release script builds by default. `--skip-build` packages an already built
 frontend after verifying its build manifest. `--offline` prohibits downloads and
 requires all verified dependencies/source checkouts in the cache.

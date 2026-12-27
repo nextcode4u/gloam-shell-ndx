@@ -169,6 +169,7 @@ bool diagnostics_export(const App *app)
                 : app->bootstrap_logging == BOOTSTRAP_LOG_OFF ? "off"
                                                               : "auto");
     report_line(file, "frontend_version", GLOAM_VERSION);
+    report_line(file, "frontend_build", GLOAM_BUILD_LABEL);
     report_line(file, "interface_language", app->interface_language);
     fprintf(file,
             "hardware_observed=%d\narm9_cp15_control=%08lX\n"

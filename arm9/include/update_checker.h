@@ -5,6 +5,11 @@
 #include <stdint.h>
 #include <time.h>
 #define GLOAM_VERSION "v1.6.1"
+#ifdef GLOAM_REVISION
+#define GLOAM_BUILD_LABEL "dev " GLOAM_REVISION
+#else
+#define GLOAM_BUILD_LABEL GLOAM_VERSION
+#endif
 #define UPDATE_RESPONSE_CAP (96 * 1024)
 #define UPDATE_TAG_CAP 48
 #define UPDATE_TRUST_CAP (64 * 1024)

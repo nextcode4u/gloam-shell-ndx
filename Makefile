@@ -21,6 +21,22 @@ override SOURCES_C := $(sort $(shell find -L $(SOURCEDIRS) -name "*.c"))
 override SOURCES_CPP := $(sort $(shell find -L $(SOURCEDIRS) -name "*.cpp"))
 include $(BLOCKSDS)/sys/default_makefiles/rom_arm9/Makefile
 
+# Keep source-archive and release builds reproducible. Only dev builds carry a revision.
+.PHONY: dev
+dev:
+	@rev=$$(git rev-parse --short=8 HEAD) && $(MAKE) BUILD_REVISION=$$rev
+
+REV_STAMP := build/compiler-profile/revision-$(if $(BUILD_REVISION),$(BUILD_REVISION),release).stamp
+$(REV_STAMP):
+	@mkdir -p $(@D)
+	@rm -f build/compiler-profile/revision-*.stamp
+	@touch $@
+REV_OBJECTS := $(addprefix build/$(NAME)/arm9/source/,settings.c.o diagnostics.c.o)
+$(REV_OBJECTS): $(REV_STAMP)
+ifneq ($(BUILD_REVISION),)
+$(REV_OBJECTS): private CFLAGS += -DGLOAM_REVISION=\"$(BUILD_REVISION)\"
+endif
+
 # An SDK switch can leave older object files newer than the new SDK headers.
 SDK_STAMP := build/compiler-profile/sdk-$(strip $(file <$(BLOCKSDS)/version.txt)).stamp
 $(SDK_STAMP):
