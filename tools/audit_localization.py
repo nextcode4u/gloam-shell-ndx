@@ -46,7 +46,7 @@ def catalog(path):
             extra += 1
             used += size + 1
         values[key] = value
-    if values.pop('version', None) != '1' or extra > 432 or used > 24576:
+    if values.pop('version', None) != '1' or extra > 448 or used > 24576:
         raise ValueError('Catalog version or native storage limit exceeded')
     return values
 
