@@ -4,7 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <time.h>
-#define GLOAM_VERSION "v1.6.1"
+#define GLOAM_VERSION "v1.7.0"
 #ifdef GLOAM_REVISION
 #define GLOAM_BUILD_LABEL "dev " GLOAM_REVISION
 #else
