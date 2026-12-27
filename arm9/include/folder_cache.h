@@ -22,7 +22,7 @@ typedef struct FolderCache {
     } missing[16];
     unsigned next_missing;
     unsigned attempt_filters, failed_at;
-    bool retry, retried;
+    bool retry, retried, recent_second;
     char attempted[PATH_CAP];
 } FolderCache;
 

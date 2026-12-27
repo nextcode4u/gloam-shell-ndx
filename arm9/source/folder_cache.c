@@ -46,6 +46,7 @@ void folder_cache_clear(App *app)
     if (app->folders) {
         app->folders->attempted[0] = 0;
         app->folders->next_missing = 0;
+        app->folders->recent_second = false;
         memset(app->folders->missing, 0, sizeof app->folders->missing);
     }
     if (app->folders)
@@ -84,9 +85,9 @@ static FolderSnapshot *reserve(App *app, const Location *loc)
     FolderSnapshot *s = find(app, loc);
     if (!s) {
         FolderSnapshot *a = &app->folders->slots[0], *b = &app->folders->slots[1];
-        s = !fresh(app, a)   ? a
-            : !fresh(app, b) ? b
-                             : (app->frame_count - a->stamp >= app->frame_count - b->stamp ? a : b);
+        // Only demand reads update recency. An idle preload is expendable
+        // until visited. Keep the original stamp for expiration.
+        s = !fresh(app, a) ? a : !fresh(app, b) ? b : app->folders->recent_second ? a : b;
     }
     s->valid = false;
     s->count = s->used = s->visited = 0;
@@ -134,6 +135,7 @@ void folder_cache_store(App *app)
         if (!append(s, e->name, e->kind == ITEM_DIRECTORY, e->size, e->modified))
             return;
     }
+    app->folders->recent_second = s == &app->folders->slots[1];
     s->visited = app->scan_visited;
     s->truncated = app->truncated;
     s->stamp = app->frame_count;
@@ -181,8 +183,10 @@ bool folder_cache_restore(App *app)
         c->directory = NULL;
         c->pending = NULL;
         c->promoted++;
-    } else
+    } else {
+        c->recent_second = s == &c->slots[1];
         c->hits++;
+    }
     return true;
 }
 

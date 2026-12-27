@@ -13,6 +13,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
 static App app, restored;
 static unsigned fixture_count = 1000;
@@ -261,11 +262,18 @@ int main(int argc, char **argv)
     assert(app.entry_count == 512 && app.truncated);
     static FolderCache cache;
     folder_cache_attach(&app, &cache);
+    // A third tab should displace the least recently visited listing.
+    assert(path_join(path, argv[1], "apps") && !mkdir(path, 0777));
+    char example[PATH_CAP];
+    assert(path_join(example, path, "Example.txt"));
+    FILE *sample = fopen(example, "w");
+    assert(sample && !fclose(sample));
     browser_refresh(&app);
     app.locations[CATEGORY_GAMES].selected = 17;
     Entry original = app.entries[17];
     strcpy(app.entries[17].internal_title, "stale");
     app.entries[17].artwork_hint = 3;
+    app.frame_count++;
     app_category(&app, CATEGORY_FILES);
     unsigned cold_reads = total_reads, cold_opens = scan_opens;
     app_category(&app, CATEGORY_GAMES);
@@ -273,6 +281,19 @@ int main(int argc, char **argv)
     assert(app.truncated && app.entry_count == ENTRY_CAP &&
            !strcmp(app_selected(&app)->path, original.path));
     assert(!app.entries[17].internal_title[0] && !app.entries[17].artwork_hint);
+    app.frame_count++;
+    app_category(&app, CATEGORY_APPS);
+    assert(app.entry_count == 1 && !app.directory_error);
+    cold_opens = scan_opens;
+    cold_reads = total_reads;
+    app_category(&app, CATEGORY_GAMES);
+    assert(scan_opens == cold_opens && total_reads == cold_reads);
+    // A cache hit must not extend the original 30-second freshness window.
+    app.frame_count += 1798;
+    app_category(&app, CATEGORY_GAMES);
+    assert(scan_opens == cold_opens + 1);
+    cold_opens = scan_opens;
+    assert(!remove(example) && !rmdir(path));
     app.show_hidden = true;
     app_category(&app, CATEGORY_GAMES);
     assert(scan_opens == cold_opens + 1);
