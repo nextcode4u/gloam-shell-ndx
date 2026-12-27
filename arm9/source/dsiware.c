@@ -149,6 +149,12 @@ bool dsiware_prepare(const App *app, const char *target, const unsigned char hea
     plan->private_bytes = le32(header + 0x23C);
     plan->options.values[GAME_MODE] = 1;
     plan->options.values[GAME_CPU] = plan->options.values[GAME_VRAM] = 1;
+    return dsiware_slot_paths(target, plan, error);
+}
+
+bool dsiware_slot_paths(const char *target, LaunchPlan *plan, char error[160])
+{
+    const GameOptions *options = &plan->options;
     return choose_save(target, "pub", options->values[GAME_SLOT], plan->save_bytes, plan->save,
                        error) &&
            choose_save(target, "prv", options->values[GAME_SLOT], plan->private_bytes,

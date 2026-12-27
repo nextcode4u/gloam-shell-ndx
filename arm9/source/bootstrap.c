@@ -37,7 +37,7 @@ static bool regular_size(const char *path, uint32_t *size)
     *size = (uint32_t)status.st_size;
     return true;
 }
-static bool save_path(const char *target, LaunchPlan *plan, char error[160])
+bool bootstrap_save_path(const char *target, LaunchPlan *plan, char error[160])
 {
     char directory[PATH_CAP], stem[PATH_CAP], candidate[PATH_CAP], name[PATH_CAP];
     path_copy(directory, target, PATH_CAP);
@@ -237,7 +237,7 @@ bool bootstrap_prepare(const App *app, const char *target, LaunchPlan *plan, cha
                                : game_option_save_bytes(plan->options.values[GAME_SAVE_SIZE]);
         bool wants_save =
             plan->options.values[GAME_SAVE_SIZE] != 0 && !(known && plan->save_bytes == 0);
-        if (wants_save && !save_path(target, plan, error))
+        if (wants_save && !bootstrap_save_path(target, plan, error))
             return false;
         if (plan->options.values[GAME_SAVE_SIZE] < 0 && !known && !plan->save_bytes) {
             snprintf(
