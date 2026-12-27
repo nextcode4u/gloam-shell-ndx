@@ -120,7 +120,7 @@ homebrew and emulators manage their own saves.
 | --- | --- |
 | Up / Down | Move one slot. Left / Right jumps five. |
 | A | Select this slot for this ROM. An empty slot starts fresh on launch. |
-| X | Name the highlighted slot. A or touch types a character, Y erases and START saves. Clear the name to remove it. |
+| X | Open the QWERTY keyboard to name the highlighted slot. |
 | Y | Copy a used slot. Choose a different destination and confirm with A. |
 | R | Toggle the launch prompt for this ROM. It starts off. |
 | B | Back out or cancel the copy before installation. |
@@ -132,8 +132,17 @@ Check the card, file sizes and both halves of a DSiWare pair before retrying.
 If the current slot blocks preflight, inspect the files first. You can still
 switch slots in **Title options → Save slot**.
 
-Slot names accept up to 15 letters, digits, spaces or hyphens. They stay
-with the slot when you copy progress. The prompt remembers the last choice.
+### Naming a slot
+
+Tap the keyboard or use the D-pad and A. Gloam capitalizes the first letter
+and the letter after a space. Tap Shift or press X to change case.
+Tap the name or use L/R to move the cursor. Y deletes the character to
+its left. Choose **Save** or press START to keep the name. Press B to cancel.
+
+Names accept up to 15 letters, digits, spaces or hyphens. Save a blank
+name to remove it. Names stay with the slot when you copy progress.
+
+The launch prompt remembers the last choice.
 Press B at the prompt to cancel launch. In the browser, press Y for the
 current number and name.
 

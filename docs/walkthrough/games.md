@@ -38,13 +38,31 @@ Highlight the ROM and press <kbd>SELECT</kbd> → <kbd>R</kbd> → **Save slots*
 The star marks the current save. Choose **Empty** and press <kbd>A</kbd> to
 start a separate playthrough. Close the menu and launch the ROM.
 
-Press <kbd>X</kbd> to give a slot a name like Dad or Son. Press <kbd>START</kbd>
-to save the name. Press <kbd>R</kbd> in the slot list to have Gloam ask
+Press <kbd>R</kbd> in the slot list to have Gloam ask
 who’s playing each time you launch this ROM.
 
 </div>
 
 [![Dad has progress in slot 0 and Son has an empty slot 1](../images/walkthrough/slots-b.png)](../images/walkthrough/slots-b.png)
+
+</section>
+
+<section class="walk-step" markdown="1">
+<div markdown="1">
+
+## Name a save slot
+
+Highlight a slot and press <kbd>X</kbd>. Tap the letters or use the D-pad
+and <kbd>A</kbd>. The first letter and the letter after a space start
+uppercase. Use **Shift** or <kbd>X</kbd> to change case.
+
+To fix a typo, tap the name where you want to edit it or move the cursor
+with <kbd>L</kbd> and <kbd>R</kbd>. Press <kbd>Y</kbd> for backspace.
+Tap **Save** or press <kbd>START</kbd> to finish. <kbd>B</kbd> cancels.
+
+</div>
+
+[![Save slot keyboard with the cursor after Dad](../images/walkthrough/slot-name-b.png)](../images/walkthrough/slot-name-b.png)
 
 </section>
 
