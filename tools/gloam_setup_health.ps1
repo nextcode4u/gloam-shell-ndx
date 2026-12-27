@@ -185,13 +185,27 @@ function Get-GloamSetupHealth([string]$Root) {
         $state=Read-GloamState $root
         [pscustomobject]@{Area='Configuration';Item='Launcher settings';Status=$(if ($state.Issues.Count) {'Warning'} else {'Ready'});Details=$(if ($state.Issues.Count) {'Invalid values use defaults: '+($state.Issues -join ', ')} else {'Readable; existing settings and navigation are retained.'});Action='Settings'}
         $locale=$state.Values.interface_language
-        if ($locale -ne 'en') {
-            $relative=if ($locale -eq 'auto') {'_nds/dsi-frontend/language.ini'} else {'_nds/dsi-frontend/languages/'+$locale+'.ini'}
-            $file=Get-GloamPath $root $relative
-            $status='English fallback'; $details='No custom catalog selected/installed.'
-            if ([IO.File]::Exists($file)) { if (([IO.FileInfo]::new($file)).Length -gt 32768) { throw 'Oversized language catalog.' }; Test-GloamLanguageBytes ([IO.File]::ReadAllBytes($file)) | Out-Null; $status='Ready'; $details=$relative }
-            elseif ($locale -ne 'auto') { $status='Missing'; $details='Selected catalog is absent; Gloam uses English.' }
-            [pscustomobject]@{Area='Language';Item=$locale;Status=$status;Details=$details;Action='Import a language pack or select English'}
+        # Check each starter independently so a broken catalog cannot mask other results.
+        $starters = @('ja','es','fr','de','it','pt-BR','nl')
+        $catalogs = @($starters)
+        if ($locale -ne 'en' -and $locale -notin $starters) { $catalogs += $locale }
+        foreach ($id in $catalogs) {
+            $relative = if ($id -eq 'auto') { '_nds/dsi-frontend/language.ini' } else { '_nds/dsi-frontend/languages/'+$id+'.ini' }
+            $status='Missing'; $details=$relative
+            $action = if ($id -in $starters) { 'Repair shared assets' } else { 'Import a language pack or select English' }
+            try {
+                $file=Get-GloamPath $root $relative
+                if ([IO.File]::Exists($file)) {
+                    if (([IO.FileInfo]::new($file)).Length -gt 32768) { throw 'Oversized language catalog.' }
+                    Test-GloamLanguageBytes ([IO.File]::ReadAllBytes($file)) | Out-Null
+                    $status='Ready'; $action=''
+                } elseif ($id -eq 'auto') {
+                    $status='English fallback'; $details='No custom catalog selected/installed.'; $action=''
+                } elseif ($id -eq $locale) {
+                    $details='Selected catalog is absent. Gloam uses English.'
+                }
+            } catch { $status='Invalid'; $details=$_.Exception.Message }
+            [pscustomobject]@{Area='Language';Item=$id;Status=$status;Details=$details;Action=$action}
         }
         if ($state.Values.theme_id) {
             $folder=Get-GloamPath $root ('_nds/dsi-frontend/themes/'+$state.Values.theme_id)

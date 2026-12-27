@@ -1267,6 +1267,22 @@ function Get-GloamSdGeometry([string]$Root) {
         self.assertIn('Demo BIOS', log)
         self.assertEqual(before, {p.relative_to(self.sd).as_posix(): p.read_bytes() for p in self.sd.rglob('*') if p.is_file()})
 
+    def test_health_reports_broken_and_missing_languages_separately(self):
+        folder = self.sd / '_nds/dsi-frontend/languages'
+        folder.mkdir(parents=True)
+        (folder.parent / 'state.ini').write_bytes(b'version=1\ninterface_language=fr\n')
+        (folder / 'fr.ini').write_bytes(b'broken')
+        (folder / 'de.ini').write_bytes(b'version=1\nhome=Start\n')
+        self.run_ps(r"""
+$rows=@(Get-GloamSetupHealth $root | Where-Object Area -eq 'Language')
+if ($rows.Count -ne 7) { throw 'Incomplete starter report' }
+if (($rows | Where-Object Item -eq 'fr').Status -ne 'Invalid') { throw 'Bad catalog missed' }
+if (($rows | Where-Object Item -eq 'de').Status -ne 'Ready') { throw 'Custom translation rejected' }
+if (($rows | Where-Object Item -eq 'es').Action -ne 'Repair shared assets') { throw 'Missing repair advice' }
+""")
+        self.assertEqual((folder / 'fr.ini').read_bytes(), b'broken')
+        self.assertFalse((folder / 'es.ini').exists())
+
     def test_setup_health_missing_invalid_fonts_and_startup_summary(self):
         folder = self.sd / '_nds/dsi-frontend'
         (folder / 'fonts').mkdir(parents=True)

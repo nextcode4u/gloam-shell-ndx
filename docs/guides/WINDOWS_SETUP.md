@@ -423,6 +423,10 @@ from the installed version file. Startup observations come from the console's
 `diagnostics.txt`; overlapping phase times must not be added, and total time
 excludes the previous loader's read of BOOT.NDS.
 
+Check Setup lists all seven starter languages separately. A broken language
+file won’t hide the other checks. For a missing or invalid starter, choose
+**Repair shared assets**. For a personal catalog, import your own copy.
+
 Repair shared assets uses the selected release's checked SD archive to install
 missing/invalid shared fonts and starter catalogs. It retains valid customized
 files, backs up replacements, and never updates BOOT.NDS, ROMs or themes. Older
