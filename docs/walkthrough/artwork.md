@@ -64,7 +64,7 @@ To undo the choice, press <kbd>SELECT</kbd> → **Item & artwork → Clear cover
 
 If the wrong player opens a file, highlight it and press <kbd>SELECT</kbd> → **Launch options → Choose app for this file**. Browse to the player’s or emulator’s <code>.nds</code> file and press <kbd>A</kbd> to save the choice. The app must support opening a file directly.
 
-Use **Clear application choice** to go back to automatic selection. **Edit file associations** changes rules for other files too.
+Use **Clear application choice** to go back to automatic selection. **Browse & shortcuts → Edit file associations** changes rules for other files too.
 
 </div>
 

@@ -10,14 +10,14 @@ hide:
 
 # Change one game’s settings
 
-These steps apply to DS games on your SD card. Emulators and installed DSiWare manage their own saves.
+These steps apply to DS ROMs on your SD card. Emulators and installed DSiWare manage their own saves.
 
 <section class="walk-step" markdown="1">
 <div markdown="1">
 
 ## Open Launch options
 
-Highlight a DS game on the card without launching it. Press <kbd>SELECT</kbd>, then use <kbd>R</kbd> to find **Launch options** (page 2). Choose **Title options** with <kbd>A</kbd>.
+Highlight a DS ROM on the card without launching it. Press <kbd>SELECT</kbd>, then use <kbd>R</kbd> to find **Launch options** (page 2). Choose **Title options** with <kbd>A</kbd>.
 
 Use **Up** or **Down** to pick a row. **Left** and **Right** change it. <kbd>B</kbd> or <kbd>START</kbd> saves and returns to the menu.
 
@@ -32,7 +32,42 @@ Use **Up** or **Down** to pick a row. **Left** and **Right** change it. <kbd>B</
 <section class="walk-step" markdown="1">
 <div markdown="1">
 
-## Try a separate save
+## Share one ROM without sharing progress
+
+Highlight the ROM and press <kbd>SELECT</kbd> → <kbd>R</kbd> → **Save slots**.
+The star marks the current save. Choose **Empty** and press <kbd>A</kbd> to
+start a separate playthrough. Close the menu and launch the ROM.
+
+Press <kbd>X</kbd> to give a slot a name like Dad or Son. Press <kbd>START</kbd>
+to save the name. Press <kbd>R</kbd> in the slot list to have Gloam ask
+who’s playing each time you launch this ROM.
+
+</div>
+
+[![Dad has progress in slot 0 and Son has an empty slot 1](../images/walkthrough/slots-b.png)](../images/walkthrough/slots-b.png)
+
+</section>
+
+<section class="walk-step" markdown="1">
+<div markdown="1">
+
+## Copy progress to another slot
+
+Highlight the save you want to keep and press <kbd>Y</kbd>. Choose the
+destination with <kbd>A</kbd>. Check both numbers before pressing <kbd>A</kbd>
+again. Gloam [backs up an occupied destination](../guides/GAME_LOADING.md#copying-and-backups)
+before replacing it. Select the new slot to play the copy.
+
+</div>
+
+[![Slot 1 contains a copy while slot 0 remains active](../images/walkthrough/slots-copy-b.png)](../images/walkthrough/slots-copy-b.png)
+
+</section>
+
+<section class="walk-step" markdown="1">
+<div markdown="1">
+
+## Switch slots through Title options
 
 Save in the game first. In **Title options**, highlight **Save slot** and note the current number. If you’re on slot 0, press **Right** until you see **1**. Leave **Save size** alone.
 

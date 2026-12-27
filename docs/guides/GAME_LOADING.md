@@ -110,6 +110,49 @@ Gloam's **Export diagnostics** report is separate.
 
 ## Saves
 
+Highlight the ROM and open **SELECT → Launch options → Save slots**. The
+manager uses the same checks as nds-bootstrap launch preparation. It requires
+a working backend, a readable title and a valid active save path. It covers
+retail DS titles and DSiWare launched from SD. Installed NAND titles, Slot-1,
+homebrew and emulators manage their own saves.
+
+| Control | What happens |
+| --- | --- |
+| Up / Down | Move one slot. Left / Right jumps five. |
+| A | Select this slot for this ROM. An empty slot starts fresh on launch. |
+| X | Name the highlighted slot. A or touch types a character, Y erases and START saves. Clear the name to remove it. |
+| Y | Copy a used slot. Choose a different destination and confirm with A. |
+| R | Toggle the launch prompt for this ROM. It starts off. |
+| B | Back out or cancel the copy before installation. |
+
+The star marks the active slot. **Used** shows the byte count and last
+modification time when available. A DSiWare pair shows the combined size and
+the newer timestamp. **Check** means Gloam could not safely use that slot.
+Check the card, file sizes and both halves of a DSiWare pair before retrying.
+If the current slot blocks preflight, inspect the files first. You can still
+switch slots in **Title options → Save slot**.
+
+Slot names accept up to 15 letters, digits, spaces or hyphens. They stay
+with the slot when you copy progress. The prompt remembers the last choice.
+Press B at the prompt to cancel launch. In the browser, press Y for the
+current number and name.
+
+### Copying and backups
+
+Copying stages and verifies the new files before installing them. Replacing
+a used slot always retains its previous files beside the save, for example
+`Title.sav1.bak1`. Gloam picks the first free suffix through `.bak99` and
+stops if all are taken. DSiWare public and private volumes share a backup
+number. Keep the card inserted until the copy finishes.
+
+A power cut can interrupt a multi-file replacement. If that happens, back up
+the folder on a computer before launching again. Check for `.gloam-tmp`
+files and numbered backups. To restore, keep a copy of the current files,
+then copy the matching backups to their original names without the final
+`.bakN`. Restore both volumes together when the title uses a pair.
+
+### Save paths
+
 Slot 0 recognizes adjacent `Title.sav`, `Title.nds.sav` or `saves/Title.sav`.
 If more than one exists, preflight stops with an ambiguity message. No choice
 is silently overwritten. Missing slot-0 saves default to `saves/Title.sav`.
