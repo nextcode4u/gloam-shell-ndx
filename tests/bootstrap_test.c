@@ -504,6 +504,11 @@ static void enhanced_modes(const char *root, const unsigned char *base)
     assert(strstr(text, "DSI_MODE=0\n"));
     assert(game_options_read(root, game, &settings));
     assert(settings.values[GAME_MODE] == GAME_INHERIT);
+    settings.values[GAME_MODE] = 2;
+    settings.values[GAME_WPA] = 1;
+    assert(game_options_write(root, game, &settings));
+    assert(!launch_prepare(&app, game, &plan, error) && strstr(error, "Auto or DS"));
+    settings.values[GAME_WPA] = GAME_INHERIT;
     settings.values[GAME_MODE] = 1;
     assert(game_options_write(root, game, &settings));
     assert(!launch_prepare(&app, game, &plan, error) && strstr(error, "Auto or DS"));
@@ -523,6 +528,7 @@ static void enhanced_modes(const char *root, const unsigned char *base)
     assert(game_options_write(root, game, &settings));
     assert(launch_prepare(&app, game, &plan, error) && !plan.ds_fallback);
     assert(plan.options.values[GAME_MODE] == 0);
+
     assert(!remove(ini));
     assert(!remove(game));
 }
@@ -591,6 +597,82 @@ static void test_name_keyboard(SaveManager *manager)
     slots_input(&app, SLOT_Y);
     slots_input(&app, SLOT_START);
     assert(manager->mode == SLOT_PICK && !strcmp(manager->options.slot_names[2], "B"));
+}
+
+static void ntr_wireless(const char *root, const char *game, const char *ini, const char *backend,
+                         const unsigned char *base)
+{
+    char path[PATH_CAP], text[4096], error[160];
+    GameOptions o;
+    LaunchPlan p;
+    game_options_defaults(&o, true);
+    o.values[GAME_MODE] = 2;
+    o.values[GAME_SAVE_SIZE] = 0;
+    assert(game_options_write(root, game, &o));
+    const char *shared = "[NDS-BOOTSTRAP]\nDSI_WIFI=1\n[other]\nDSI_WIFI=8\n";
+    write_file(ini, shared, strlen(shared));
+    assert(launch_prepare(&app, game, &p, error) && p.ntr && !p.options.values[GAME_WPA]);
+    assert(bootstrap_commit(root, &p, error));
+    read_text(ini, text);
+    assert(strstr(text, "DSI_MODE=2\n") && strstr(text, "DSI_WIFI=0 ; Gloam title override") &&
+           strstr(text, "[other]\nDSI_WIFI=8"));
+    o.values[GAME_WPA] = 1;
+    assert(game_options_write(root, game, &o));
+    assert(!launch_prepare(&app, game, &p, error) && strstr(error, "newer nds-bootstrap"));
+    unsigned char test[1024];
+    memcpy(test, base, sizeof test);
+    put32(test + 0x40, 768);
+    put32(test + 0x44, 22);
+    put32(test + 768, 8);
+    memcpy(test + 776, "\014dsiwifi.lz77", 13);
+    write_file(backend, test, sizeof test);
+    assert(!launch_prepare(&app, game, &p, error) && strstr(error, ".ini"));
+    uint16_t id = crc16(base + 576, 64);
+    assert(p.wifi_crc == id);
+    assert(path_join(path, root, "_nds/nds-bootstrap"));
+    assert(!mkdir(path, 0777) || errno == EEXIST);
+    assert(path_join(path, root, "_nds/nds-bootstrap/dsiWifi"));
+    assert(!mkdir(path, 0777) || errno == EEXIST);
+    char file[80];
+    snprintf(file, sizeof file, "_nds/nds-bootstrap/dsiWifi/%04X.ini", id);
+    assert(path_join(path, root, file));
+    write_file(path, "broken", 6);
+    assert(!launch_prepare(&app, game, &p, error));
+    write_file(path, "1,2\n", 4);
+    assert(!launch_prepare(&app, game, &p, error) && strstr(error, ".bin"));
+    snprintf(file, sizeof file, "_nds/nds-bootstrap/dsiWifi/%04X.bin", id);
+    assert(path_join(path, root, file));
+    write_file(path, "test", 4);
+    assert(launch_prepare(&app, game, &p, error) && p.options.values[GAME_MODE] == 2);
+    assert(inspection_launch_summary(&app, game) && app.inspection->wifi_crc == id);
+    inspection_close(&app);
+    assert(bootstrap_commit(root, &p, error));
+    read_text(ini, text);
+    assert(strstr(text, "DSI_WIFI=1 ; Gloam title override") && !strstr(text, "DSI_WIFI=0 ;"));
+    assert(remove(path) == 0);
+    assert(!bootstrap_commit(root, &p, error) && strstr(error, ".bin"));
+    assert(path_join(path, root, "_nds/nds-bootstrap/dsiWifi/7FBD.bin"));
+    static unsigned char fallback[0x25db0];
+    write_file(path, fallback, sizeof fallback);
+    char table[230];
+    for (int i = 0; i < 115; i++)
+        memcpy(table + 2 * i, "1\n", 2);
+    assert(path_join(path, root, "_nds/nds-bootstrap/dsiWifi/7FBD.off"));
+    write_file(path, table, sizeof table);
+    assert(!launch_prepare(&app, game, &p, error));
+    snprintf(file, sizeof file, "_nds/nds-bootstrap/dsiWifi/%04X.off", id);
+    assert(path_join(path, root, file));
+    write_file(path, table, sizeof table);
+    assert(launch_prepare(&app, game, &p, error));
+    game_options_defaults(&o, true);
+    assert(game_options_write(root, game, &o));
+    write_file(backend, base, 1024);
+    assert(launch_prepare(&app, game, &p, error) && bootstrap_commit(root, &p, error));
+    read_text(ini, text);
+    assert(strstr(text, "\nDSI_WIFI=1\n") && !strstr(text, "; Gloam") &&
+           strstr(text, "DSI_MODE=1\n"));
+    puts("PASS: NTR forced mode, WPA gating, matching ARM7 files, fallback offsets and INI "
+         "restoration");
 }
 
 int main(int argc, char **argv)
@@ -669,6 +751,8 @@ int main(int argc, char **argv)
         read_text(ini, text);
         assert(!strcmp(text, stable_ini));
     }
+    ntr_wireless(root, game, ini, backend, data);
+    write_file(ini, stable_ini, strlen(stable_ini));
     /* VRAM Auto must not serialize as -1: the backend casts that value to true.
      * Switching back to Auto must also remove a previously explicit boost. */
     assert(!strstr(text, "BOOST_VRAM="));

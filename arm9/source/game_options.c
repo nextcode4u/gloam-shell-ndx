@@ -8,11 +8,11 @@
 #include <string.h>
 #include <sys/stat.h>
 
-static const char *keys[] = {"mode",        "cpu",    "vram",      "dma",       "async",
-                             "language",    "slot",   "save_size", "hotkey",    "overlay_language",
-                             "screen_swap", "manual", "region",    "sound_freq"};
-static const int minimum[] = {-1, -1, -1, -1, -1, -1, 0, -1, 0, -1, -1, -1, -1, -1};
-static const int maximum[] = {1, 1, 1, 1, 1, 7, 9, 10, 5, 30, 2, 1, GAME_REGION_KOREA, 1};
+static const char *keys[] = {"mode",        "cpu",    "vram",      "dma",        "async",
+                             "language",    "slot",   "save_size", "hotkey",     "overlay_language",
+                             "screen_swap", "manual", "region",    "sound_freq", "wpa_wifi"};
+static const int minimum[] = {-1, -1, -1, -1, -1, -1, 0, -1, 0, -1, -1, -1, -1, -1, 0};
+static const int maximum[] = {2, 1, 1, 1, 1, 7, 9, 10, 5, 30, 2, 1, GAME_REGION_KOREA, 1, 1};
 void game_options_defaults(GameOptions *options, bool inherit)
 {
     memset(options, 0, sizeof *options);
@@ -323,10 +323,10 @@ const char *game_option_overlay_language(int choice)
 }
 const char *game_option_label(int option)
 {
-    static const char *labels[] = {"Run mode",     "CPU boost",      "VRAM boost",  "Card DMA",
-                                   "Async reads",  "Language",       "Save slot",   "Save size",
-                                   "In-game menu", "Menu language",  "Screen swap", "Game manual",
-                                   "Game region",  "Sound frequency"};
+    static const char *labels[] = {
+        "Run mode",    "CPU boost",   "VRAM boost",  "Card DMA",        "Async reads",
+        "Language",    "Save slot",   "Save size",   "In-game menu",    "Menu language",
+        "Screen swap", "Game manual", "Game region", "Sound frequency", "WPA Wi-Fi (NTR)"};
     return option >= 0 && option < GAME_OPTION_COUNT ? labels[option] : "";
 }
 void game_option_value(const GameOptions *options, int option, char output[48])
@@ -338,8 +338,8 @@ void game_option_value(const GameOptions *options, int option, char output[48])
     else if (value == -1)
         text = option >= GAME_OVERLAY_LANGUAGE ? "Keep INI" : "Auto";
     else if (option == GAME_MODE)
-        text = value ? "DSi" : "DS";
-    else if (option <= GAME_ASYNC)
+        text = value == 2 ? "Forced DSi" : value ? "DSi" : "DS";
+    else if (option <= GAME_ASYNC || option == GAME_WPA)
         text = value ? "On" : "Off";
     else if (option == GAME_LANGUAGE) {
         static const char *languages[] = {"Japanese", "English", "French",  "German",

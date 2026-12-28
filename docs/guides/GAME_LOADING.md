@@ -39,7 +39,7 @@ launch. If either appears missing or incomplete, Gloam asks what to do.
 - **B** goes back without launching or saving a change.
 
 DS mode retains animated icons. DSi features require a complete dump.
-Forced **DSi** mode stops with a warning on an incomplete dump. Forced **DS**
+Both **DSi** and **Forced DSi** stop on incomplete DSi data. **DS**
 skips the check. SD read errors stop the launch so you can retry.
 
 For retail and SD DSiWare, nds-bootstrap's in-game menu →
@@ -76,6 +76,25 @@ A correct quit target does not guarantee a successful backend handoff. If
 confirming Quit Game resumes the game or leaves black screens, record the
 backend version and title, and distinguish that failure from a missing
 `BOOT.NDS`.
+
+## Forced DSi and experimental WPA Wi-Fi
+
+Leave **Run mode** on **Auto** for normal use. To try a standard DS ROM in
+DSi mode, select **SELECT → Title options → Run mode → Forced DSi**.
+This requests `DSI_MODE=2` for that ROM. DSi-enhanced ROMs use normal DSi
+mode and still need their DSi binaries.
+
+**WPA Wi-Fi (NTR)** defaults to **Off**. The bundled nds-bootstrap v2.17.0
+doesn't support this feature. Leave it off with that release.
+On a compatible backend, enable it alongside **Forced DSi** for a standard
+DS ROM. Turning it on alone leaves the run mode unchanged.
+
+Gloam checks for the backend's Wi-Fi resource and looks up the ROM's ARM7
+CRC16 in `/_nds/nds-bootstrap/dsiWifi/`. A missing resource or invalid set
+stops launch before save creation. Turn WPA off to retry, or use
+[SD Setup](WINDOWS_SETUP.md#experimental-wpa-files) to import trusted files.
+The launch summary shows the request. File checks can't verify patch safety,
+predict donor selection or guarantee a connection.
 
 ## Troubleshoot one title
 

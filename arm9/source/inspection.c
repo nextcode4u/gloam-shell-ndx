@@ -185,6 +185,8 @@ bool inspection_launch_summary(App *app, const char *path)
     details->options = plan->options;
     details->dsiware = plan->route == LAUNCH_DSIWARE;
     details->ds_fallback = plan->ds_fallback;
+    details->ntr = plan->ntr;
+    details->wifi_crc = plan->wifi_crc;
     details->title_overrides = plan->title_overrides;
     details->logging = plan->bootstrap_logging;
     if (details->options.values[GAME_MODE] < 0)

@@ -24,8 +24,8 @@ void game_editor_render(const App *app, uint16_t *top, uint16_t *bottom)
                                        : (name ? name + 1 : editor->path),
                       p.text, 33, 3);
     static const char *help[] = {
-        "Auto asks before using DS mode when DSi data is missing. Choose DSi to require it "
-        "or DS to skip the check.",
+        "Forced DSi runs standard DS games in DSi mode. Enhanced games still need valid DSi data. "
+        "Auto asks before falling back to DS.",
         "CPU boost requests the DSi's faster CPU through nds-bootstrap. It does not alter direct "
         "emulator launches.",
         "VRAM boost is a backend option. Auto keeps backend defaults; some games require it "
@@ -49,7 +49,9 @@ void game_editor_render(const App *app, uint16_t *top, uint16_t *bottom)
         "Set the region requested by nds-bootstrap. Separate from game language and does not "
         "change the console's region. Keep INI uses the shared setting.",
         "Request 32 kHz or 48 kHz sound and microphone frequency where supported. "
-        "Keep INI uses the shared setting."};
+        "Keep INI uses the shared setting.",
+        "For standard DS games only. Requires Forced DSi, a compatible nds-bootstrap and matching "
+        "ARM7 patches. Off by default."};
     static const char *help_keys[] = {
         "dialog.game_mode.help",        "dialog.game_cpu.help",
         "dialog.game_vram.help",        "dialog.game_dma.help",
@@ -57,7 +59,8 @@ void game_editor_render(const App *app, uint16_t *top, uint16_t *bottom)
         "dialog.game_slot.help",        "dialog.game_size.help",
         "dialog.game_hotkey.help",      "dialog.game_overlay_language.help",
         "dialog.game_screen_swap.help", "dialog.game_manual.help",
-        "dialog.game_region.help",      "dialog.game_sound_freq.help"};
+        "dialog.game_region.help",      "dialog.game_sound_freq.help",
+        "dialog.game_wpa.help"};
     draw_text_wrapped(
         top, 10, 77,
         ui_translate(&app->language, help_keys[editor->selected], help[editor->selected]), p.text,
@@ -85,7 +88,8 @@ void game_editor_render(const App *app, uint16_t *top, uint16_t *bottom)
         "dialog.game_slot_label",        "dialog.game_size_label",
         "dialog.game_hotkey_label",      "dialog.game_overlay_language_label",
         "dialog.game_screen_swap_label", "dialog.game_manual_label",
-        "dialog.game_region_label",      "dialog.game_sound_freq_label"};
+        "dialog.game_region_label",      "dialog.game_sound_freq_label",
+        "dialog.game_wpa_label"};
     DrawList list = draw_list_begin(app, editor->selected, editor->scroll, 41, 18, 7, true);
     draw_list_paint(&list, &app->themes.active, bottom, editor->selected, GAME_OPTION_COUNT, 6, 244,
                     false);

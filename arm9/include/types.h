@@ -195,6 +195,7 @@ enum {
     GAME_MANUAL,
     GAME_REGION,
     GAME_SOUND_FREQ,
+    GAME_WPA,
     GAME_OPTION_COUNT
 };
 typedef struct {
@@ -227,7 +228,8 @@ typedef struct {
     GameOptions options;
     uint32_t save_bytes, private_bytes;
     unsigned title_overrides;
-    bool log_once, ds_fallback, ds_confirmed;
+    bool log_once, ds_fallback, ds_confirmed, ntr;
+    uint16_t wifi_crc;
 } LaunchPlan;
 typedef struct {
     char reason[160], rule[PATH_CAP], application[PATH_CAP], backend[80];
@@ -235,7 +237,8 @@ typedef struct {
     char version[48], cheat_summary[48];
     GameOptions options;
     unsigned title_overrides;
-    bool dsiware, ds_fallback;
+    bool dsiware, ds_fallback, ntr;
+    uint16_t wifi_crc;
     BootstrapLogging logging;
 } LaunchExplanation;
 typedef enum {

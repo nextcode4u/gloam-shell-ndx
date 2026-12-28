@@ -2,6 +2,7 @@
 #include "drawing.h"
 #include "game_options.h"
 #include "inspection.h"
+#include "paths.h"
 #include "themes.h"
 #include <stdio.h>
 
@@ -73,8 +74,19 @@ void inspection_summary_render(const App *app, uint16_t *top, uint16_t *bottom)
     field(app, top, 87, "Save / public save", details->save);
     if (details->ds_fallback)
         field(app, top, 123, "DS mode fallback", "DSi data missing or invalid");
-    else
+    else if (details->ntr) {
+        char state[48];
+        if (details->options.values[GAME_WPA] != 1)
+            path_copy(state, "Off", sizeof state);
+        else if (details->options.values[GAME_MODE] != 2)
+            path_copy(state, "Off - requires Forced DSi", sizeof state);
+        else
+            snprintf(state, sizeof state, "Requested / ARM7 %04X", details->wifi_crc);
+        field(app, top, 123, "WPA Wi-Fi (NTR)", state);
+    } else if (details->dsiware)
         field(app, top, 123, "Private save", details->private_save);
+    else
+        field(app, top, 123, "WPA Wi-Fi (NTR)", "Not a standard DS title");
     draw_heading(theme, bottom, 10, 7, "Requested settings", themes_header_color(theme, p.text),
                  234);
     const int rows[] = {GAME_MODE, GAME_CPU,    GAME_DMA,       GAME_ASYNC,

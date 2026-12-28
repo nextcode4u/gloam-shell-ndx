@@ -18,15 +18,18 @@ static uint32_t le32(const unsigned char *p)
 {
     return p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
 }
-static uint16_t header_crc(const unsigned char *data, size_t size)
+static uint16_t crc_update(uint16_t crc, const unsigned char *data, size_t size)
 {
-    uint16_t crc = 0xFFFF;
     for (size_t i = 0; i < size; i++) {
         crc ^= data[i];
         for (int bit = 0; bit < 8; bit++)
             crc = (crc >> 1) ^ ((crc & 1) ? 0xA001 : 0);
     }
     return crc;
+}
+static uint16_t header_crc(const unsigned char *data, size_t size)
+{
+    return crc_update(0xffff, data, size);
 }
 static bool regular_size(const char *path, uint32_t *size)
 {
@@ -151,6 +154,132 @@ static DsiBinaryStatus inspect_dsi_binaries(FILE *file, const unsigned char *hea
     return DSI_PRESENT;
 }
 
+static char *trim(char *text);
+// The development backend ships a dsiwifi.lz77 resource at the NitroFS root.
+// Inspect only its bounded filename table, never scan an executable for text.
+static bool wifi_backend(const char *path)
+{
+    FILE *f = fopen(path, "rb");
+    if (!f)
+        return false;
+    unsigned char header[0x48], name[128];
+    uint32_t size;
+    bool found = false;
+    if (launch_read_header_stream(f, header, sizeof header, &size)) {
+        uint32_t start = le32(header + 0x40), length = le32(header + 0x44);
+        if (start >= 0x200 && start <= size && length <= size - start && length >= 8 &&
+            length <= 65536 && !fseek(f, start, SEEK_SET) && fread(name, 1, 8, f) == 8) {
+            uint32_t pos = le32(name);
+            if (pos >= 8 && pos < length && !fseek(f, start + pos, SEEK_SET)) {
+                while (pos < length) {
+                    int n = fgetc(f);
+                    if (n <= 0)
+                        break;
+                    ++pos;
+                    unsigned bytes = (n & 127) + ((n & 128) ? 2 : 0);
+                    if (!(n & 127) || bytes > sizeof name || bytes > length - pos ||
+                        fread(name, 1, bytes, f) != bytes)
+                        break;
+                    if (n == 12 && !memcmp(name, "dsiwifi.lz77", 12)) {
+                        found = true;
+                        break;
+                    }
+                    pos += bytes;
+                }
+            }
+        }
+    }
+    bool bad = ferror(f);
+    return !fclose(f) && !bad && found;
+}
+
+static bool wifi_table(const char *path, bool offsets)
+{
+    uint32_t bytes;
+    if (!regular_size(path, &bytes) || !bytes || bytes > 32768)
+        return false;
+    FILE *f = fopen(path, "rb");
+    if (!f)
+        return false;
+    unsigned count = 0, used = 0;
+    bool ok = true;
+    char line[256];
+    while (fgets(line, sizeof line, f)) {
+        size_t n = strlen(line);
+        used += n;
+        if (n >= 255 || !n) {
+            ok = false;
+            break;
+        }
+        line[strcspn(line, "#")] = 0;
+        char *p = trim(line);
+        if (!*p)
+            continue;
+        for (int i = 0; i < (offsets ? 1 : 2); i++) {
+            if (!strncasecmp(p, "0x", 2))
+                p += 2;
+            size_t digits = strspn(p, "0123456789abcdefABCDEF");
+            if (!digits || digits > 8 || (!i && (!offsets || !count) && strspn(p, "0") == digits)) {
+                ok = false;
+                break;
+            }
+            p += digits;
+            if (!offsets && !i) {
+                if (*p != ',') {
+                    ok = false;
+                    break;
+                }
+                p = trim(p + 1);
+            }
+        }
+        if (!ok || *p || ++count > (offsets ? 115u : 63u)) {
+            ok = false;
+            break;
+        }
+    }
+    ok = ok && !ferror(f) && used == bytes && (offsets ? count == 115 : count > 0);
+    return !fclose(f) && ok;
+}
+
+static bool wifi_file(char path[PATH_CAP], const char *root, unsigned id, const char *ext)
+{
+    char relative[64];
+    snprintf(relative, sizeof relative, "_nds/nds-bootstrap/dsiWifi/%04X.%s", id, ext);
+    return path_join(path, root, relative);
+}
+
+static bool wifi_ready(const char *root, const LaunchPlan *plan, char error[160])
+{
+    unsigned id = plan->wifi_crc;
+    char path[PATH_CAP];
+    uint32_t size;
+    if (!wifi_backend(plan->application)) {
+        snprintf(error, 160,
+                 "WPA needs a newer nds-bootstrap with DSi Wi-Fi support. Turn off WPA Wi-Fi to "
+                 "launch.");
+        return false;
+    }
+    if (!wifi_file(path, root, id, "ini") || !wifi_table(path, false)) {
+        snprintf(error, 160,
+                 "Missing or invalid dsiWifi/%04X.ini. Import matching WPA files in SD Setup.", id);
+        return false;
+    }
+    if (!wifi_file(path, root, id, "bin"))
+        return false;
+    struct stat st;
+    if (stat(path, &st) == 0) {
+        if (S_ISREG(st.st_mode) && st.st_size > 0 && st.st_size <= 0x3F7E0)
+            return true;
+    } else if (errno == ENOENT && id != 0x7FBD && wifi_file(path, root, 0x7FBD, "bin") &&
+               regular_size(path, &size) && size == 0x25DB0 &&
+               wifi_file(path, root, 0x7FBD, "off") && wifi_table(path, true) &&
+               wifi_file(path, root, id, "off") && wifi_table(path, true)) {
+        return true;
+    }
+    snprintf(error, 160, "Check dsiWifi/%04X.bin or the 7FBD fallback and both offset files.", id);
+    return false;
+}
+
 static bool prepare_header(const App *app, const char *target, LaunchPlan *plan, FILE *file,
                            unsigned char header[0x240], uint32_t size, bool ware, char error[160])
 {
@@ -178,6 +307,29 @@ static bool prepare_header(const App *app, const char *target, LaunchPlan *plan,
     }
     plan->ds_fallback = false;
     plan->ds_confirmed = false;
+    plan->ntr = header[0x12] == 0;
+    plan->wifi_crc = 0;
+    if (plan->options.values[GAME_MODE] == 2 && !plan->ntr)
+        plan->options.values[GAME_MODE] = 1;
+    if (plan->ntr && plan->options.values[GAME_MODE] == 2 && plan->options.values[GAME_WPA] == 1) {
+        unsigned char block[1024];
+        uint32_t left = le32(header + 0x3c), start = le32(header + 0x30);
+        if (left > 0x3f7e0 || start > LONG_MAX || fseek(file, (long)start, SEEK_SET)) {
+            snprintf(error, 160, "Cannot inspect this ARM7 binary for WPA Wi-Fi.");
+            return false;
+        }
+        uint16_t crc = 0xffff;
+        while (left) {
+            unsigned n = left > sizeof block ? sizeof block : left;
+            if (fread(block, 1, n, file) != n) {
+                snprintf(error, 160, "Cannot read ARM7 data for WPA Wi-Fi.");
+                return false;
+            }
+            crc = crc_update(crc, block, n);
+            left -= n;
+        }
+        plan->wifi_crc = crc;
+    }
     if (ware || header[0x12] != 2 || plan->options.values[GAME_MODE] == 0)
         return true;
     DsiBinaryStatus status = inspect_dsi_binaries(file, header, size);
@@ -255,6 +407,8 @@ bool bootstrap_prepare(const App *app, const char *target, LaunchPlan *plan, cha
                  "backends, or copy it from sd.zip.");
         return false;
     }
+    if (plan->ntr && plan->options.values[GAME_MODE] == 2 && plan->options.values[GAME_WPA] == 1)
+        return wifi_ready(app->root, plan, error);
     return true;
 }
 static bool sd_path(char output[PATH_CAP], const char *root, const char *path)
@@ -312,6 +466,8 @@ bool bootstrap_prepare_homebrew(const App *app, const char *target, const char *
                  "affected options before launching.");
         return false;
     }
+    if (plan->options.values[GAME_MODE] == 2)
+        plan->options.values[GAME_MODE] = -1;
     return true;
 }
 static bool make_save(const LaunchPlan *plan, char error[160])
@@ -406,12 +562,16 @@ static int title_ini_option(const char *key)
 {
     if (!strcasecmp(key, "REGION") || !strcasecmp(key, "USE_ROM_REGION"))
         return GAME_REGION;
+    if (!strcasecmp(key, "DSI_WIFI"))
+        return GAME_WPA;
     if (!strcasecmp(key, "SOUND_FREQ"))
         return GAME_SOUND_FREQ;
     return -1;
 }
 static bool overrides_title_option(const LaunchPlan *plan, int option)
 {
+    if (option == GAME_WPA)
+        return plan->route == LAUNCH_BOOTSTRAP && plan->ntr && plan->options.values[GAME_MODE] == 2;
     return option >= 0 && plan->route != LAUNCH_BOOTSTRAP_HB && plan->options.values[option] >= 0;
 }
 static bool has_suffix(const char *text, const char *suffix)
@@ -523,6 +683,10 @@ bool bootstrap_commit(const char *root, const LaunchPlan *plan, char error[160])
     if (plan->route == LAUNCH_DIRECT)
         return true;
     error[0] = 0;
+    // The card contents may have changed while the launch dialog was open.
+    if (overrides_title_option(plan, GAME_WPA) && plan->options.values[GAME_WPA] == 1 &&
+        !wifi_ready(root, plan, error))
+        return false;
     char pending_log[PATH_CAP] = "";
     bool log_armed = false;
     char target[PATH_CAP], save[PATH_CAP] = "", manual[PATH_CAP], current[PATH_CAP],
@@ -685,6 +849,8 @@ bool bootstrap_commit(const char *root, const LaunchPlan *plan, char error[160])
             o->values[GAME_LANGUAGE], o->values[GAME_DMA], o->values[GAME_ASYNC],
             game_option_hotkey(o->values[GAME_HOTKEY]));
     if (plan->route != LAUNCH_BOOTSTRAP_HB) {
+        if (overrides_title_option(plan, GAME_WPA))
+            fprintf(output, "DSI_WIFI=%d%s\n", o->values[GAME_WPA] == 1, title_key_suffix);
         int region = o->values[GAME_REGION];
         if (region >= 0)
             fprintf(output, "REGION=%d%s\nUSE_ROM_REGION=%d%s\n",
