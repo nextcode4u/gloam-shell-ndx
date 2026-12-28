@@ -165,6 +165,19 @@ The folder-tab editor creates or changes a named tab and its directory. Stable
 IDs preserve existing tab identities. After changing folders, tabs or handlers,
 restart Gloam on the console so it reloads the configuration.
 
+### Experimental WPA files
+
+Skip this with the bundled nds-bootstrap v2.17.0. If you have a compatible
+backend, open **Library → WPA Wi-Fi for standard DS titles → Import dsiWifi folder...**.
+Choose the folder containing the patch files directly. Use only a trusted
+source because these files contain executable code.
+
+Each four-digit ARM7 CRC needs an `.ini` and a matching `.bin`. The fallback
+uses `7FBD.bin`, `7FBD.off` and the title's `.off` alongside its `.ini`.
+Setup copies complete sets to `/_nds/nds-bootstrap/dsiWifi/`, skips identical
+files and stops on conflicts. It leaves your backend and launch settings alone.
+See [Forced DSi and experimental WPA Wi-Fi](GAME_LOADING.md#forced-dsi-and-experimental-wpa-wi-fi).
+
 ## ROM organizer
 
 Choose **ROM organizer**, then one system folder such as `roms/Nintendo DS`.

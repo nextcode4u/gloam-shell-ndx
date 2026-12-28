@@ -246,6 +246,12 @@
           <StackPanel Margin="4,0,12,0">
             <TextBlock Text="Folders and file handlers" Style="{StaticResource Heading}"/>
             <TextBlock Text="Create folders, assign an emulator or player, and add a tab without editing INI files. Restart Gloam after saving." Style="{StaticResource Muted}"/>
+            <Expander Header="WPA Wi-Fi for standard DS titles" Foreground="#E7E9F0" Margin="0,0,0,12">
+              <StackPanel>
+                <TextBlock Text="Experimental. Requires a newer backend than 2.17.0 and Forced DSi mode. Only import trusted ARM7 patches. Existing files are preserved." TextWrapping="Wrap" Style="{StaticResource Muted}"/>
+                <Button x:Name="ImportWifi" Content="Import dsiWifi folder..." HorizontalAlignment="Left"/>
+              </StackPanel>
+            </Expander>
             <TextBlock Text="Console search index" FontSize="18" FontWeight="SemiBold"/>
             <TextBlock x:Name="SearchIndexStatus" Text="Choose an SD folder first." Style="{StaticResource Muted}"/>
             <Button x:Name="BuildSearchIndex" Content="Build / refresh search index" HorizontalAlignment="Left" ToolTip="Scan the selected SD libraries on this PC. Reads names and metadata, not ROM contents. Cancellable; the previous index is kept until the build succeeds."/>

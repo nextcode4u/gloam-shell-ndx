@@ -303,6 +303,13 @@ $ui.InspectTheme.Add_Click({ Invoke-UiAction {
     $dialog=[Windows.Forms.FolderBrowserDialog]::new(); $dialog.Description='Choose a theme folder to inspect without copying it'
     try { if ($dialog.ShowDialog() -eq 'OK') { Show-ThemeReport $dialog.SelectedPath } } finally { $dialog.Dispose() }
 } })
+$ui.ImportWifi.Add_Click({ Invoke-UiAction {
+    $dialog = [Windows.Forms.FolderBrowserDialog]::new()
+    $dialog.Description = 'Select a trusted dsiWifi folder with matching ARM7 patches'
+    try {
+        if ($dialog.ShowDialog() -eq 'OK') { Start-SetupJob 'ImportWifi' @() @{Source=$dialog.SelectedPath} }
+    } finally { $dialog.Dispose() }
+} })
 $ui.ImportTheme.Add_Click({ Invoke-UiAction {
     $root = Get-SelectedRoot; $dialog = [Windows.Forms.FolderBrowserDialog]::new(); $dialog.Description = 'Choose a theme folder containing theme.ini'
     if ($dialog.ShowDialog() -eq 'OK') { Import-GloamTheme $root $dialog.SelectedPath; Load-Sd; Write-Activity 'Theme imported. Select it in Gloam settings.' }; $dialog.Dispose()

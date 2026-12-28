@@ -752,3 +752,98 @@ function Remove-GloamCollection([string]$Root,[string]$Id) {
     $data.Remove('collection.'+$Id)
     Write-GloamFile $Root $file (ConvertTo-GloamIni $data) $true | Out-Null
 }
+
+function Get-GloamPatchHash([byte[]]$Bytes) {
+    $hash = [Security.Cryptography.SHA256]::Create()
+    try { return ([BitConverter]::ToString($hash.ComputeHash($Bytes))).Replace('-', '').ToLowerInvariant() }
+    finally { $hash.Dispose() }
+}
+
+# Only import a user-selected local set. Never fetch executable Wi-Fi patches.
+function Import-GloamWifiPatches([string]$Root, [string]$Source) {
+    $folder = Get-GloamRoot $Source
+    $parts = @{}
+    [long]$total = 0
+    foreach ($file in [IO.Directory]::EnumerateFiles($folder)) {
+        $name = [IO.Path]::GetFileName($file)
+        if ($name -notmatch '^([0-9a-f]{4})\.(bin|ini|off)$') { continue }
+        $id = $Matches[1].ToUpperInvariant()
+        $ext = $Matches[2].ToLowerInvariant()
+        $path = Get-GloamPath $folder $name
+        $size = ([IO.FileInfo]::new($path)).Length
+        $total += $size
+        if ($size -le 0 -or $size -gt 0x3f7e0 -or ($ext -ne 'bin' -and $size -gt 32768) -or
+            $total -gt 32MB -or $parts.Count -ge 1024 -or $parts.ContainsKey($name)) {
+            throw "Invalid or oversized WPA patch set at $name"
+        }
+        $bytes = [IO.File]::ReadAllBytes($path)
+        if ($bytes.Length -ne $size) { throw "WPA file changed during import: $name" }
+        if ($ext -ne 'bin') {
+            $rows = 0
+            $hex = '(?:0x)?[a-f0-9]{1,8}'
+            $pattern = if ($ext -eq 'ini') { "^$hex,\s*$hex$" } else { "^$hex$" }
+            $text = [Text.Encoding]::ASCII.GetString($bytes)
+            if ($text.Contains([char]0)) { throw "Binary data in $name" }
+            foreach ($line in ($text -split "`n")) {
+                $value = ($line -split '#', 2)[0].Trim()
+                if ($line.Length -gt 253 -or ($value -and $value -notmatch $pattern)) {
+                    throw "Invalid WPA entry in $name"
+                }
+                if ($value) {
+                    if (($ext -eq 'ini' -or !$rows) -and $value -match '^(?:0x)?0+(?:,|$)') {
+                        throw "Empty WPA address in $name"
+                    }
+                    $rows++
+                }
+            }
+            if ($rows -eq 0 -or ($ext -eq 'off' -and $rows -ne 115) -or
+                ($ext -eq 'ini' -and $rows -gt 63)) { throw "Invalid WPA table length in $name" }
+        }
+        $parts["$id.$ext"] = $bytes
+    }
+    $tables = @($parts.Keys | Where-Object { $_ -like '*.ini' })
+    if (!$tables.Count) { throw 'Select the dsiWifi folder containing the ARM7 INI and binary files.' }
+    $needed = @{}
+    foreach ($table in $tables) {
+        $id = $table.Substring(0,4)
+        $needed[$table] = $true
+        if ($parts.ContainsKey("$id.bin")) {
+            $needed["$id.bin"] = $true
+        } elseif ($parts.ContainsKey('7FBD.bin') -and $parts['7FBD.bin'].Length -eq 0x25db0 -and
+                  $parts.ContainsKey('7FBD.off') -and $parts.ContainsKey("$id.off")) {
+            $direct = Get-GloamPath $Root "_nds/nds-bootstrap/dsiWifi/$id.bin"
+            if (Test-Path -LiteralPath $direct) { throw "Existing $id.bin would override the fallback." }
+            $needed['7FBD.bin'] = $needed['7FBD.off'] = $needed["$id.off"] = $true
+        } else { throw "Missing $id.bin or matching 7FBD fallback files." }
+    }
+    $pending = @()
+    foreach ($name in $needed.Keys) {
+        $relative = "_nds/nds-bootstrap/dsiWifi/$name"
+        $path = Get-GloamPath $Root $relative
+        if ([IO.Directory]::Exists($path)) { throw "A directory occupies $relative" }
+        if ([IO.File]::Exists($path)) {
+            if ((Get-GloamHash $path) -ne (Get-GloamPatchHash $parts[$name])) {
+                throw "Existing $relative differs. No files replaced."
+            }
+        } else { $pending += $name }
+    }
+    # Publish INI tables last. Clean up only the new files from this operation.
+    $created = @()
+    try {
+        foreach ($name in ($pending | Sort-Object { $_ -like '*.ini' })) {
+            $relative = "_nds/nds-bootstrap/dsiWifi/$name"
+            if (!(Write-GloamFile $Root $relative $parts[$name])) { throw "File appeared: $name" }
+            $created += $relative
+        }
+    } catch {
+        foreach ($relative in $created) {
+            $path = Get-GloamPath $Root $relative
+            $key = [IO.Path]::GetFileName($relative)
+            if ([IO.File]::Exists($path) -and (Get-GloamHash $path) -eq (Get-GloamPatchHash $parts[$key])) {
+                [IO.File]::Delete($path)
+            }
+        }
+        throw
+    }
+    return $created.Count
+}

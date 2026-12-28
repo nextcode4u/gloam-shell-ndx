@@ -214,6 +214,39 @@ class GloamSetupTests(unittest.TestCase):
         self.assertEqual(index.read_bytes(), previous)
         self.assertFalse(list(jobdir.glob('*.gli')))
 
+    def test_import_wifi_patch_sets(self):
+        source = self.root / "WPA patches"
+        source.mkdir()
+        command = "Import-GloamWifiPatches $root " + literal(win(source))
+        target = self.sd / "_nds/nds-bootstrap/dsiWifi"
+        (source / "ABCD.ini").write_text("1,2\n", encoding="ascii")
+        self.run_ps(command, success=False)
+        self.assertFalse(target.exists())
+        (source / "ABCD.bin").write_bytes(b"test")
+        (source / "ignore.txt").write_bytes(b"unused")
+        self.assertIn("2", self.run_ps(command))
+        self.assertEqual(sorted(p.name for p in target.iterdir()), ["ABCD.bin", "ABCD.ini"])
+        self.assertIn("0", self.run_ps(command))
+        (source / "BEEF.ini").write_text("1,2\n", encoding="ascii")
+        (source / "7FBD.bin").write_bytes(bytes(0x25DB0))
+        for name in ("BEEF.off", "7FBD.off"):
+            (source / name).write_text("1\n" * 115, encoding="ascii")
+        (source / "ABCD.bin").write_bytes(b"changed")
+        self.run_ps(command, success=False)
+        self.assertEqual((target / "ABCD.bin").read_bytes(), b"test")
+        self.assertFalse((target / "BEEF.ini").exists())
+        (source / "ABCD.bin").write_bytes(b"test")
+        (target / "BEEF.bin").write_bytes(b"other")
+        self.run_ps(command, success=False)
+        self.assertFalse((target / "BEEF.ini").exists())
+        (target / "BEEF.bin").unlink()
+        self.assertIn("4", self.run_ps(command))
+        for invalid in ("invalid", "0x0000,1", "1,2\n" * 64, "1,2\0"):
+            (source / "CAFE.ini").write_bytes(invalid.encode("ascii"))
+            (source / "CAFE.bin").write_bytes(b"test")
+            self.run_ps(command, success=False)
+            self.assertFalse((target / "CAFE.bin").exists())
+
     def test_install_preserves_file_created_during_staging(self):
         self.run_ps(r"""
 $target = Get-GloamPath $root 'roms/new.txt'

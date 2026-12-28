@@ -18,7 +18,7 @@ try {
     $script:GloamCancelFile = Join-Path ([IO.Path]::GetDirectoryName($Request)) 'cancel'
     $root = Get-GloamRoot $job.Target
     $sdWrites = @('Install','UpdateRuntime','UpdateFrontend','InstallBundled','RepairAssets',
-        'InstallAddons','UpdateAddons','ThemeInstall')
+        'InstallAddons','UpdateAddons','ThemeInstall','ImportWifi')
     if ($job.Action -eq 'CheckSdFormat' -or $job.Action -in $sdWrites) {
         $check = Test-GloamSdGeometry (Get-GloamSdGeometry $root)
         $report = Join-Path ([IO.Path]::GetDirectoryName($Request)) 'sd-format.json'
@@ -40,6 +40,10 @@ try {
         Write-Host "Release: $($release.tag_name)"
     }
     switch ($job.Action) {
+        'ImportWifi' {
+            $count = Import-GloamWifiPatches $root $job.Options.Source
+            Write-Host "Imported $count WPA files. Requires a compatible nds-bootstrap and Forced DSi mode. Settings unchanged."
+        }
         'BuildSearchIndex' { Build-GloamSearchIndex $root ([IO.Path]::GetDirectoryName($Request)) }
         'ThemeCatalog' {
             $catalog = if ($job.Offline) { Read-GloamThemeCatalog $job.Options.Cache } else { Update-GloamThemeCatalog $job.Options.Cache }
