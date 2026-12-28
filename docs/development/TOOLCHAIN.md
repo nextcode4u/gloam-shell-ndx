@@ -1,6 +1,6 @@
 # Toolchain and SDK integration
 
-Release builds use BlocksDS 2.0.2. The minimum native SDK is 1.25.0. Recorded build packages are listed in
+Release builds use BlocksDS 2.1.0. The minimum native SDK is 1.25.0. Recorded build packages are listed in
 `toolchain-packages.txt`; the default paths are `/opt/wonderful` and
 `/opt/blocksds/core`. The Makefile accepts `BLOCKSDS` and ARM tool path overrides.
 For installation follow [BlocksDS setup](https://blocksds.skylyrac.net/docs/setup/).
@@ -59,11 +59,11 @@ entropy and timing still need hardware checks.
 
 ### DSi SD and Wi-Fi scheduling
 
-In BlocksDS 2.0.2, aligned SD reads use NDMA 1 and DSi Wi-Fi uses NDMA 3.
+In BlocksDS 2.1.0, aligned SD reads use NDMA 1 and DSi Wi-Fi uses NDMA 3.
 The controllers have separate interrupt handlers. Wi-Fi packet processing still
 runs on ARM7, so separate channels alone cannot rule out delays.
-See [SD transfers](https://github.com/blocksds/libnds/blob/4b4c7eabf5be83f7193a2e41cee27dbff1d4bcff/source/arm7/storage/storage_fifo.twl.c#L242-L260)
-and [Wi-Fi DMA](https://github.com/blocksds/dswifi/blob/826d43e302d0c33c2179edc46041067b7b458eb2/source/arm7/twl/ndma.h).
+See [SD transfers](https://github.com/blocksds/libnds/blob/0a32e336bf76f08b1e8dfd55d7fda7365d031dff/source/arm7/storage/storage_fifo.twl.c#L242-L260)
+and [Wi-Fi DMA](https://github.com/blocksds/dswifi/blob/6fa25cba647588d51a2511c3772609d1b8546ae0/source/arm7/twl/ndma.h).
 
 Gloam waits for idle time before automatic update checks. Manual checks
 take priority over speculative folder reads. The worker yields at checkpoints
