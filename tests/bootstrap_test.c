@@ -529,6 +529,34 @@ static void enhanced_modes(const char *root, const unsigned char *base)
     assert(launch_prepare(&app, game, &plan, error) && !plan.ds_fallback);
     assert(plan.options.values[GAME_MODE] == 0);
 
+    // Generation V launch contract only. Gameplay requires a separate backend test.
+    const char *codes[] = {"IRBO", "IRAO", "IREO", "IRDO"};
+    settings.values[GAME_WPA] = 1;
+    for (unsigned i = 0; i < sizeof codes / sizeof *codes; i++) {
+        memcpy(rom + 12, codes[i], 4);
+        crc = crc16(rom, 0x15E);
+        rom[0x15E] = crc;
+        rom[0x15F] = crc >> 8;
+        put32(rom + 0x1D0, 0xA000);
+        write_file(game, rom, sizeof rom);
+        settings.values[GAME_MODE] = 2;
+        assert(game_options_write(root, game, &settings));
+        assert(launch_prepare(&app, game, &plan, error) && !plan.ntr && !plan.ds_fallback);
+        assert(bootstrap_commit(root, &plan, error));
+        read_text(ini, text);
+        assert(strstr(text, "DSI_MODE=1\n") && !strstr(text, "DSI_WIFI"));
+        write_file(game, rom, 0xA000);
+        assert(!launch_prepare(&app, game, &plan, error) && strstr(error, "Auto or DS"));
+        settings.values[GAME_MODE] = -1;
+        assert(game_options_write(root, game, &settings));
+        assert(launch_prepare(&app, game, &plan, error) && plan.ds_fallback);
+        settings.values[GAME_MODE] = 0;
+        assert(game_options_write(root, game, &settings));
+        assert(launch_prepare(&app, game, &plan, error) && !plan.ds_fallback);
+        assert(bootstrap_commit(root, &plan, error));
+        read_text(ini, text);
+        assert(strstr(text, "DSI_MODE=0\n") && !strstr(text, "DSI_WIFI"));
+    }
     assert(!remove(ini));
     assert(!remove(game));
 }

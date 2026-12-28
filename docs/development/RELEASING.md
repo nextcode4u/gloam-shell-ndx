@@ -90,3 +90,15 @@ repository docs in the SD runtime. Use it without `--addons` for a base release.
 It verifies packaging integrity, not game compatibility or physical hardware.
 Keep the standalone binary and both source/license archives available together;
 see [building](BUILDING.md) and [current support](../CURRENT_SUPPORT.md).
+
+## Retail backend updates
+
+When updating nds-bootstrap, check [the Generation V memory fix](https://github.com/DS-Homebrew/nds-bootstrap/commit/388fda5b0214089dc821b2712929111c9a3e7d78)
+against the release. Test Black, White, Black 2 and White 2 with spare saves.
+Check DS mode and, with complete dumps, Auto. Record boot, entering gameplay,
+saving, reloading and Quit on hardware. The synthetic tests cover mode selection
+and the INI handoff only.
+
+For a release with NTR WPA support, verify the NitroFS resource and patch table
+formats against the new source. Test a supported title with WPA off and on,
+then launch another title to check that the shared INI setting is restored.
