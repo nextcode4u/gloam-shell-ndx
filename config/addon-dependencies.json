@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "reviewed": "2026-12-26",
+  "reviewed": "2026-12-28",
   "default_policy": "bundle approved entries with confirmed coverage; --noncommercial adds permitted no-profit packages; unconfirmed entries are direct-download only",
   "application_directory": "_nds/dsi-frontend/plugins/apps",
   "applications": [
@@ -910,95 +910,95 @@
     {
       "id": "fastvideods",
       "repository": "https://github.com/nextcode4u/FastVideoDSPlayer-2",
-      "version": "v2.4",
-      "commit": "2d42737a8bc6a1a34845ae895bbe2fc5463f60cc",
-      "release": "https://github.com/nextcode4u/FastVideoDSPlayer-2/releases/tag/v2.4",
+      "version": "v2.5.1",
+      "commit": "2cf247d6181a612e96241465aa020b905b079b4d",
+      "release": "https://github.com/nextcode4u/FastVideoDSPlayer-2/releases/tag/v2.5.1",
       "release_assets": [
         {
           "name": "BUILD-INFO.json",
-          "url": "https://github.com/nextcode4u/FastVideoDSPlayer-2/releases/download/v2.4/BUILD-INFO.json"
+          "url": "https://github.com/nextcode4u/FastVideoDSPlayer-2/releases/download/v2.5.1/BUILD-INFO.json"
         },
         {
           "name": "FastVideoDS.nds",
-          "url": "https://github.com/nextcode4u/FastVideoDSPlayer-2/releases/download/v2.4/FastVideoDS.nds"
+          "url": "https://github.com/nextcode4u/FastVideoDSPlayer-2/releases/download/v2.5.1/FastVideoDS.nds"
         },
         {
           "name": "licenses.zip",
-          "url": "https://github.com/nextcode4u/FastVideoDSPlayer-2/releases/download/v2.4/licenses.zip"
+          "url": "https://github.com/nextcode4u/FastVideoDSPlayer-2/releases/download/v2.5.1/licenses.zip"
         },
         {
           "name": "PLAYBACK.md",
-          "url": "https://github.com/nextcode4u/FastVideoDSPlayer-2/releases/download/v2.4/PLAYBACK.md"
+          "url": "https://github.com/nextcode4u/FastVideoDSPlayer-2/releases/download/v2.5.1/PLAYBACK.md"
         },
         {
           "name": "SHA256SUMS",
-          "url": "https://github.com/nextcode4u/FastVideoDSPlayer-2/releases/download/v2.4/SHA256SUMS"
+          "url": "https://github.com/nextcode4u/FastVideoDSPlayer-2/releases/download/v2.5.1/SHA256SUMS"
         },
         {
           "name": "source.zip",
-          "url": "https://github.com/nextcode4u/FastVideoDSPlayer-2/releases/download/v2.4/source.zip"
+          "url": "https://github.com/nextcode4u/FastVideoDSPlayer-2/releases/download/v2.5.1/source.zip"
         }
       ],
       "argv": "direct",
-      "argv_evidence": "https://github.com/nextcode4u/FastVideoDSPlayer-2/blob/2d42737a8bc6a1a34845ae895bbe2fc5463f60cc/arm9/source/main.cpp",
+      "argv_evidence": "https://github.com/nextcode4u/FastVideoDSPlayer-2/blob/2cf247d6181a612e96241465aa020b905b079b4d/arm9/source/main.cpp",
       "redistribution": "download-only",
       "license": "zlib for Mathos42/nextcode4u additions; Apache-2.0 font; libnds notice; original player code unlicensed",
       "distribution_notes": "Direct download from nextcode4u's compatibility release of Mathos42's FastVideoDSPlayer 2, not bundled. Mathos42's zlib grant covers their additions only; Gericom's original code has no explicit license. The legacy libnds wait routine retains its own notice. Source and licenses accompany the fork release.",
       "bios": "No BIOS required. Use the matching FastVideoDS Encoder 2 to convert ordinary videos to .fv.",
-      "bios_evidence": "https://github.com/nextcode4u/FastVideoDSPlayer-2/blob/2d42737a8bc6a1a34845ae895bbe2fc5463f60cc/readme.md",
-      "license_evidence": "https://github.com/nextcode4u/FastVideoDSPlayer-2/blob/2d42737a8bc6a1a34845ae895bbe2fc5463f60cc/readme.md",
+      "bios_evidence": "https://github.com/nextcode4u/FastVideoDSPlayer-2/blob/2cf247d6181a612e96241465aa020b905b079b4d/readme.md",
+      "license_evidence": "https://github.com/nextcode4u/FastVideoDSPlayer-2/blob/2cf247d6181a612e96241465aa020b905b079b4d/readme.md",
       "permission_confirmed": false,
-      "license_findings": "The upstream README explicitly excludes Gericom's original code from Mathos42's zlib license. FatFS R0.16 and the libnds interrupt-wait override retain their own permissive notices; no whole-player redistribution permission is established. v2.4 adds a zlib grant for nextcode4u additions and an Apache-2.0 notice for the inherited Roboto font; these do not grant a license for the original player.",
+      "license_findings": "The upstream README explicitly excludes Gericom's original code from Mathos42's zlib license. FatFS R0.16 and the libnds interrupt-wait override retain their own permissive notices; no whole-player redistribution permission is established. v2.4 added a zlib grant for nextcode4u additions and an Apache-2.0 notice for the inherited Roboto font; these do not grant a license for the original player.",
       "package": {
         "source": {
-          "asset": "fastvideods2-v2.4-source.tar.gz",
-          "url": "https://codeload.github.com/nextcode4u/FastVideoDSPlayer-2/tar.gz/2d42737a8bc6a1a34845ae895bbe2fc5463f60cc",
-          "sha256": "4ab168059218bc4cdb58febe2ffe4b070fde26ee2da9c1a513140edee1443f99"
+          "asset": "fastvideods2-v2.5.1-source.tar.gz",
+          "url": "https://codeload.github.com/nextcode4u/FastVideoDSPlayer-2/tar.gz/2cf247d6181a612e96241465aa020b905b079b4d",
+          "sha256": "5fba02c51aaa7fb0e18f392012294bcdd1dd2be529c0ee653e1a374c183a49d3"
         },
         "files": [
           {
             "download": {
-              "asset": "fastvideods2-v2.4-FastVideoDS.nds",
-              "url": "https://github.com/nextcode4u/FastVideoDSPlayer-2/releases/download/v2.4/FastVideoDS.nds",
-              "sha256": "13d6fc9ff75ecf4983e7c6bdbd97007ce46b3c6e4e4a5c6b3b4b6b4b614e6d92"
+              "asset": "fastvideods2-v2.5.1-FastVideoDS.nds",
+              "url": "https://github.com/nextcode4u/FastVideoDSPlayer-2/releases/download/v2.5.1/FastVideoDS.nds",
+              "sha256": "49ce4a0a9754a06356b83f75f536e167f986c3aef05298c26636009ec627f12b"
             },
             "format": "raw",
             "destination": "_nds/dsi-frontend/plugins/apps/FastVideoDS.nds",
-            "sha256": "13d6fc9ff75ecf4983e7c6bdbd97007ce46b3c6e4e4a5c6b3b4b6b4b614e6d92"
+            "sha256": "49ce4a0a9754a06356b83f75f536e167f986c3aef05298c26636009ec627f12b"
           }
         ],
         "notices": [
           {
-            "member": "FastVideoDSPlayer-2-2d42737a8bc6a1a34845ae895bbe2fc5463f60cc/readme.md",
+            "member": "FastVideoDSPlayer-2-2cf247d6181a612e96241465aa020b905b079b4d/readme.md",
             "destination": "readme.md"
           },
           {
-            "member": "FastVideoDSPlayer-2-2d42737a8bc6a1a34845ae895bbe2fc5463f60cc/LICENSE",
+            "member": "FastVideoDSPlayer-2-2cf247d6181a612e96241465aa020b905b079b4d/LICENSE",
             "destination": "LICENSE"
           },
           {
-            "member": "FastVideoDSPlayer-2-2d42737a8bc6a1a34845ae895bbe2fc5463f60cc/arm7/source/fat/ff.c",
+            "member": "FastVideoDSPlayer-2-2cf247d6181a612e96241465aa020b905b079b4d/arm7/source/fat/ff.c",
             "destination": "FatFS.txt",
             "header_only": true
           },
           {
-            "member": "FastVideoDSPlayer-2-2d42737a8bc6a1a34845ae895bbe2fc5463f60cc/arm9/source/IntrWait.s",
+            "member": "FastVideoDSPlayer-2-2cf247d6181a612e96241465aa020b905b079b4d/arm9/source/IntrWait.s",
             "destination": "libnds-IntrWait.s"
           },
           {
-            "member": "FastVideoDSPlayer-2-2d42737a8bc6a1a34845ae895bbe2fc5463f60cc/BUILDING.md",
+            "member": "FastVideoDSPlayer-2-2cf247d6181a612e96241465aa020b905b079b4d/BUILDING.md",
             "destination": "BUILDING.md"
           },
           {
-            "member": "FastVideoDSPlayer-2-2d42737a8bc6a1a34845ae895bbe2fc5463f60cc/LICENSE.enhancements",
+            "member": "FastVideoDSPlayer-2-2cf247d6181a612e96241465aa020b905b079b4d/LICENSE.enhancements",
             "destination": "LICENSE.enhancements"
           },
           {
-            "member": "FastVideoDSPlayer-2-2d42737a8bc6a1a34845ae895bbe2fc5463f60cc/LICENSE.roboto",
+            "member": "FastVideoDSPlayer-2-2cf247d6181a612e96241465aa020b905b079b4d/LICENSE.roboto",
             "destination": "LICENSE.roboto"
           },
           {
-            "member": "FastVideoDSPlayer-2-2d42737a8bc6a1a34845ae895bbe2fc5463f60cc/PLAYBACK.md",
+            "member": "FastVideoDSPlayer-2-2cf247d6181a612e96241465aa020b905b079b4d/PLAYBACK.md",
             "destination": "PLAYBACK.md"
           }
         ],
@@ -1008,7 +1008,7 @@
       "source_coverage": "Exact compatibility-fork source revision, including the legacy libnds interrupt-wait override and original notices. The fork release source.zip also supplies matching libnds and startup-library sources; licenses.zip carries the build dependency notices.",
       "content_guidance": "media/videos/: .fv (convert with FastVideoDS Encoder 2; MP4/MKV/AVI are not played directly)",
       "bios_mode": "none",
-      "argv_notes": "nextcode4u FastVideoDSPlayer 2 v2.4 retains the legacy libnds interrupt-wait fix and adds English/French controls, Fit/Stretch, lid pause, saved preferences, resume/bookmarks, playlists and subtitles. Accepts argv[1]; standalone launch opens its browser. Emulator checks passed; long-duration synchronization, physical lid behavior, slow-card recovery and launcher-specific return stubs remain unverified on hardware."
+      "argv_notes": "FastVideoDSPlayer 2 v2.5.1 accepts argv[1] or opens its browser. Includes upstream playback and seeking fixes, resume, bookmarks, playlists and subtitles. Tested in melonDS. Physical audio sync, lid behavior and loader return still need testing."
     },
     {
       "id": "gameyob-dsi",
@@ -2168,112 +2168,112 @@
     {
       "id": "neods",
       "repository": "https://github.com/nextcode4u/NeoDS",
-      "version": "v0.3.0-rc.2",
-      "commit": "63aa7f3f0754104aaa0bc22342b3073713e54f3c",
-      "release": "https://github.com/nextcode4u/NeoDS/releases/tag/v0.3.0-rc.2",
+      "version": "v0.3.0-rc.3",
+      "commit": "390d4fb5290cbc03673e552228b5cf75e5b8b683",
+      "release": "https://github.com/nextcode4u/NeoDS/releases/tag/v0.3.0-rc.3",
       "release_assets": [
         {
           "name": "BUILD-INFO.json",
-          "url": "https://github.com/nextcode4u/NeoDS/releases/download/v0.3.0-rc.2/BUILD-INFO.json"
+          "url": "https://github.com/nextcode4u/NeoDS/releases/download/v0.3.0-rc.3/BUILD-INFO.json"
         },
         {
           "name": "licenses.zip",
-          "url": "https://github.com/nextcode4u/NeoDS/releases/download/v0.3.0-rc.2/licenses.zip"
+          "url": "https://github.com/nextcode4u/NeoDS/releases/download/v0.3.0-rc.3/licenses.zip"
         },
         {
-          "name": "NeoDS-v0.3.0-rc.2-source.tar.gz",
-          "url": "https://github.com/nextcode4u/NeoDS/releases/download/v0.3.0-rc.2/NeoDS-v0.3.0-rc.2-source.tar.gz"
+          "name": "NeoDS-v0.3.0-rc.3-source.tar.gz",
+          "url": "https://github.com/nextcode4u/NeoDS/releases/download/v0.3.0-rc.3/NeoDS-v0.3.0-rc.3-source.tar.gz"
         },
         {
-          "name": "NeoDS-v0.3.0-rc.2.zip",
-          "url": "https://github.com/nextcode4u/NeoDS/releases/download/v0.3.0-rc.2/NeoDS-v0.3.0-rc.2.zip"
+          "name": "NeoDS-v0.3.0-rc.3.zip",
+          "url": "https://github.com/nextcode4u/NeoDS/releases/download/v0.3.0-rc.3/NeoDS-v0.3.0-rc.3.zip"
         },
         {
           "name": "NeoDS.nds",
-          "url": "https://github.com/nextcode4u/NeoDS/releases/download/v0.3.0-rc.2/NeoDS.nds"
+          "url": "https://github.com/nextcode4u/NeoDS/releases/download/v0.3.0-rc.3/NeoDS.nds"
         },
         {
           "name": "SHA256SUMS",
-          "url": "https://github.com/nextcode4u/NeoDS/releases/download/v0.3.0-rc.2/SHA256SUMS"
+          "url": "https://github.com/nextcode4u/NeoDS/releases/download/v0.3.0-rc.3/SHA256SUMS"
         }
       ],
       "argv": "direct",
-      "argv_evidence": "https://github.com/nextcode4u/NeoDS/blob/63aa7f3f0754104aaa0bc22342b3073713e54f3c/arm9/source/template.c",
+      "argv_evidence": "https://github.com/nextcode4u/NeoDS/blob/390d4fb5290cbc03673e552228b5cf75e5b8b683/arm9/source/template.c",
       "argv_notes": "Accepts argv[1], spaces and nested folders. Reads DSi SD directly without nds-bootstrap or a RAM disk.",
       "redistribution": "download-only",
       "permission_confirmed": false,
       "download_noncommercial": true,
       "license": "Noncommercial NeoDS/Cyclone/DrZ80; retained SDK notices",
-      "distribution_notes": "Initial release candidate is downloaded directly from the fork, not embedded in Gloam archives, while complete inherited asset/component redistribution coverage is reviewed. The release includes source, noncommercial core terms and SDK notices.",
+      "distribution_notes": "The release candidate is downloaded directly from the fork, not embedded in Gloam archives, while complete inherited asset/component redistribution coverage is reviewed. The release includes source, noncommercial core terms and SDK notices.",
       "bios": "NeoDSConvert embeds the owner-supplied BIOS in each .neo game. The player reads no separate BIOS file. Convert original arcade ZIPs first.",
       "bios_mode": "none",
-      "bios_evidence": "https://github.com/nextcode4u/NeoDS/blob/63aa7f3f0754104aaa0bc22342b3073713e54f3c/readme.md",
-      "license_evidence": "https://github.com/nextcode4u/NeoDS/blob/63aa7f3f0754104aaa0bc22342b3073713e54f3c/release-notices/README.md",
+      "bios_evidence": "https://github.com/nextcode4u/NeoDS/blob/390d4fb5290cbc03673e552228b5cf75e5b8b683/readme.md",
+      "license_evidence": "https://github.com/nextcode4u/NeoDS/blob/390d4fb5290cbc03673e552228b5cf75e5b8b683/release-notices/README.md",
       "content_guidance": "roms/Neo Geo/: .neo converted arcade games, not Neo Geo Pocket or original arcade ZIPs.",
       "prerelease": true,
       "experimental": true,
-      "compatibility_notes": "Alpha Mission II launches on the reporting physical DSi after the shared-control cache fix. DSi-mode emulation passed direct launch, pause/resume and save/config reload. Broader hardware compatibility, audio quality and loader return remain unverified. Use Save before exiting.",
+      "compatibility_notes": "This release candidate fixes the ADPCM buffer reset. The previous build launched Alpha Mission II on a physical DSi. Gameplay and audio on this build still need hardware testing. Use Save before exiting.",
       "package": {
         "source": {
-          "asset": "neods-63aa7f3f0754104aaa0bc22342b3073713e54f3c-source.tar.gz",
-          "url": "https://codeload.github.com/nextcode4u/NeoDS/tar.gz/63aa7f3f0754104aaa0bc22342b3073713e54f3c",
-          "sha256": "688998cb9123a605e9f59d17342421277f2e8a0ce3ddd14737b4059f14765d5a"
+          "asset": "neods-390d4fb5290cbc03673e552228b5cf75e5b8b683-source.tar.gz",
+          "url": "https://codeload.github.com/nextcode4u/NeoDS/tar.gz/390d4fb5290cbc03673e552228b5cf75e5b8b683",
+          "sha256": "110b0506b356fc8b96453c6c83ed96bf3bd709f8097ddeee99a36d175162cfab"
         },
         "files": [
           {
             "download": {
-              "asset": "neods-NeoDS.nds",
-              "url": "https://github.com/nextcode4u/NeoDS/releases/download/v0.3.0-rc.2/NeoDS.nds",
-              "sha256": "2e4849b4d9ed15b33faaec1dca101455237ff1a8b19bdba3dc244a43f79f3dc2"
+              "asset": "neods-v0.3.0-rc.3-NeoDS.nds",
+              "url": "https://github.com/nextcode4u/NeoDS/releases/download/v0.3.0-rc.3/NeoDS.nds",
+              "sha256": "c61763d4ee62f2171f0682dd9e2dbf66f37788694dadcdf06062b008b0526739"
             },
             "format": "raw",
             "destination": "_nds/dsi-frontend/plugins/apps/NeoDS.nds",
-            "sha256": "2e4849b4d9ed15b33faaec1dca101455237ff1a8b19bdba3dc244a43f79f3dc2"
+            "sha256": "c61763d4ee62f2171f0682dd9e2dbf66f37788694dadcdf06062b008b0526739"
           }
         ],
         "notices": [
           {
-            "member": "NeoDS-63aa7f3f0754104aaa0bc22342b3073713e54f3c/readme.md",
+            "member": "NeoDS-390d4fb5290cbc03673e552228b5cf75e5b8b683/readme.md",
             "destination": "readme.md"
           },
           {
-            "member": "NeoDS-63aa7f3f0754104aaa0bc22342b3073713e54f3c/release-notices/Cyclone.txt",
+            "member": "NeoDS-390d4fb5290cbc03673e552228b5cf75e5b8b683/release-notices/Cyclone.txt",
             "destination": "release-notices/Cyclone.txt"
           },
           {
-            "member": "NeoDS-63aa7f3f0754104aaa0bc22342b3073713e54f3c/release-notices/DrZ80.txt",
+            "member": "NeoDS-390d4fb5290cbc03673e552228b5cf75e5b8b683/release-notices/DrZ80.txt",
             "destination": "release-notices/DrZ80.txt"
           },
           {
-            "member": "NeoDS-63aa7f3f0754104aaa0bc22342b3073713e54f3c/release-notices/README.md",
+            "member": "NeoDS-390d4fb5290cbc03673e552228b5cf75e5b8b683/release-notices/README.md",
             "destination": "release-notices/README.md"
           },
           {
-            "member": "NeoDS-63aa7f3f0754104aaa0bc22342b3073713e54f3c/release-notices/sdk/crts-COPYING.mpl2",
+            "member": "NeoDS-390d4fb5290cbc03673e552228b5cf75e5b8b683/release-notices/sdk/crts-COPYING.mpl2",
             "destination": "release-notices/sdk/crts-COPYING.mpl2"
           },
           {
-            "member": "NeoDS-63aa7f3f0754104aaa0bc22342b3073713e54f3c/release-notices/sdk/crts-COPYING.zlib",
+            "member": "NeoDS-390d4fb5290cbc03673e552228b5cf75e5b8b683/release-notices/sdk/crts-COPYING.zlib",
             "destination": "release-notices/sdk/crts-COPYING.zlib"
           },
           {
-            "member": "NeoDS-63aa7f3f0754104aaa0bc22342b3073713e54f3c/release-notices/sdk/gcc-COPYING.RUNTIME",
+            "member": "NeoDS-390d4fb5290cbc03673e552228b5cf75e5b8b683/release-notices/sdk/gcc-COPYING.RUNTIME",
             "destination": "release-notices/sdk/gcc-COPYING.RUNTIME"
           },
           {
-            "member": "NeoDS-63aa7f3f0754104aaa0bc22342b3073713e54f3c/release-notices/sdk/gcc-COPYING3",
+            "member": "NeoDS-390d4fb5290cbc03673e552228b5cf75e5b8b683/release-notices/sdk/gcc-COPYING3",
             "destination": "release-notices/sdk/gcc-COPYING3"
           },
           {
-            "member": "NeoDS-63aa7f3f0754104aaa0bc22342b3073713e54f3c/release-notices/sdk/libnds-LICENSE",
+            "member": "NeoDS-390d4fb5290cbc03673e552228b5cf75e5b8b683/release-notices/sdk/libnds-LICENSE",
             "destination": "release-notices/sdk/libnds-LICENSE"
           },
           {
-            "member": "NeoDS-63aa7f3f0754104aaa0bc22342b3073713e54f3c/release-notices/sdk/libnds-LICENSE.FatFs",
+            "member": "NeoDS-390d4fb5290cbc03673e552228b5cf75e5b8b683/release-notices/sdk/libnds-LICENSE.FatFs",
             "destination": "release-notices/sdk/libnds-LICENSE.FatFs"
           },
           {
-            "member": "NeoDS-63aa7f3f0754104aaa0bc22342b3073713e54f3c/release-notices/sdk/picolibc-COPYING",
+            "member": "NeoDS-390d4fb5290cbc03673e552228b5cf75e5b8b683/release-notices/sdk/picolibc-COPYING",
             "destination": "release-notices/sdk/picolibc-COPYING"
           }
         ]

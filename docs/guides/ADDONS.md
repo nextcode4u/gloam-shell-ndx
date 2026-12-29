@@ -227,24 +227,20 @@ The following catalog records audited source behavior, not a physical-DSi
 compatibility guarantee. `direct` means the content-loading path consumes argv;
 it does not mean that just declaring argc/argv was counted as support.
 
-FastVideoDS uses the [nextcode4u v2.4 release of FastVideoDSPlayer 2](https://github.com/nextcode4u/FastVideoDSPlayer-2/releases/tag/v2.4).
+FastVideoDS uses the [nextcode4u v2.5.1 release of FastVideoDSPlayer 2](https://github.com/nextcode4u/FastVideoDSPlayer-2/releases/tag/v2.5.1).
 New installs and reviewed updates use the same fixed binary, keeping the ID
 `fastvideods` and `/_nds/dsi-frontend/plugins/apps/FastVideoDS.nds` path. Existing
 `.fv` profiles continue to work. Already-installed players can be replaced with
 **Update selected** in Setup or `--update --only fastvideods` / `-Update -Only fastvideods`.
 The update backs up the previous executable and preserves personal profiles.
 
-The fix corrects the player's legacy libnds 1.8 interrupt-wait return path,
-which can stall playback after launch from newer launchers. Keep this fork until
-an upstream player release includes the correction and passes launch/playback
-checks; updating Gloam's BlocksDS SDK alone cannot fix an existing player binary.
-See [upstream PR #18](https://github.com/Mathos42/FastVideoDSPlayer-2/pull/18).
-Emulator playback and pause/resume pass; the corrected build still needs physical
-DSi, full-length playback, audio-quality, EOF and return validation.
+Version 2.5.1 includes the [interrupt-wait fix](https://github.com/Mathos42/FastVideoDSPlayer-2/pull/18)
+and upstream fixes for DSi buffers, keyframe seeking and shuffle. It retains
+English and French controls, Fit/Stretch, lid pause, saved preferences,
+resume, bookmarks, playlists and subtitles. Playback, seeking, pause and
+browser return passed in melonDS. Physical audio sync and lid behavior still
+need testing.
 
-Version 2.4 also adds English/French controls, Fit/Stretch, lid pause, saved
-preferences, resume/bookmarks, playlists and subtitles. Its new addition/font
-notices were reviewed without changing the download-only distribution status.
 The player accepts `argv[1]`; launching it alone opens its browser. Use
 [FastVideoDS Encoder 2](https://github.com/Mathos42/FastVideoDSEncoder-2) for conversion.
 No BIOS is needed. Source and notices accompany the compatibility release.
@@ -260,7 +256,7 @@ The installer downloads the player directly; it is not embedded in `addons.zip`.
 | [ds994a 3.0](https://github.com/wavemotion-dave/DS994a/releases/tag/3.0) | [direct](https://github.com/wavemotion-dave/DS994a/blob/3462b5e4e43219d53bda261d7853cbba84e2c745/arm9/source/DS99.c) | Direct upstream download; Noncommercial redistribution with constituent permissions/notices |
 | [dslibris v1.7.0](https://github.com/nextcode4u/dslibris/releases/tag/v1.7.0) | [direct](https://github.com/nextcode4u/dslibris/blob/0f35c3c79d31493f285256d9dd4a598a3c3cd2f1/ARGUMENT_LAUNCH.md) | Bundled when pinned; GPL-3.0-or-later combined reader; SIL OFL-1.1 Liberation Fonts; dependency notices retained |
 | [dsxp v1.1.0-sd-argv.1](https://github.com/nextcode4u/DSXP/releases/tag/v1.1.0-sd-argv.1) | [direct](https://github.com/nextcode4u/DSXP/blob/485805cffae5ad2cfa32efd6946cc7ec6aa94ae0/source/main.c) | Bundled when pinned; GPL-2.0-or-later |
-| [fastvideods v2.4](https://github.com/nextcode4u/FastVideoDSPlayer-2/releases/tag/v2.4) | [direct](https://github.com/nextcode4u/FastVideoDSPlayer-2/blob/2d42737a8bc6a1a34845ae895bbe2fc5463f60cc/arm9/source/main.cpp) | Direct upstream download; zlib for Mathos42/nextcode4u additions; Apache-2.0 font; libnds notice; original player code unlicensed |
+| [fastvideods v2.5.1](https://github.com/nextcode4u/FastVideoDSPlayer-2/releases/tag/v2.5.1) | [direct](https://github.com/nextcode4u/FastVideoDSPlayer-2/blob/2cf247d6181a612e96241465aa020b905b079b4d/arm9/source/main.cpp) | Direct upstream download; zlib for Mathos42/nextcode4u additions; Apache-2.0 font; libnds notice; original player code unlicensed |
 | [gameyob-dsi v0.5.3b-mavica](https://github.com/Lana-chan/GameYob/releases/tag/v0.5.3b-mavica) | [direct](https://github.com/Lana-chan/GameYob/blob/04f88d96ca653c60fd1b110ce7011db7e8e906a3/arm9/source/main.cpp) | Bundled when pinned; MIT |
 | [gbarunner3 hicode (third-party snapshot)](https://files.deletecat.com/GBARunner3-hicode.zip) | [direct](https://github.com/Gericom/GBARunner3/blob/ecaa817815d9761745606592f04affe5ee9c3731/code/core/arm9/source/main.cpp) | Direct upstream download; Project-wide license not established |
 | [gimlids v1.8a-argv.1](https://github.com/nextcode4u/GimliDS/releases/tag/v1.8a-argv.1) | [direct](https://github.com/nextcode4u/GimliDS/blob/2e974c7d7a1b421861c33a9d6c001cfaa16754cb/ARGUMENT_LAUNCH.md) | Bundled when pinned; GPL-2.0-or-later |
@@ -268,7 +264,7 @@ The installer downloads the player directly; it is not embedded in `addons.zip`.
 | [jenesisdsplus v0.8.1](https://github.com/DS-Homebrew/jEnesisDSPlus/releases/tag/v0.8.1) | [direct](https://github.com/DS-Homebrew/jEnesisDSPlus/blob/ca3bb43d14f8d78ccb6546d753817defaac25937/newCode/source/main.s) | Direct upstream download; No explicit Plus redistribution license; closed-source base terms unconfirmed |
 | [lodjurds v0.1.5](https://github.com/FluBBaOfWard/LodjurDS/releases/tag/v0.1.5) | [direct](https://github.com/FluBBaOfWard/LodjurDS/blob/1e8fe92f82bb0c8926e7fc6212139630f46e2e7b/source/Main.c) | Direct upstream download; Project-wide redistribution grant not found |
 | [microds 1.3a](https://github.com/wavemotion-dave/MicroDS/releases/tag/1.3a) | [direct](https://github.com/wavemotion-dave/MicroDS/blob/f9446efd4f6191b292a9abce03114744176cdc33/arm9/source/MicroDS.c) | Noncommercial opt-in; MIT base + README noncommercial condition |
-| [neods v0.3.0-rc.2](https://github.com/nextcode4u/NeoDS/releases/tag/v0.3.0-rc.2) | [direct](https://github.com/nextcode4u/NeoDS/blob/63aa7f3f0754104aaa0bc22342b3073713e54f3c/arm9/source/template.c) | Direct upstream download; Noncommercial NeoDS/Cyclone/DrZ80; retained SDK notices |
+| [neods v0.3.0-rc.3](https://github.com/nextcode4u/NeoDS/releases/tag/v0.3.0-rc.3) | [direct](https://github.com/nextcode4u/NeoDS/blob/390d4fb5290cbc03673e552228b5cf75e5b8b683/arm9/source/template.c) | Direct upstream download; Noncommercial NeoDS/Cyclone/DrZ80; retained SDK notices |
 | [nesds v2.1](https://github.com/DS-Homebrew/NesDS/releases/tag/v2.1) | [direct](https://github.com/DS-Homebrew/NesDS/blob/928afd9ca3c846f06264dfb1be6a2edf44575b66/arm9/source/romloader_frontend.c) | Direct upstream download; Legacy public-domain statement; newer component grants unconfirmed |
 | [ngpds v0.6.0](https://github.com/FluBBaOfWard/NGPDS/releases/tag/v0.6.0) | [direct](https://github.com/FluBBaOfWard/NGPDS/blob/4dbcc210cdb519414ff20d2886645a530e298206/source/Main.c) | Direct upstream download; Project-wide redistribution grant not found |
 | [nintv-ds 6.4](https://github.com/wavemotion-dave/NINTV-DS/releases/tag/6.4) | [direct](https://github.com/wavemotion-dave/NINTV-DS/blob/c03e2ab9f052013d0328d1ccd3144ed07a8b9ae6/arm9/source/main.cpp) | Direct upstream download; Custom redistribution notice; restricted extras |
