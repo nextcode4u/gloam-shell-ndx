@@ -4,6 +4,7 @@
 #include "boot_profile.h"
 #include "folder_cache.h"
 #include "image_job.h"
+#include "inspection.h"
 #include "paths.h"
 #include "script_fonts.h"
 #include "update_checker.h"
@@ -168,6 +169,9 @@ bool diagnostics_export(const App *app)
                 app->bootstrap_logging == BOOTSTRAP_LOG_ON    ? "on"
                 : app->bootstrap_logging == BOOTSTRAP_LOG_OFF ? "off"
                                                               : "auto");
+    char backend_version[48];
+    inspection_backend_version(app->root, backend_version);
+    report_line(file, "bootstrap_version_file", backend_version);
     report_line(file, "frontend_version", GLOAM_VERSION);
     report_line(file, "frontend_build", GLOAM_BUILD_LABEL);
     report_line(file, "interface_language", app->interface_language);

@@ -140,7 +140,7 @@ bool inspection_bootstrap_plan(const App *app, const char *path, LaunchPlan *pla
     return false;
 }
 
-static void read_backend_version(const char *root, char version[48])
+void inspection_backend_version(const char *root, char version[48])
 {
     char path[PATH_CAP];
     path_copy(version, "Version file unavailable", 48);
@@ -191,7 +191,7 @@ bool inspection_launch_summary(App *app, const char *path)
     details->logging = plan->bootstrap_logging;
     if (details->options.values[GAME_MODE] < 0)
         details->options.values[GAME_MODE] = 1; /* Matches retail commit's DSi request. */
-    read_backend_version(app->root, details->version);
+    inspection_backend_version(app->root, details->version);
     path_copy(details->save, plan->save, PATH_CAP);
     path_copy(details->private_save, plan->private_save, PATH_CAP);
     path_copy(details->cheat_summary, "Not verified", sizeof details->cheat_summary);

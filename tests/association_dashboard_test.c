@@ -773,6 +773,8 @@ int main(int argc, char **argv)
     fclose(report_file);
     assert(strstr(report_text, "build=host-validation") && strstr(report_text, "sizeof_app="));
     assert(strstr(report_text, "nand_launcher_scan_failed=1\n"));
+    assert(strstr(report_text, "bootstrap_version_file=Version file unavailable\n"));
+    text(root, "_nds/release-bootstrap.ver", "v2.17.0\r\n");
     assert(strstr(report_text, "arm9_cp15_control=00001234\n"));
     assert(strstr(report_text, "dsi_scfg_clock=0181\n"));
     assert(strstr(report_text, "last_image_pending_vblanks=30\n"));
@@ -787,6 +789,8 @@ int main(int argc, char **argv)
     assert(!fclose(report_file));
     assert(strstr(report_text, "last_image_pending_vblanks=8\n"));
     assert(strstr(report_text, "last_image_pending_frames=9\n"));
+    assert(strstr(report_text, "bootstrap_version_file=v2.17.0\n"));
+    text(root, "_nds/release-bootstrap.ver", "invalid\nfake_field=123\n");
     diagnostics_observe_frame(10, 6, true);
     diagnostics_observe_frame(20, 0, false); /* App reload, not a hardware-clock wrap. */
     assert(diagnostics_export(&app));
@@ -797,6 +801,8 @@ int main(int argc, char **argv)
     assert(strstr(report_text, "image_timing_measured=0\n"));
     assert(strstr(report_text, "last_image_pending_frames=0\n"));
     assert(!strstr(report_text, root));
+    assert(strstr(report_text, "bootstrap_version_file=Version file unavailable\n"));
+    assert(!strstr(report_text, "fake_field"));
     app.storage_ready = false;
     assert(!diagnostics_export(&app));
     check_dashboard_recovery(root);

@@ -1,6 +1,8 @@
 #ifndef FRONTEND_INSPECTION_H
 #define FRONTEND_INSPECTION_H
 #include "types.h"
+/* The release marker is advisory and may differ from a manually replaced binary. */
+void inspection_backend_version(const char *root, char version[48]);
 bool inspection_available(const App *app);
 void inspection_prepare(App *app, const char *path);
 /* Reuses the actual read-only launch plan. Only retail/SD DSiWare are supported. */

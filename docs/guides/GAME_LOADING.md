@@ -125,7 +125,10 @@ the previous INI setting when **Auto** is selected. No preference is changed.
 
 This applies to games and homebrew launched through nds-bootstrap, including
 DSiWare files on SD. It does not log direct homebrew or installed NAND titles.
-Gloam's **Export diagnostics** report is separate.
+Gloam's **Export diagnostics** report is separate. Its `bootstrap_version_file`
+field uses the same `/_nds/release-bootstrap.ver` marker as **Launch settings**.
+If you replaced the loader manually, mention the build you installed when
+reporting a problem. The version file may still describe the previous build.
 
 ## Saves
 
