@@ -184,6 +184,14 @@ then copy the matching backups to their original names without the final
 
 ### Save paths
 
+Moving from TWiLight Menu++? Check which save your old menu actually used.
+For example, if the ROM is `/roms/nds/Title.nds` and the save is in
+`/_nds/TWiLightMenu/saves/Title.sav`, Gloam won't select that shared
+file automatically. Back up both folders, then copy the intended save to
+`/roms/nds/saves/Title.sav` for slot 0. If a save already exists there,
+keep it and use a free numbered slot instead. Verify the path in
+**SELECT → Launch options → Launch settings** before playing.
+
 Slot 0 recognizes adjacent `Title.sav`, `Title.nds.sav` or `saves/Title.sav`.
 If more than one exists, preflight stops with an ambiguity message. No choice
 is silently overwritten. Missing slot-0 saves default to `saves/Title.sav`.

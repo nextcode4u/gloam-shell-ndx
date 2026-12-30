@@ -703,6 +703,58 @@ static void ntr_wireless(const char *root, const char *game, const char *ini, co
          "restoration");
 }
 
+// A migrated library may have a same-named save in a shared TWiLight Menu++
+// folder. Verify the exact paths handed off, using synthetic header and data.
+static void nested_save_slots(const char *root, const unsigned char base[1024])
+{
+    char path[PATH_CAP], game[PATH_CAP], local[PATH_CAP], global[PATH_CAP], ini[PATH_CAP];
+    char error[160], text[4096];
+    const char *dirs[] = {"roms/nds", "roms/nds/saves", "_nds/TWiLightMenu",
+                          "_nds/TWiLightMenu/saves"};
+    for (unsigned i = 0; i < sizeof dirs / sizeof dirs[0]; i++) {
+        assert(path_join(path, root, dirs[i]) && !mkdir(path, 0777));
+    }
+    unsigned char header[1024];
+    memcpy(header, base, sizeof header);
+    memcpy(header + 12, "ADAE", 4);
+    uint16_t crc = crc16(header, 0x15E);
+    header[0x15E] = crc;
+    header[0x15F] = crc >> 8;
+    assert(path_join(game, root, "roms/nds/Diamond test.nds"));
+    assert(path_join(global, root, "_nds/TWiLightMenu/saves/Diamond test.sav"));
+    assert(path_join(ini, root, "_nds/nds-bootstrap.ini"));
+    write_file(game, header, sizeof header);
+    static unsigned char data[524288], copy[524288];
+    memset(data, 0xAA, sizeof data);
+    write_file(global, data, sizeof data);
+    GameOptions options;
+    game_options_defaults(&options, true);
+    for (int slot = 0; slot < 10; slot++) {
+        char relative[64] = "roms/nds/saves/Diamond test.sav", expected[96];
+        if (slot)
+            snprintf(relative, sizeof relative, "roms/nds/saves/Diamond test.sav%d", slot);
+        snprintf(expected, sizeof expected, "SAV_PATH=sd:/%s\n", relative);
+        assert(path_join(local, root, relative));
+        memset(data, slot + 1, sizeof data);
+        write_file(local, data, sizeof data);
+        options.values[GAME_SLOT] = slot;
+        assert(game_options_write(root, game, &options));
+        assert(launch_prepare(&app, game, &plan, error));
+        assert(!strcmp(plan.save, local) && plan.save_bytes == sizeof data);
+        assert(bootstrap_commit(root, &plan, error));
+        read_text(ini, text);
+        assert(strstr(text, expected));
+        FILE *f = fopen(local, "rb");
+        assert(f && fread(copy, 1, sizeof copy, f) == sizeof copy && fgetc(f) == EOF);
+        assert(!fclose(f) && !memcmp(data, copy, sizeof copy));
+    }
+    FILE *f = fopen(global, "rb");
+    memset(data, 0xAA, sizeof data);
+    assert(f && fread(copy, 1, sizeof copy, f) == sizeof copy && fgetc(f) == EOF);
+    assert(!fclose(f) && !memcmp(data, copy, sizeof copy));
+    puts("PASS: synthetic ADAE save handoff, ten nested slots and separate shared save");
+}
+
 int main(int argc, char **argv)
 {
     assert(argc == 2);
@@ -732,6 +784,7 @@ int main(int argc, char **argv)
     memcpy(data + 12, "KBSE", 4);
     write_file(backend, data, sizeof data);
     app_init(&app, root, true, true);
+    nested_save_slots(root, data);
     enhanced_modes(root, data);
     bool known;
     assert(game_save_size(0x454D5341, &known) == 8192 && known);
