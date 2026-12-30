@@ -355,6 +355,10 @@ int main(int argc, char **argv)
     settings_activate(&app);
     settings_value(&app, check, route_value, sizeof route_value);
     assert(!strcmp(route_value, "Queued until idle"));
+    app.scan_directory = &app;
+    settings_value(&app, check, route_value, sizeof route_value);
+    assert(!strcmp(route_value, "Close Settings to finish scan") && app.updates.requested);
+    app.scan_directory = NULL;
     assert(update_should_start(&app.updates, 10, 0, true, 10000));
     settings_value(&app, check, route_value, sizeof route_value);
     assert(!strcmp(route_value, "Checking releases..."));

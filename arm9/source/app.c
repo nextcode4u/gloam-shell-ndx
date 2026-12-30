@@ -1128,9 +1128,9 @@ bool app_update_io_idle(const App *app)
 {
     return app->storage_ready && !app->storage_lost && !app->navigation_held &&
            !app->scan_directory && !app->picker.directory && !app->installed_catalog.scanning &&
-           !app->slots && !app->sd_test.job && !app->launch_requested && !app->startup_due &&
-           !app->configuration_reload_requested && !app->slot1_requested &&
-           !app->system_menu_requested && app->system_title_requested < 0;
+           !(app->search && app->search->pending) && !app->slots && !app->sd_test.job &&
+           !app->launch_requested && !app->startup_due && !app->configuration_reload_requested &&
+           !app->slot1_requested && !app->system_menu_requested && app->system_title_requested < 0;
 }
 
 void app_tick_elapsed(App *app, unsigned vblanks)
@@ -1202,7 +1202,7 @@ void app_tick_elapsed(App *app, unsigned vblanks)
         }
         /* Keep explicit settings work available. The browser's scans and
          * idle saves can wait until its screen is visible again. */
-        if (!app->navigation_held)
+        if (!app->navigation_held && app->selection_idle_frames < INT_MAX)
             app->selection_idle_frames++;
         return;
     }

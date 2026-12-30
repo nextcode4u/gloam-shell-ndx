@@ -1518,7 +1518,10 @@ void settings_value(const App *app, const SettingsOption *option, char *out, siz
         value = app->updates.enabled ? "On" : "Off";
         break;
     case OPT_CHECK_UPDATES:
-        if (app->updates.requested)
+        if ((app->updates.requested || app->updates.busy) &&
+            (app->scan_directory || app->installed_catalog.scanning))
+            value = "Close Settings to finish scan";
+        else if (app->updates.requested)
             value = "Queued until idle";
         else if (app->updates.busy)
             value = "Checking releases...";

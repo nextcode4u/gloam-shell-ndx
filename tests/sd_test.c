@@ -1,11 +1,13 @@
 #include "sd_test.h"
 #include "app.h"
 #include "diagnostics.h"
+#include "library_search.h"
 #include "paths.h"
 #include "settings.h"
 #include "storage_state.h"
 #include <assert.h>
 #include <errno.h>
+#include <limits.h>
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -90,6 +92,21 @@ int main(int argc, char **argv)
     assert(!app_update_io_idle(&app));
     app.navigation_held = false;
     assert(app_update_io_idle(&app));
+    static LibrarySearch search;
+    app.search = &search;
+    for (unsigned i = 0; i < 2000; ++i) {
+        search.pending = i % 3 == 0;
+        app.navigation_held = i % 5 == 0;
+        app.scan_directory = i % 7 == 0 ? &app : NULL;
+        app.picker.directory = i % 11 == 0 ? &app : NULL;
+        app.installed_catalog.scanning = i % 13 == 0;
+        assert(app_update_io_idle(&app) == (i % 3 && i % 5 && i % 7 && i % 11 && i % 13));
+    }
+    app.search = NULL;
+    app.selection_idle_frames = INT_MAX;
+    app_tick(&app);
+    assert(app.selection_idle_frames == INT_MAX);
+    app.selection_idle_frames = 0;
     app.storage_clock = clock_lines;
     app.updates.busy = true;
     assert(!sd_test_start(&app));
