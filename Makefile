@@ -16,7 +16,7 @@ CFLAGS := -g -Wextra -Werror=implicit-function-declaration
 # The SDK discovers sources with find. Pin their order so extracting the source
 # ZIP on a different filesystem cannot change linker order and the ROM hash.
 # override keeps the SDK's later += discovery from appending duplicates.
-override SOURCES_S := $(sort $(shell find -L $(SOURCEDIRS) -name "*.s"))
+override SOURCES_S := $(sort $(shell find -L $(SOURCEDIRS) -name "*.s") common/source/wifi_lock.s)
 override SOURCES_C := $(sort $(shell find -L $(SOURCEDIRS) -name "*.c"))
 override SOURCES_CPP := $(sort $(shell find -L $(SOURCEDIRS) -name "*.cpp"))
 include $(BLOCKSDS)/sys/default_makefiles/rom_arm9/Makefile
@@ -114,7 +114,12 @@ build/arm7/sdmmc.twl.c.o: third_party/libnds/sdmmc_compat.twl.c third_party/libn
 	@mkdir -p $(@D)
 	$(ARM_NONE_EABI_PATH)arm-none-eabi-gcc $(ARM7_FLAGS) -c $< -o $@
 
-$(ARM7ELF): build/arm7/main.o build/arm7/sdmmc.twl.c.o
+# The shared DSWifi gate must use the same representation on both CPUs.
+build/arm7/wifi_lock.o: common/source/wifi_lock.s Makefile $(SDK_STAMP)
+	@mkdir -p $(@D)
+	$(ARM_NONE_EABI_PATH)arm-none-eabi-gcc $(ARM7_FLAGS) -c $< -o $@
+
+$(ARM7ELF): build/arm7/main.o build/arm7/sdmmc.twl.c.o build/arm7/wifi_lock.o
 	$(ARM_NONE_EABI_PATH)arm-none-eabi-gcc -mthumb -mcpu=arm7tdmi \
 		-specs=$(BLOCKSDS)/sys/crts/ds_arm7.specs \
 		-L$(BLOCKSDS)/libs/libnds/lib -L$(BLOCKSDS)/libs/dswifi/lib \

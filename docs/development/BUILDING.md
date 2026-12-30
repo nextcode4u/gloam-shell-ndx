@@ -138,6 +138,11 @@ FRONTEND_TEST_PYTHON=.venv/bin/python tools/check-all.sh
 python3 tools/check_tree.py
 ```
 
+After building both CPUs, run `python3 tests/wifi_lock_check.py` with
+`unicorn` 2.x installed and `arm-none-eabi-objdump` on PATH. This optional
+check interleaves the linked Wi-Fi routines at the atomic exchange. It
+doesn't model bus timing or association with an access point.
+
 Host suites use sanitizers and synthetic fixtures; they are developer tools,
 not a shipped test environment or a substitute for physical hardware validation.
 `tools/stage_sd.py` can merge the template and built frontend into `dist/sdroot`;

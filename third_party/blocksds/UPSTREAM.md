@@ -30,6 +30,14 @@ publication. A link-list entry alone does not establish that every library
 object was linked. Gloam also links DSWifi for delayed release checks. Its ARM7
 installs the Wi-Fi FIFO service, but ARM9 initializes the radio only when a check
 is due.
+Gloam links its own `common/source/wifi_lock.s` on ARM7 and ARM9 in place
+of DSWifi's archive member. The SDK installation stays unchanged. The ABI
+uses the zero-initialized shared word and status codes in the pinned
+[DSWifi header](https://github.com/blocksds/dswifi/blob/6fa25cba647588d51a2511c3772609d1b8546ae0/source/common/spinlock_asm.h).
+[OpenDSi's lock investigation](https://github.com/HorrorPills/OpenDSi/blob/370d3cfa1778f225a20779228fa478edb7c99b32/third_party/dswifi_ipv4/lock_race.patch)
+prompted the review. Gloam uses an independent byte gate and validates the
+owner on release. No OpenDSi code is included.
+
 Maxmod remains a helper dependency, not Gloam's audio service.
 
 BlocksDS SDK v2.1.0 resolves to commit

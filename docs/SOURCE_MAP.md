@@ -286,6 +286,10 @@ style, highlight, gap and visible-count settings; rendering never changes naviga
 The optional tab PNGs share the bounded theme icon cache, with independent fallback
 to existing file-type symbols. `make_theme_icons.py` exports both asset families.
 
+`common/source/wifi_lock.s` supplies DSWifi's lock entry points on both CPUs.
+Keep the shared gate and owner byte layout identical. Recheck the SDK lock ABI
+and run `tests/wifi_lock_check.py` after SDK changes.
+
 Release checks use `update_checker.c` for bounded HTTP/JSON parsing, numeric
 version ordering, daily cache and scheduling gates. `update_transport.c` owns
 nonblocking DNS/TCP/TLS operations and yields through a platform callback.
