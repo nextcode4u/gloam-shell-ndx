@@ -111,10 +111,11 @@ void app_loading_checkpoint(void)
         loading_progress(loading_app, loading_context);
 }
 
-void app_init_progress(App *app, const char *root, bool storage, bool dsi, bool recovery,
-                       void (*progress)(App *, void *), void *context)
+void app_init_zeroed(App *app, const char *root, bool storage, bool dsi, bool recovery,
+                     void (*progress)(App *, void *), void *context)
 {
-    memset(app, 0, sizeof *app);
+    // The one cold initializer receives main's untouched static BSS.
+    // Reinitialization always comes through app_init_mode below.
     item_preferences_display_clear();
     path_copy(app->root, root, PATH_CAP);
     app->battery_level = app->brightness = app->requested_brightness = -1;
@@ -227,7 +228,8 @@ void app_init_progress(App *app, const char *root, bool storage, bool dsi, bool 
 
 void app_init_mode(App *app, const char *root, bool storage, bool dsi, bool recovery)
 {
-    app_init_progress(app, root, storage, dsi, recovery, NULL, NULL);
+    memset(app, 0, sizeof *app);
+    app_init_zeroed(app, root, storage, dsi, recovery, NULL, NULL);
 }
 
 void app_init(App *app, const char *root, bool storage, bool dsi)

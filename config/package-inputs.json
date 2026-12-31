@@ -1125,6 +1125,7 @@
     "arm9/source/association_editor.c",
     "arm9/source/associations.c",
     "arm9/source/audio.c",
+    "arm9/source/boot_display.s",
     "arm9/source/boot_profile.c",
     "arm9/source/bootstrap.c",
     "arm9/source/browser.c",

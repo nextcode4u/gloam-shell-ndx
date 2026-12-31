@@ -97,3 +97,7 @@ Optional DAT-assisted identification accepts metadata from [TOSEC](https://www.t
 [Libretro No-Intro metadata mirror](https://github.com/libretro/libretro-database/tree/master/metadat/no-intro).
 The metadata retains its upstream terms; it is downloaded/imported on the user's
 PC, not included in Gloam's release archives.
+
+The early black display and held startup shortcuts were inspired by
+[costlyclick's MinDS](https://github.com/costlyclick/MinDS). Gloam retains
+the BlocksDS system initializer and uses its own display and shortcut code.

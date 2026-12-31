@@ -3,6 +3,7 @@ BLOCKSDSEXT ?= /opt/blocksds/external
 # Resolve TLS platform calls through libnds before libc fallback stubs.
 LIBS := -lmbedtls -lmbedx509 -lmbedcrypto -ldswifi9 -lnds9
 LIBDIRS := $(BLOCKSDS)/libs/dswifi build/mbedtls
+LDFLAGS += -Wl,--wrap=vramDefault -Wl,-e,gloam_start
 NAME := gloam-shell-ndx
 GAME_TITLE := Gloam Shell NDX
 GAME_SUBTITLE := DSi SD frontend

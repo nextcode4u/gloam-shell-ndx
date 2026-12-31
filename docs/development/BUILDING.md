@@ -241,3 +241,11 @@ Pass `--top-content context`, `neighbors`, `folder`, `activity` or `smart` to
 exercise a top-screen content preset in the same isolated profiling run. Mixed
 fixtures include optional metadata sidecars. Compare the baseline `theme` mode
 on the same host; preparation time is not DSi boot time.
+
+## Early display
+
+The ARM9 entry in `boot_display.s` sets a black backdrop before the standard
+CRT clears BSS. The vramDefault wrapper keeps both displays on while the SDK
+initializes VRAM. Recheck the ELF entry, the wrapper, cold startup and warm
+return when changing SDKs. The first App uses zeroed BSS. Reload and recovery
+still clear their state explicitly.

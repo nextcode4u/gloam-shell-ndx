@@ -491,6 +491,20 @@ static uint32_t boot_clock_ms(void)
 {
     return timerTicks2msec(cpuGetTiming());
 }
+// The SDK calls vramDefault after it resets both displays and before the
+// DSi LCD wait. Keep the normal CRT and show the black backdrop during it.
+u32 __real_vramDefault(void);
+u32 __wrap_vramDefault(void)
+{
+    videoSetMode(MODE_0_2D);
+    videoSetModeSub(MODE_0_2D);
+    u32 previous = __real_vramDefault();
+    BG_PALETTE[0] = BG_PALETTE_SUB[0] = 0;
+    videoSetMode(MODE_0_2D);
+    videoSetModeSub(MODE_0_2D);
+    return previous;
+}
+
 int main(int argc, char **argv)
 {
     (void)argc;
@@ -542,8 +556,8 @@ int main(int argc, char **argv)
     }
     scanKeys();
     BootPresentation boot = {.mainbg = mainbg, .subbg = subbg, .channel = -1};
-    app_init_progress(&app, root, storage, isDSiMode(), (keysHeld() & KEY_SELECT) != 0,
-                      present_splash, &boot);
+    app_init_zeroed(&app, root, storage, isDSiMode(), (keysHeld() & KEY_SELECT) != 0,
+                    present_splash, &boot);
     boot_profile_enter(BOOT_SPLASH);
     finish_splash(&boot);
     boot_profile_leave(BOOT_SPLASH);
