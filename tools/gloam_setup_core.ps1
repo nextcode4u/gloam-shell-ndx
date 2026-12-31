@@ -195,7 +195,7 @@ function Get-GloamBackendIdentity([string]$Root) {
     }
     $message = ''
     if ($receipt -or $hop) {
-        $message = 'Possible Porchlight installation. BOOT.NDS and nds-bootstrap are shared. Save in-game and close paused sessions in Porchlight first. Back up the card and use Porchlight Setup to remove it, or choose a different card.'
+        $message = 'Another installation may manage BOOT.NDS and nds-bootstrap. Back up the card and review these files before continuing.'
     } elseif ($unknown.Count) {
         $message = 'Different loader build: ' + ($unknown -join ', ') + '. The version marker alone cannot identify it.'
     }

@@ -865,10 +865,10 @@ if ($rows.Count -ne 2) { throw 'Missing verification rows' }
             '_nds/nds-bootstrap-release.nds':b'new loader'})
         self.run_ps("$zip=" + literal(win(package)) + r"""
 $id=Get-GloamBackendIdentity $root
-if (-not $id.Blocked -or $id.Message -notmatch 'Porchlight') { throw 'Detection failed' }
+if (-not $id.Blocked -or $id.Message -notmatch 'BOOT[.]NDS and nds-bootstrap') { throw 'Detection failed' }
 try { Install-GloamArchive $root $zip $true $id.Fingerprint; throw 'Expected stop' }
-catch { if ($_.Exception.Message -notmatch 'Porchlight') { throw } }
-Write-Output 'Porchlight protected'
+catch { if ($_.Exception.Message -notmatch 'BOOT[.]NDS and nds-bootstrap') { throw } }
+Write-Output 'Shared loader files protected'
 """)
         receipt.unlink()
         self.run_ps("if ((Get-GloamBackendIdentity $root).Blocked) { throw 'One marker is inconclusive' }")
