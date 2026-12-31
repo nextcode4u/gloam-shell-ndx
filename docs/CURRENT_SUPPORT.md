@@ -132,3 +132,22 @@ to the backup. Overlong records are skipped as a whole; malformed or overflowing
 numeric fields are ignored without discarding other valid settings. A failed save
 blocks launching rather than silently losing changes. These checks do not
 establish the cause of an individual SD write failure without its error details.
+
+## Switching launchers and paused games
+
+Gloam uses the official nds-bootstrap release. **Save slots are ordinary save
+files.** Gloam cannot resume a game paused by Porchlight. Save in the game
+and close paused sessions before changing launchers. [Porchlight's
+guide](https://kostudiosllc.github.io/Porchlight/guide.html) covers removal.
+
+[Porchlight 0.3 beta 2](https://github.com/KOStudiosLLC/Porchlight/tree/b31e95e/source)
+combines a modified loader, an in-game supervisor and a menu that understands
+a [switch request](https://github.com/KOStudiosLLC/Porchlight/blob/b31e95e/source/loader/retail/common/include/home_switch.h).
+Its installer uses the same release loader filename as Gloam. Launching
+that file directly or changing SAV_PATH cannot provide Quick Swap. Gloam
+does not read or write the suspended game images.
+
+An external provider would need a separate installation path, a versioned
+capability check, a documented return target and explicit handling of stale
+sessions after a ROM, save slot or loader changes. Until those are available,
+use separate cards or follow the removal guide before installing Gloam.

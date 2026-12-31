@@ -61,3 +61,15 @@ in session memory. Back restores the parent position and reselects the folder
 by path when it is still present. Reopening a remembered folder restores its
 position. Existing per-tab locations continue to persist across restarts;
 the extra eight-folder history is not written to the SD card.
+
+## Folder snapshots and native banners
+
+Snapshots store names once, omit zero sizes and timestamps, and use four
+bytes for ordinary positive FAT timestamps. Negative or larger timestamps
+round-trip through the full eight-byte representation. These snapshots stay
+in RAM. Active entries retain full paths for the launch and filtering code.
+
+On release of the direction pad, the browser resolves the selected banner
+first and then works outward. A turn can decode up to four cached banner
+snapshots or do one disk-backed icon job. Held navigation still stops new
+icon reads. The animation payload waits until visible static icons are ready.
