@@ -121,6 +121,20 @@ function Open-SdFolder([string]$Relative) {
 function Start-SetupJob([string]$Action, [string[]]$Sources = @(), [hashtable]$Options = @{}) {
     if ($null -ne $script:Job) { throw 'Wait for the current operation to finish.' }
     $root = Get-SelectedRoot
+    if ($Action -in @('Install','UpdateRuntime','UpdateFrontend')) {
+        $identity = Get-GloamBackendIdentity $root
+        if ($identity.Blocked) { throw $identity.Message }
+        if ($identity.Message) {
+            $effect = switch ($Action) {
+                'UpdateRuntime' { 'Replace BOOT.NDS and both loaders with the Gloam release files?' }
+                'UpdateFrontend' { 'Replace BOOT.NDS only and keep the existing loaders?' }
+                default { 'Replace BOOT.NDS and keep existing loaders? An incompatible loader may prevent games from launching.' }
+            }
+            if ($SmokeTest) { throw $identity.Message }
+            if ([Windows.MessageBox]::Show($window, ($identity.Message + "`n`n" + $effect), 'Check installed loaders', 'YesNo', 'Warning', 'No') -ne 'Yes') { return }
+        }
+        $Options.BackendApproval = $identity.Fingerprint
+    }
     $ui.AddonList.CommitEdit() | Out-Null
     $selected = @($ui.AddonList.ItemsSource | Where-Object Selected | ForEach-Object Id)
     if ($Action -eq 'CheckSupport') { $selected = @() } # Always inspect every installed app.

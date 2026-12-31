@@ -168,7 +168,50 @@ function Get-GloamLegacyThemeHashes {
     }
 }
 
-function Install-GloamArchive([string]$Root, [string]$ArchivePath, [bool]$UpdateRuntime = $false) {
+# A version text file can be stale after another launcher replaces the binary.
+# Compare only bounded files and never run tools from the selected card.
+function Get-GloamBackendIdentity([string]$Root) {
+    $root = Get-GloamRoot $Root
+    $receipt = [IO.File]::Exists((Get-GloamPath $root '_nds/TWiLightMenu/setup/made.json'))
+    $hop = [IO.File]::Exists((Get-GloamPath $root '_nds/nds-bootstrap/home/homehop.bin'))
+    $known = [ordered]@{
+        'nds-bootstrap-release.nds'='39a3a5e62ea8d1f700c3735199424b1acdd0ccfcfcd31d61bc69984cb2e10b4c'
+        'nds-bootstrap-hb-release.nds'='2fd5c44610092ea7a2da6e90b97f8a8be31632c9edfb729a1c38c6514fb221ca'
+    }
+    $unknown = @()
+    $fingerprint = @("receipt=$receipt","hop=$hop")
+    foreach ($name in $known.Keys) {
+        $path = Get-GloamPath $root "_nds/$name"
+        $hash = 'absent'
+        if (Test-Path -LiteralPath $path -ErrorAction Stop) {
+            if (-not [IO.File]::Exists($path) -or ([IO.FileInfo]::new($path)).Length -gt 64MB) {
+                throw "Cannot safely inspect _nds/$name. Check the card before updating."
+            }
+            $hash = Get-GloamHash $path
+            if ($hash -ne $known[$name]) { $unknown += $name }
+        }
+        $fingerprint += $hash
+    }
+    $message = ''
+    if ($receipt -or $hop) {
+        $message = 'Possible Porchlight installation. BOOT.NDS and nds-bootstrap are shared. Save in-game and close paused sessions in Porchlight first. Back up the card and use Porchlight Setup to remove it, or choose a different card.'
+    } elseif ($unknown.Count) {
+        $message = 'Different loader build: ' + ($unknown -join ', ') + '. The version marker alone cannot identify it.'
+    }
+    [pscustomobject]@{ Message=$message; Blocked=($receipt -and $hop); Fingerprint=($fingerprint -join '|') }
+}
+
+function Assert-GloamBootTarget([string]$Root, [string]$Approval = '') {
+    $id = Get-GloamBackendIdentity $Root
+    if ($Approval -and $id.Fingerprint -cne $Approval) {
+        throw 'Loader files changed since review. Check the card and retry.'
+    }
+    if ($id.Blocked -or ($id.Message -and $id.Fingerprint -cne $Approval)) {
+        throw ($id.Message + ' Setup stopped before replacing launch files. Review this card in SD Setup.')
+    }
+}
+
+function Install-GloamArchive([string]$Root, [string]$ArchivePath, [bool]$UpdateRuntime = $false, [string]$BackendApproval = '') {
     $root = Get-GloamRoot $Root
     $archive = [IO.Compression.ZipFile]::OpenRead($ArchivePath)
     try {
@@ -224,7 +267,11 @@ function Install-GloamArchive([string]$Root, [string]$ArchivePath, [bool]$Update
             }
         }
         foreach ($pack in $blockedThemes.Keys) { Write-Host "Preserved customized/unrecognized theme: $pack" }
-        # Validate the entire destination plan before creating any SD files.
+        # Check again after scanning the archive, before the first destination write.
+        if ($seen.ContainsKey('BOOT.NDS') -or ($UpdateRuntime -and
+            ($seen.ContainsKey('_nds/nds-bootstrap-release.nds') -or $seen.ContainsKey('_nds/nds-bootstrap-hb-release.nds')))) {
+            Assert-GloamBootTarget $root $BackendApproval
+        }
         foreach ($item in $plan) {
             $path = Get-GloamPath $root $item.Relative
             $themeFile = $themeHashes.ContainsKey($item.Relative)

@@ -19,6 +19,20 @@ Alternatively, extract the complete `addons.zip` and double-click
 `downloads.json` and shared downloader together. The existing console menus
 and Python/PowerShell command-line installers remain available.
 
+## Sharing a card with another launcher
+
+Setup checks the retail and homebrew loader hashes before an install or update.
+A different build may be an older official version, a nightly or a custom loader.
+Review the action before confirming. **Update Gloam only** keeps the loaders.
+The version text file alone cannot identify the installed binaries.
+
+Porchlight uses its own loader in the same location. Setup stops when it finds
+both the Porchlight receipt and switch helper. Save in-game, close suspended
+sessions, back up the card and use [Porchlight's removal guide](https://kostudiosllc.github.io/Porchlight/guide.html)
+or choose another card. A single marker produces a warning. Never copy a stock
+loader over paused sessions. Gloam's save slots store ordinary game saves and
+cannot restore Porchlight snapshots.
+
 ## Choose the destination
 
 Choose the SD card's root folder, or an empty staging folder on your computer,

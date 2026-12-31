@@ -833,6 +833,42 @@ if ($result.Name -ne 'Unknown' -or $result.Identification -notlike 'Filename*') 
         self.assertEqual([p.read_bytes() for p in backups], [b'old boot'])
         self.assertEqual((self.sd / 'roms/SNES/README.txt').read_bytes(), b'Authored notes')
 
+    def test_shared_loader_preflight(self):
+        receipt = self.sd / '_nds/TWiLightMenu/setup/made.json'
+        hop = self.sd / '_nds/nds-bootstrap/home/homehop.bin'
+        loader = self.sd / '_nds/nds-bootstrap-release.nds'
+        receipt.parent.mkdir(parents=True)
+        hop.parent.mkdir(parents=True)
+        receipt.write_bytes(b'{}')
+        hop.write_bytes(b'fixture')
+        loader.write_bytes(b'custom loader')
+        (self.sd / '_nds/release-bootstrap.ver').write_text('v2.17.0')
+        package = self.archive('guard.zip', {'apps/first.txt':b'first','BOOT.NDS':b'boot',
+            '_nds/nds-bootstrap-release.nds':b'new loader'})
+        self.run_ps("$zip=" + literal(win(package)) + r"""
+$id=Get-GloamBackendIdentity $root
+if (-not $id.Blocked -or $id.Message -notmatch 'Porchlight') { throw 'Detection failed' }
+try { Install-GloamArchive $root $zip $true $id.Fingerprint; throw 'Expected stop' }
+catch { if ($_.Exception.Message -notmatch 'Porchlight') { throw } }
+Write-Output 'Porchlight protected'
+""")
+        receipt.unlink()
+        self.run_ps("if ((Get-GloamBackendIdentity $root).Blocked) { throw 'One marker is inconclusive' }")
+        hop.unlink()
+        self.run_ps("$zip=" + literal(win(package)) + r"""
+$id=Get-GloamBackendIdentity $root
+if ($id.Message -notmatch 'Different loader') { throw 'Trusted a stale version marker' }
+try { Install-GloamArchive $root $zip $true; throw 'Expected stop' }
+catch { if ($_.Exception.Message -notmatch 'Different loader') { throw } }
+[IO.File]::WriteAllText((Join-Path $root '_nds/nds-bootstrap-release.nds'),'changed')
+try { Install-GloamArchive $root $zip $true $id.Fingerprint; throw 'Expected stop' }
+catch { if ($_.Exception.Message -notmatch 'changed since review') { throw } }
+Write-Output 'Changed binary protected'
+""")
+        self.assertEqual(loader.read_bytes(), b'changed')
+        self.assertFalse((self.sd / 'apps').exists())
+        self.assertFalse((self.sd / 'BOOT.NDS').exists())
+
     def test_runtime_update_replaces_owned_backends_but_preserves_custom_files(self):
         backend = self.sd / '_nds/nds-bootstrap-release.nds'
         backend.parent.mkdir()
@@ -843,7 +879,7 @@ if ($result.Name -ne 'Unknown' -or $result.Identification -notlike 'Filename*') 
         path = self.archive('update.zip', {'BOOT.NDS': b'new frontend',
             '_nds/nds-bootstrap-release.nds': b'new backend',
             '_nds/dsi-frontend/themes/custom/theme.ini': b'packaged defaults'})
-        self.run_ps('Install-GloamArchive $root ' + literal(win(path)) + ' $true')
+        self.run_ps('Install-GloamArchive $root ' + literal(win(path)) + ' $true (Get-GloamBackendIdentity $root).Fingerprint')
         self.assertEqual(backend.read_bytes(), b'new backend')
         self.assertEqual(theme.read_bytes(), b'personal theme')
         self.assertEqual([p.read_bytes() for p in (self.sd / '_nds/dsi-frontend/setup-backups').rglob('nds-bootstrap-release.nds')], [b'old backend'])
@@ -860,7 +896,7 @@ if ($result.Name -ne 'Unknown' -or $result.Identification -notlike 'Filename*') 
         self.run_ps('Install-GloamArchive $root ' + literal(win(archive)))
         self.assertEqual(homebrew.read_bytes(), b'previous homebrew backend')
         self.assertEqual(version.read_bytes(), b'old version')
-        self.run_ps('Install-GloamArchive $root ' + literal(win(archive)) + ' $true')
+        self.run_ps('Install-GloamArchive $root ' + literal(win(archive)) + ' $true (Get-GloamBackendIdentity $root).Fingerprint')
         self.assertEqual(homebrew.read_bytes(), b'updated homebrew backend')
         self.assertEqual(version.read_bytes(), b'new version')
         backups = self.sd / '_nds/dsi-frontend/setup-backups'

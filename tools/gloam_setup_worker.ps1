@@ -30,6 +30,14 @@ try {
             throw 'Installation stopped before writing to the SD card. See the SD format check above.'
         }
     }
+    $bootAction = $job.Action -in @('Install','UpdateRuntime','UpdateFrontend')
+    if ($bootAction) {
+        $approval = ''
+        if ($job.PSObject.Properties['Options'] -and $job.Options -and $job.Options.PSObject.Properties['BackendApproval']) {
+            $approval = [string]$job.Options.BackendApproval
+        }
+        Assert-GloamBootTarget $root $approval
+    }
     $directory = [string]$job.ReleaseDirectory
     if (-not $job.Offline -and $job.Action -in @('Install','UpdateRuntime','UpdateFrontend','InstallBundled','RepairAssets')) {
         $release = Get-GloamRelease (Join-Path ([IO.Path]::GetDirectoryName($Request)) 'lookup')
@@ -130,16 +138,20 @@ try {
         'CopyContent' { Copy-GloamContent $root ([string[]]$job.Sources) $job.ContentFolder }
         'Install' {
             Get-GloamPackage $directory 'licenses.zip' -Offline:$job.Offline | Out-Null
-            Install-GloamArchive $root (Get-GloamPackage $directory 'sd.zip' -Offline:$job.Offline)
+            $package = (Get-GloamPackage $directory 'sd.zip' -Offline:$job.Offline)
+            Install-GloamArchive $root $package $false $approval
             if ($job.IncludeAddons) { Install-GloamArchive $root (Get-GloamPackage $directory 'addons.zip' -Offline:$job.Offline) }
         }
         'UpdateRuntime' {
             Get-GloamPackage $directory 'licenses.zip' -Offline:$job.Offline | Out-Null
-            Install-GloamArchive $root (Get-GloamPackage $directory 'sd.zip' -Offline:$job.Offline) $true
+            $package = (Get-GloamPackage $directory 'sd.zip' -Offline:$job.Offline)
+            Install-GloamArchive $root $package $true $approval
         }
         'UpdateFrontend' {
             Get-GloamPackage $directory 'licenses.zip' -Offline:$job.Offline | Out-Null
-            Write-GloamFile $root 'BOOT.NDS' ([IO.File]::ReadAllBytes((Get-GloamPackage $directory 'BOOT.NDS' -Offline:$job.Offline))) $true | Out-Null
+            $package = (Get-GloamPackage $directory 'BOOT.NDS' -Offline:$job.Offline)
+            Assert-GloamBootTarget $root $approval
+            Write-GloamFile $root 'BOOT.NDS' ([IO.File]::ReadAllBytes($package)) $true | Out-Null
             Write-Host 'Updated BOOT.NDS. Existing assets, settings and saves were kept.'
         }
         'InstallBundled' { Get-GloamPackage $directory 'licenses.zip' -Offline:$job.Offline | Out-Null; Install-GloamArchive $root (Get-GloamPackage $directory 'addons.zip' -Offline:$job.Offline) }

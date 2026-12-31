@@ -161,7 +161,11 @@ function Get-GloamStartupRows([string]$Root) {
 }
 function Get-GloamSetupHealth([string]$Root) {
     $root=Get-GloamRoot $Root
-    $required=[ordered]@{'BOOT.NDS'='Frontend';'_nds/nds-bootstrap-release.nds'='Retail backend';'_nds/nds-bootstrap-hb-release.nds'='Homebrew backend';'_nds/dsi-frontend/loaders/slot1launch.nds'='Slot-1 helper'}
+    $identity = Get-GloamBackendIdentity $root
+    if ($identity.Message) {
+        [pscustomobject]@{Area='Loaders';Item='Shared launch files';Status='Warning';Details=$identity.Message;Action='Review before updating'}
+    }
+    $required=[ordered]@{'BOOT.NDS' ='Frontend';'_nds/nds-bootstrap-release.nds'='Retail backend';'_nds/nds-bootstrap-hb-release.nds'='Homebrew backend';'_nds/dsi-frontend/loaders/slot1launch.nds'='Slot-1 helper'}
     foreach ($relative in $required.Keys) {
         $path=Get-GloamPath $root $relative; $present=[IO.File]::Exists($path) -and ([IO.FileInfo]::new($path)).Length -ge 512
         [pscustomobject]@{Area='Loaders';Item=$required[$relative];Status=$(if ($present) {'Present'} else {'Missing / invalid'});Details=$relative;Action=$(if ($present) {'Presence is not a boot/compatibility check'} else {'Update Gloam + backends'})}
