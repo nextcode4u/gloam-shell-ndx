@@ -165,13 +165,17 @@ function Get-GloamSetupHealth([string]$Root) {
     if ($identity.Message) {
         [pscustomobject]@{Area='Loaders';Item='Shared launch files';Status='Warning';Details=$identity.Message;Action='Review before updating'}
     }
-    $required=[ordered]@{'BOOT.NDS' ='Frontend';'_nds/nds-bootstrap-release.nds'='Retail backend';'_nds/nds-bootstrap-hb-release.nds'='Homebrew backend';'_nds/dsi-frontend/loaders/slot1launch.nds'='Slot-1 helper'}
+    $required=[ordered]@{'BOOT.NDS'='Frontend';'_nds/nds-bootstrap-release.nds'='Retail backend';'_nds/nds-bootstrap-hb-release.nds'='Homebrew backend';'_nds/dsi-frontend/loaders/slot1launch.nds'='Slot-1 helper'}
     foreach ($relative in $required.Keys) {
         $path=Get-GloamPath $root $relative; $present=[IO.File]::Exists($path) -and ([IO.FileInfo]::new($path)).Length -ge 512
+        if ($relative -in $identity.Verified) {
+            [pscustomobject]@{Area='Loaders';Item=$required[$relative];Status='Verified';Details=($relative + ' matches official ' + $identity.Version + ' by SHA-256');Action='Check per-title compatibility separately'}
+            continue
+        }
         [pscustomobject]@{Area='Loaders';Item=$required[$relative];Status=$(if ($present) {'Present'} else {'Missing / invalid'});Details=$relative;Action=$(if ($present) {'Presence is not a boot/compatibility check'} else {'Update Gloam + backends'})}
     }
     $version=Get-GloamPath $root '_nds/release-bootstrap.ver'
-    if ([IO.File]::Exists($version) -and ([IO.FileInfo]::new($version)).Length -le 256) { [pscustomobject]@{Area='Loaders';Item='Backend version file';Status='Observed';Details=([IO.File]::ReadAllText($version).Trim());Action='Version supplied by the installed backend package'} }
+    if ([IO.File]::Exists($version) -and ([IO.FileInfo]::new($version)).Length -le 256) { [pscustomobject]@{Area='Loaders';Item='Backend version file';Status='Observed';Details=([IO.File]::ReadAllText($version).Trim());Action='Version marker only. Check the binary hash results above.'} }
     foreach ($id in @('japanese','extended')) {
         $status='Missing'; $detail='Names using this script may display question marks.'
         try {

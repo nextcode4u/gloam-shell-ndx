@@ -179,6 +179,7 @@ function Get-GloamBackendIdentity([string]$Root) {
         'nds-bootstrap-hb-release.nds'='2fd5c44610092ea7a2da6e90b97f8a8be31632c9edfb729a1c38c6514fb221ca'
     }
     $unknown = @()
+    $verified = @()
     $fingerprint = @("receipt=$receipt","hop=$hop")
     foreach ($name in $known.Keys) {
         $path = Get-GloamPath $root "_nds/$name"
@@ -188,7 +189,7 @@ function Get-GloamBackendIdentity([string]$Root) {
                 throw "Cannot safely inspect _nds/$name. Check the card before updating."
             }
             $hash = Get-GloamHash $path
-            if ($hash -ne $known[$name]) { $unknown += $name }
+            if ($hash -ne $known[$name]) { $unknown += $name } else { $verified += "_nds/$name" }
         }
         $fingerprint += $hash
     }
@@ -198,7 +199,7 @@ function Get-GloamBackendIdentity([string]$Root) {
     } elseif ($unknown.Count) {
         $message = 'Different loader build: ' + ($unknown -join ', ') + '. The version marker alone cannot identify it.'
     }
-    [pscustomobject]@{ Message=$message; Blocked=($receipt -and $hop); Fingerprint=($fingerprint -join '|') }
+    [pscustomobject]@{ Message=$message; Blocked=($receipt -and $hop); Fingerprint=($fingerprint -join '|'); Verified=$verified; Version='v2.17.0' }
 }
 
 function Assert-GloamBootTarget([string]$Root, [string]$Approval = '') {

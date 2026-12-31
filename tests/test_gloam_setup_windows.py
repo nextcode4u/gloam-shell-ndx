@@ -833,6 +833,24 @@ if ($result.Name -ne 'Unknown' -or $result.Identification -notlike 'Filename*') 
         self.assertEqual([p.read_bytes() for p in backups], [b'old boot'])
         self.assertEqual((self.sd / 'roms/SNES/README.txt').read_bytes(), b'Authored notes')
 
+    def test_backend_identity_matches_release_pins(self):
+        package = json.loads((ROOT / 'config/release-dependencies.json').read_text())
+        backend = next(d for d in package['dependencies'] if d['id'] == 'nds-bootstrap')
+        loaders = {f['destination']: f['sha256'] for f in backend['files'] if f['destination'].endswith('.nds')}
+        self.assertEqual(len(loaders), 2)
+        for name in loaders:
+            (self.sd / name).parent.mkdir(exist_ok=True)
+            (self.sd / name).write_bytes(b'fixture')
+        script = '$pins=@{' + ';'.join(literal(Path(name).name) + '=' + literal(digest)
+                                      for name, digest in loaders.items()) + '}'
+        self.run_ps(script + r"""
+function Get-GloamHash($path) { $pins[[IO.Path]::GetFileName($path)] }
+$id = Get-GloamBackendIdentity $root
+if ($id.Message -or $id.Verified.Count -ne 2 -or $id.Version -ne """ + literal(backend['tag']) + r""") { throw 'Release pins differ' }
+$rows = @(Get-GloamSetupHealth $root | Where-Object { $_.Area -eq 'Loaders' -and $_.Status -eq 'Verified' })
+if ($rows.Count -ne 2) { throw 'Missing verification rows' }
+""")
+
     def test_shared_loader_preflight(self):
         receipt = self.sd / '_nds/TWiLightMenu/setup/made.json'
         hop = self.sd / '_nds/nds-bootstrap/home/homehop.bin'
