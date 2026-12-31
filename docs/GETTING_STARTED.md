@@ -150,3 +150,17 @@ the configured player and launch method, or indicate that an app choice is
 needed. Other files and folders show their cached modified date; items without
 a date show favorite status. Folder counts describe the current browser batch, not the unopened
 folder's contents. This view does not recursively scan directories.
+
+### Boot shortcuts
+
+In Advanced settings open **Browsing**. Enable **Boot START** to retry the
+last launch request, or use Left/Right on **Boot L** and **Boot R** to pick a
+favorite file. Pin it first with **SELECT → Add favorite**. Choose **Off**
+to remove the binding. Close Settings to save.
+
+Hold just one assigned button as Gloam starts and release it to continue.
+Normal launch checks and save prompts still apply. The last request may have
+failed or may be an app. Removing a favorite does not redirect its button to
+a different favorite. Hidden files, disabled Home sections, Simple lock and
+SELECT recovery block these shortcuts. Your bootloader may use held buttons
+before Gloam runs. Avoid assigning the same button in both places.

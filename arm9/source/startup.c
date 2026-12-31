@@ -5,6 +5,7 @@
 #include "browser.h"
 #include "diagnostics.h"
 #include "launch.h"
+#include "paths.h"
 #include "picker.h"
 #include "save_slots.h"
 #include <stdio.h>
@@ -30,18 +31,8 @@ void startup_cancel(App *app)
         app->launch_requested = false;
     app->startup_due = false;
 }
-void startup_tick(App *app)
+static void startup_open(App *app, const char *target)
 {
-    if (app->startup_cancelled || !app->startup_countdown)
-        return;
-    if (!app->dsi_mode || !app->storage_ready || app->storage_lost || app->recovery_mode) {
-        startup_cancel(app);
-        return;
-    }
-    if (--app->startup_countdown)
-        return;
-    app->startup_cancelled = true;
-    const char *target = app->dashboard.recent[0].path;
     struct stat status;
     if (!stat(target, &status) && S_ISDIR(status.st_mode))
         return; /* A repaired Recent shortcut can point to a folder. */
@@ -54,4 +45,42 @@ void startup_tick(App *app)
         diagnostics_record_launch(app, LAUNCH_REPORT_REJECTED, app->message);
         app_panel(app, PANEL_MESSAGE);
     }
+}
+
+void startup_tick(App *app)
+{
+    if (app->startup_cancelled || !app->startup_countdown)
+        return;
+    if (!app->dsi_mode || !app->storage_ready || app->storage_lost || app->recovery_mode) {
+        startup_cancel(app);
+        return;
+    }
+    if (--app->startup_countdown)
+        return;
+    app->startup_cancelled = true;
+    startup_open(app, app->dashboard.recent[0].path);
+}
+
+bool startup_shortcut(App *app, BootShortcut button)
+{
+    if (!app->dsi_mode || !app->storage_ready || app->storage_lost || app->recovery_mode ||
+        app->simple_settings_lock || app->panel != PANEL_NONE || app->tab_config_skipped ||
+        app->launch_requested || (unsigned)button > BOOT_RIGHT)
+        return false;
+    const char *target;
+    if (button == BOOT_LAST) {
+        if (!app->boot_recent || !app->dashboard.config.enabled[DASH_RECENT] ||
+            !app->dashboard.recent_count)
+            return false;
+        target = app->dashboard.recent[0].path;
+    } else {
+        target = app->boot_favorite[button - BOOT_LEFT];
+        if (!*target || !app_is_favorite(app, target) || !app->dashboard.config.enabled[DASH_PINS])
+            return false;
+    }
+    if (!path_is_within_root(target, app->root) || browser_shortcut_hidden(app, target, false))
+        return false;
+    startup_cancel(app);
+    startup_open(app, target);
+    return app->launch_requested || app->panel != PANEL_NONE || app->slots || app->picker.open;
 }

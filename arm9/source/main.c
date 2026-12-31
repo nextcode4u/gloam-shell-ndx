@@ -555,6 +555,7 @@ int main(int argc, char **argv)
         }
     }
     scanKeys();
+    unsigned boot_button = keysHeld() & ~KEY_LID;
     BootPresentation boot = {.mainbg = mainbg, .subbg = subbg, .channel = -1};
     app_init_zeroed(&app, root, storage, isDSiMode(), (keysHeld() & KEY_SELECT) != 0,
                     present_splash, &boot);
@@ -582,6 +583,14 @@ int main(int argc, char **argv)
     unsigned last_presented = splash_clock;
     unsigned last_tick = last_presented;
     unsigned menu_button_held = 0;
+    if (boot_button == KEY_START || boot_button == KEY_L || boot_button == KEY_R) {
+        scanKeys();
+        unsigned held = keysHeld() & ~KEY_LID;
+        if (held == boot_button && startup_shortcut(&app, boot_button == KEY_START ? BOOT_LAST
+                                                          : boot_button == KEY_L   ? BOOT_LEFT
+                                                                                   : BOOT_RIGHT))
+            menu_button_held = boot_button;
+    }
     while (1) {
         /* L/R and Y-modified letter jumps use Normal repeat, as do value editors. */
         int speed = navigation_scroll_speed(&app, (keysHeld() & (KEY_L | KEY_R | KEY_Y)) != 0);

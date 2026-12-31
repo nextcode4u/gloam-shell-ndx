@@ -458,6 +458,8 @@ typedef struct {
     bool splash_once, splash_sound, splash_preview_requested;
     char splash_path[PATH_CAP];
     int auto_launch_delay;
+    bool boot_recent;
+    char boot_favorite[2][PATH_CAP];
     unsigned startup_countdown;
     int rail_selected, rail_saved_scroll;
     unsigned tab_text_started_frame;

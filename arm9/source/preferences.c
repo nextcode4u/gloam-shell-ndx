@@ -1,5 +1,6 @@
 /* State serialization is separate from browsing and hardware startup. */
 #include "preferences.h"
+#include "app.h"
 #include "browser.h"
 #include "paths.h"
 #include "splash.h"
@@ -162,6 +163,11 @@ static bool read_state_file(App *app, const char *filename)
         else if (!strncmp(line, "selected_path=", 14) && strlen(line + 14) < PATH_CAP &&
                  path_is_within_root(line + 14, app->root))
             path_copy(app->scan_restore_path, line + 14, sizeof app->scan_restore_path);
+        else if (read_setting_integer(line, "boot_recent=", &value))
+            app->boot_recent = value == 1;
+        else if ((!strncmp(line, "boot_l=", 7) || !strncmp(line, "boot_r=", 7)) &&
+                 strlen(line + 7) < PATH_CAP && path_is_within_root(line + 7, app->root))
+            path_copy(app->boot_favorite[line[5] == 'r'], line + 7, PATH_CAP);
         else if (!strcmp(line, "auto_launch_delay=0"))
             app->auto_launch_delay = 0;
         else if (!strcmp(line, "auto_launch_delay=3"))
@@ -444,6 +450,10 @@ static void write_state(FILE *file, const App *app)
         }
         fprintf(file, "%s_background=%s\n", screen ? "bottom" : "top", reference);
     }
+    fprintf(file, "boot_recent=%d\n", app->boot_recent);
+    for (int i = 0; i < 2; i++)
+        if (*app->boot_favorite[i] && app_is_favorite(app, app->boot_favorite[i]))
+            fprintf(file, "boot_%c=%s\n", i ? 'r' : 'l', app->boot_favorite[i]);
     fprintf(file, "wallpaper_strength=%d\nauto_launch_delay=%d\n", app->wallpaper_strength,
             app->auto_launch_delay);
     fprintf(file, "interface_language=%s\n", app->interface_language);

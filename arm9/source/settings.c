@@ -48,6 +48,9 @@ enum {
     OPT_CHECK_UPDATES,
     OPT_SETTINGS_MODE,
     OPT_AUTO_LAUNCH,
+    OPT_BOOT_RECENT,
+    OPT_BOOT_LEFT,
+    OPT_BOOT_RIGHT,
     OPT_CONFIG_EXPORT,
     OPT_CONFIG_IMPORT,
     OPT_RESET_CONFIGURATION,
@@ -127,6 +130,9 @@ static const char *option_keys[] = {
     [OPT_CHECK_UPDATES] = "check_updates",
     [OPT_SETTINGS_MODE] = "settings_mode",
     [OPT_AUTO_LAUNCH] = "auto_launch",
+    [OPT_BOOT_RECENT] = "boot_recent",
+    [OPT_BOOT_LEFT] = "boot_left",
+    [OPT_BOOT_RIGHT] = "boot_right",
     [OPT_CONFIG_EXPORT] = "config_export",
     [OPT_CONFIG_IMPORT] = "config_import",
     [OPT_RESET_CONFIGURATION] = "reset_configuration",
@@ -353,6 +359,14 @@ static const SettingsOption browser[] = {
      "Off by default. At next normal boot, launch the most recent request after a countdown. Any "
      "input cancels; early SELECT recovery bypasses it. Test the title manually first.",
      true, OPT_AUTO_LAUNCH},
+    {"Boot START",
+     "Hold START alone at boot to reopen the last requested file. SELECT recovery and Simple lock "
+     "take priority.",
+     true, OPT_BOOT_RECENT},
+    {"Boot L", "Choose a favorite file with Left/Right. Hold L alone during startup to open it.",
+     true, OPT_BOOT_LEFT},
+    {"Boot R", "Choose a favorite file with Left/Right. Hold R alone during startup to open it.",
+     true, OPT_BOOT_RIGHT},
 };
 static const SettingsOption audio[] = {
     {"Background music",
@@ -745,6 +759,34 @@ void settings_adjust(App *app, int direction)
         memset(app->settings.page_selection, 0, sizeof app->settings.page_selection);
         memset(app->settings.page_scroll, 0, sizeof app->settings.page_scroll);
         break;
+    case OPT_BOOT_RECENT:
+        app->boot_recent = !app->boot_recent;
+        break;
+    case OPT_BOOT_LEFT:
+    case OPT_BOOT_RIGHT: {
+        char *target = app->boot_favorite[option->id == OPT_BOOT_RIGHT];
+        int at = 0, count = app->favorite_count + 1;
+        for (int i = 1; i < count; i++)
+            if (!strcmp(target, app->favorites[i - 1]))
+                at = i;
+        // Only an explicit adjustment probes a target. Rendering is read-only.
+        for (int i = 0; i < count; i++) {
+            at = (at + (direction < 0 ? count - 1 : 1)) % count;
+            if (!at) {
+                *target = 0;
+                break;
+            }
+            const char *path = app->favorites[at - 1];
+            struct stat info;
+            if (path_is_within_root(path, app->root) &&
+                !browser_shortcut_hidden(app, path, false) && !stat(path, &info) &&
+                S_ISREG(info.st_mode)) {
+                path_copy(target, path, PATH_CAP);
+                break;
+            }
+        }
+        break;
+    }
     case OPT_AUTO_LAUNCH: {
         static const int delays[] = {0, 3, 5, 10};
         int index = 0;
@@ -1245,6 +1287,20 @@ void settings_value(const App *app, const SettingsOption *option, char *out, siz
     case OPT_SETTINGS_MODE:
         value = settings_is_simple(app) ? "Simple" : "Advanced";
         break;
+    case OPT_BOOT_RECENT:
+        value = app->boot_recent ? "On" : "Off";
+        break;
+    case OPT_BOOT_LEFT:
+    case OPT_BOOT_RIGHT: {
+        const char *target = app->boot_favorite[option->id == OPT_BOOT_RIGHT];
+        if (*target && app_is_favorite(app, target)) {
+            const char *base = strrchr(target, '/');
+            path_copy(out, base ? base + 1 : target, capacity);
+            return;
+        }
+        value = "Off";
+        break;
+    }
     case OPT_AUTO_LAUNCH:
         if (app->auto_launch_delay)
             snprintf(out, capacity, "%d %s", app->auto_launch_delay,
