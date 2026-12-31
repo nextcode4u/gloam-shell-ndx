@@ -437,9 +437,12 @@ bool icons_tick(App *app)
     }
     if (++app->icons_idle_frames < UI_ICON_IDLE_FRAMES)
         return false;
-    /* Prioritize the selection, then fill the remaining visible rows. */
-    for (int pass = -1; pass < last - first; pass++) {
-        int index = pass < 0 ? location->selected : first + pass;
+    // Fill outwards from the selection. Multiple resident banner snapshots
+    // can be decoded in the same turn, but only one disk-backed job may run.
+    int center = selection >= first && selection < last ? selection : first;
+    unsigned decoded = 0;
+    for (int pass = 0; pass < 2 * (last - first); pass++) {
+        int index = center + (pass & 1 ? (pass + 1) / 2 : -pass / 2);
         if (index < first || index >= last)
             continue;
         if (app->entry_icons[index] != -1 ||
@@ -447,9 +450,17 @@ bool icons_tick(App *app)
              app->entries[index].kind != ITEM_SYSTEM &&
              app->entries[index].kind != ITEM_INSTALLED_TITLE))
             continue;
+        bool resident = app->banner_snapshots[index].ready &&
+                        (app->entries[index].kind == ITEM_FILE ||
+                         app->entries[index].kind == ITEM_INSTALLED_TITLE);
+        if (decoded && !resident)
+            return true;
         load_entry_icon(app, index);
-        return true;
+        if (!resident || ++decoded >= 4)
+            return true;
     }
+    if (decoded)
+        return true;
     if (!app->reduced_motion) {
         int count = dense ? 0 : last - first;
         for (int pass = -1; pass < count; pass++) {
