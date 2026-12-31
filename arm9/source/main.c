@@ -35,6 +35,7 @@
 #include "storage_state.h"
 #include "system_routes.h"
 #include "tabs.h"
+#include "theme_motion.h"
 #include "themes.h"
 #include "update_transport.h"
 #include <dswifi9.h>
@@ -1116,6 +1117,7 @@ int main(int argc, char **argv)
                                   KEY_R | KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT | KEY_TOUCH;
         if (app.launch_requested && !app_ds_warning_pending(&app) &&
             !(keysHeld() & launch_buttons)) {
+            bool animate = boot_finished && !app.startup_due;
             app.launch_requested = app.startup_due = false;
             browser_scan_cancel(&app);
             installed_catalog_cancel(&app.installed_catalog);
@@ -1132,6 +1134,16 @@ int main(int argc, char **argv)
                     diagnostics_record_launch(&app, LAUNCH_REPORT_PREPARATION_FAILED, app.message);
                 } else {
                     diagnostics_record_launch(&app, LAUNCH_REPORT_HANDOFF_REQUESTED, NULL);
+                }
+                if (prepared && animate) {
+                    for (unsigned frame = 0; theme_launch_frame(&app, top, bottom, frame);
+                         frame++) {
+                        DC_FlushRange(top, sizeof top);
+                        DC_FlushRange(bottom, sizeof bottom);
+                        swiWaitForVBlank();
+                        dmaCopy(top, bgGetGfxPtr(mainbg), sizeof top);
+                        dmaCopy(bottom, bgGetGfxPtr(subbg), sizeof bottom);
+                    }
                 }
                 bool handed_off = prepared && launch_platform(&app.launch, app.message);
                 if (prepared && !handed_off)

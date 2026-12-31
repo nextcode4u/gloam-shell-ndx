@@ -1,6 +1,7 @@
 /* One bounded accent, loaded only after the browser is usable. */
 #include "theme_motion.h"
 #include "paths.h"
+#include "themes.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -78,4 +79,29 @@ const uint16_t *themes_motion_frame(const App *app, const uint8_t **coverage)
     const unsigned char *frame = motion.frames + index * FRAME_BYTES;
     *coverage = frame + 2048;
     return (const uint16_t *)frame;
+}
+
+// Advance the leading edge in the already-rendered buffers. No file reads,
+// extra framebuffers or work during ordinary browsing.
+bool theme_launch_frame(const App *app, uint16_t *top, uint16_t *bottom, unsigned frame)
+{
+    int mode = app->themes.active.launch_motion;
+    if (mode == LAUNCH_STILL || app->recovery_mode || app->reduced_motion || frame >= LAUNCH_FRAMES)
+        return false;
+    ThemePalette palette = themes_palette(app);
+    bool wipe = mode == LAUNCH_WIPE;
+    int span = wipe ? 256 : 128;
+    int start = span * frame / LAUNCH_FRAMES;
+    int end = span * (frame + 1) / LAUNCH_FRAMES;
+    // Erase the previous accent and draw a two-pixel moving rim.
+    for (int y = 0; y < 192; y++) {
+        for (int x = start ? start - 2 : 0; x < end; x++) {
+            uint16_t color = (end < span && x >= end - 2 ? palette.accent : palette.bg) | 0x8000;
+            int i = y * 256 + x, j = y * 256 + 255 - x;
+            top[i] = bottom[j] = color;
+            if (!wipe)
+                top[j] = bottom[i] = color;
+        }
+    }
+    return true;
 }

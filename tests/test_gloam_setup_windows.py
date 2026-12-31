@@ -1636,7 +1636,7 @@ if ((Read-GloamState $root).Values.interface_language -cne 'custom') { throw 'La
         original = ('[theme]\nversion=2\n[layout]\ntop_layout=journal\n'
                     'tabs_position=bottom\ntop_content_opacity=80\nbottom_content_opacity=100\n'
                     '[fonts]\nui=builtin\nheading=builtin\n[components]\nalpha=coverage\ncontrols=on\n'
-                    '[motion]\nfocus=pulse\nambient_ticks=12\n'
+                    '[motion]\nlaunch=curtain\nfocus=pulse\nambient_ticks=12\n'
                     '[backgrounds]\ntop_surface=paper.png\n')
         manifest.write_text(original)
         command = '$r=Test-GloamTheme ' + literal(win(source))
@@ -1650,7 +1650,7 @@ if ((Read-GloamState $root).Values.interface_language -cne 'custom') { throw 'La
         for old, new in [('version=2', 'version=1'), ('alpha=coverage', 'alpha=unknown'),
                          ('top_layout=journal', 'top_layout=sidebar'),
                          ('top_content_opacity=80', 'top_content_opacity=101'),
-                         ('ambient_ticks=12', 'ambient_ticks=1'), ('focus=pulse','focus=unknown'),
+                         ('ambient_ticks=12', 'ambient_ticks=1'), ('focus=pulse','focus=unknown'), ('launch=curtain','launch=unknown'),
                          ('controls=on', 'controls=unknown'),
                          ('paper.png', '../outside.png')]:
             manifest.write_text(original.replace(old, new))

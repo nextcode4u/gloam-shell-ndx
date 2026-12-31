@@ -777,6 +777,13 @@ picker, theme preview or directory scan. A failed load is not retried every fram
 Animation pauses during those activities; Reduced motion shows its first frame.
 The active accent is freed when replacing the theme. Recovery bypasses it.
 
+Development builds also accept `launch=wipe` or `launch=curtain` in
+`[motion]`. Wipe moves across the two screens in opposite directions.
+Curtain closes from both sides. Each uses the theme background and accent
+for eight frames after file launch preparation. Recovery, Reduced motion and
+direct startup launches skip the effect. Omit the key for older Gloam
+releases, including v1.7.0. The default is off.
+
 `ambient_ticks` is 5–120 frames per accent frame, default 12 (5 fps at 60 Hz).
 The `GLMFX001` format has a 16-byte header: eight magic bytes, one frame-count
 byte (1–8), width and height bytes (both 32), then five zero bytes. Each frame

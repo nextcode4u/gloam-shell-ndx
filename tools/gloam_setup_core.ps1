@@ -617,7 +617,7 @@ function Test-GloamTheme([string]$Source) {
                  'tab_style','tab_highlight','tab_gap','tab_visible')
         icons=@('directory')
         components=@('directory','border','alpha','controls','fill','material','focus_material')
-        motion=@('ambient','ambient_ticks','focus')
+        motion=@('ambient','ambient_ticks','focus','launch')
         assets=@('prepared')
     }
     foreach ($section in $data.Keys) {
@@ -654,7 +654,7 @@ function Test-GloamTheme([string]$Source) {
         } else { $warnings.Add("Requires Gloam $minimum or newer. Check the version installed on the SD card.") }
     }
     $needsV2=$false
-    foreach ($pair in @(@('fonts','heading'),@('components','alpha'),@('components','controls'),@('components','fill'),@('components','material'),@('components','focus_material'),@('layout','top_content_opacity'),@('layout','bottom_content_opacity'),@('layout','tabs_position'),@('backgrounds','top_surface'),@('backgrounds','bottom_surface'),@('assets','prepared'),@('motion','ambient'),@('motion','ambient_ticks'),@('motion','focus'))) {
+    foreach ($pair in @(@('fonts','heading'),@('components','alpha'),@('components','controls'),@('components','fill'),@('components','material'),@('components','focus_material'),@('layout','top_content_opacity'),@('layout','bottom_content_opacity'),@('layout','tabs_position'),@('backgrounds','top_surface'),@('backgrounds','bottom_surface'),@('assets','prepared'),@('motion','ambient'),@('motion','ambient_ticks'),@('motion','focus'),@('motion','launch'))) {
         if ($data.Contains($pair[0]) -and $data[$pair[0]].Contains($pair[1])) { $needsV2=$true }
     }
     if ($data.Contains('layout')) {
@@ -669,6 +669,9 @@ function Test-GloamTheme([string]$Source) {
     foreach ($section in @('fonts','audio','backgrounds','assets','motion')) { if ($data.Contains($section)) {
         foreach ($key in $data[$section].Keys) {
             $value=$data[$section][$key]
+            if ($section -eq 'motion' -and $key -eq 'launch') {
+                if ($value -cnotin @('off','wipe','curtain')) { $errors.Add('Launch transition must be off, wipe or curtain.') }; continue
+            }
             if ($section -eq 'motion' -and $key -eq 'focus') {
                 if ($value -notin @('off','pulse')) { $errors.Add('Focus feedback must be off or pulse.') }; continue
             }

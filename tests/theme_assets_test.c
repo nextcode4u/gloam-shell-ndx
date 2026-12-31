@@ -18,6 +18,34 @@ int main(int argc, char **argv)
 {
     assert(argc == 2);
     ThemePackage *theme = &app.themes.active;
+    static uint16_t lower[256 * 192];
+    assert(!theme_launch_frame(&app, screen.pixels, lower, 0));
+    screen.before = screen.after = 0xc0ffee;
+    for (int mode = LAUNCH_WIPE; mode <= LAUNCH_CURTAIN; mode++) {
+        theme->launch_motion = mode;
+        app.reduced_motion = true;
+        assert(!theme_launch_frame(&app, screen.pixels, lower, 0));
+        app.reduced_motion = false;
+        app.recovery_mode = true;
+        assert(!theme_launch_frame(&app, screen.pixels, lower, 0));
+        app.recovery_mode = false;
+        memset(screen.pixels, 0, sizeof screen.pixels);
+        memset(lower, 0, sizeof lower);
+        for (unsigned frame = 0; frame < LAUNCH_FRAMES; frame++) {
+            assert(theme_launch_frame(&app, screen.pixels, lower, frame));
+            unsigned changed = 0;
+            for (unsigned i = 0; i < 256 * 192; i++) {
+                assert(screen.pixels[i] == lower[i ^ 255u]);
+                changed += screen.pixels[i] != 0;
+            }
+            assert(changed == (frame + 1) * 256 * 192 / LAUNCH_FRAMES);
+        }
+        assert(!theme_launch_frame(&app, screen.pixels, lower, LAUNCH_FRAMES));
+        for (unsigned i = 0; i < 256 * 192; i++)
+            assert(screen.pixels[i] == (themes_palette(&app).bg | 0x8000));
+        assert(screen.before == 0xc0ffee && screen.after == 0xc0ffee);
+    }
+    theme->launch_motion = LAUNCH_STILL;
     assert(path_join(theme->prepared_assets, argv[1], "good.gfx"));
     strcpy(theme->component_directory, argv[1]);
     theme->component_coverage = true;

@@ -363,6 +363,15 @@ static bool load(App *app, const char *id, ThemePackage *package)
                     package->focus_feedback = false;
                 else
                     valid = false;
+            } else if (!strcmp(key, "launch")) {
+                if (!strcmp(value, "off"))
+                    package->launch_motion = LAUNCH_STILL;
+                else if (!strcmp(value, "wipe"))
+                    package->launch_motion = LAUNCH_WIPE;
+                else if (!strcmp(value, "curtain"))
+                    package->launch_motion = LAUNCH_CURTAIN;
+                else
+                    valid = false;
             } else if (!strcmp(key, "ambient_ticks")) {
                 char *end;
                 unsigned long ticks = strtoul(value, &end, 10);
