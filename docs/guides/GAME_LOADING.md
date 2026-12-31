@@ -56,7 +56,14 @@ selecting an explicit option replaces that key on launch. Keep INI deliberately
 retains the last written value rather than resetting the backend. Global options
 and per-title inheritance use the same rules. Native homebrew launches are unchanged.
 
-**Game manual** offers **Sidecar .txt**, **Off** and **Keep INI**. Sidecar uses
+To read a manual before launching, open **SELECT → Launch options → Launch
+settings** and press **Y** or tap **Y: manual**. For `/roms/nds/Title.nds`,
+Gloam checks `/roms/nds/manuals/Title.epub`, then PDF and TXT, then the same
+names beside the ROM. Install a compatible reader through Add-ons. Layout and
+illustration support depend on the reader. The bundled PDF handler reads text.
+Reading a manual launches the reader and leaves the ROM's save slot alone.
+
+For reading text in nds-bootstrap’s in-game menu, **Game manual** offers **Sidecar .txt**, **Off** and **Keep INI**. Sidecar uses
 `Game.txt` beside `Game.nds` (also `.dsi`/`.srl`) and passes its SD path through
 `MANUAL_PATH` to the backend's manual viewer. A missing, empty or non-file sidecar
 clears the previous manual instead of showing another title's document. Off also

@@ -837,7 +837,12 @@ int main(int argc, char **argv)
                 app_panel_adjust(&app, -1);
             if (repeat & KEY_RIGHT)
                 app_panel_adjust(&app, 1);
-            if ((down & KEY_X) && app.panel == PANEL_ACTIONS) {
+            if ((down & KEY_Y) && app.panel == PANEL_LAUNCH_SUMMARY) {
+                inspection_open_manual(&app);
+                menu_button_held = KEY_Y;
+                details_pending = false;
+                down = 0;
+            } else if ((down & KEY_X) && app.panel == PANEL_ACTIONS) {
                 app_search_open(&app);
                 down = 0;
             } else if (app.panel == PANEL_ACTIONS && (down & (KEY_L | KEY_R))) {
@@ -902,6 +907,8 @@ int main(int argc, char **argv)
                 association_editor_touch(&app, t.px, t.py);
             else if (app.settings.open)
                 settings_touch(&app, t.px, t.py);
+            else if (app.panel == PANEL_LAUNCH_SUMMARY && t.py >= 172 && t.px < 132)
+                inspection_open_manual(&app);
             else if (app.panel == PANEL_QUICK || app.panel == PANEL_ACTIONS) {
                 int index = app_panel_touch_index(&app, t.px, t.py);
                 if (index >= 0) {

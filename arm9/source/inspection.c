@@ -1,5 +1,6 @@
 /* Read-only resolver/preflight; never commits a launch or creates saves. */
 #include "inspection.h"
+#include "app.h"
 #include "associations.h"
 #include "browser.h"
 #include "cheats.h"
@@ -9,10 +10,12 @@
 #include "launch.h"
 #include "paths.h"
 #include "script_fonts.h"
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <sys/stat.h>
 
 void inspection_close(App *app)
 {
@@ -213,4 +216,57 @@ bool inspection_launch_summary(App *app, const char *path)
     inspection_close(app);
     app->inspection = details;
     return true;
+}
+
+// Probe only on an explicit manual request. No file access from drawing or browsing.
+bool inspection_find_manual(const App *app, const char *title, char out[PATH_CAP])
+{
+    static const char *const extensions[] = {".epub", ".pdf", ".txt"};
+    out[0] = 0;
+    if (!app->storage_ready || app->storage_lost || !title ||
+        !path_is_within_root(title, app->root) || !icon_is_ds_title(title))
+        return false;
+    const char *dot = strrchr(title, '.');
+    const char *slash = strrchr(title, '/');
+    if (!dot || !slash || dot <= slash + 1)
+        return false;
+    for (int group = 0; group < 2; group++) {
+        for (unsigned i = 0; i < sizeof extensions / sizeof *extensions; i++) {
+            char candidate[PATH_CAP];
+            int n = snprintf(candidate, sizeof candidate, "%.*s%s%.*s%s", (int)(slash - title + 1),
+                             title, group ? "" : "manuals/", (int)(dot - slash - 1), slash + 1,
+                             extensions[i]);
+            if (n < 0 || n >= PATH_CAP)
+                continue;
+            struct stat st;
+            if (stat(candidate, &st)) {
+                if (errno != ENOENT && errno != ENOTDIR)
+                    return false;
+                continue;
+            }
+            if (!S_ISREG(st.st_mode) || st.st_size <= 0 ||
+                browser_shortcut_hidden(app, candidate, false))
+                continue;
+            path_copy(out, candidate, PATH_CAP);
+            return true;
+        }
+    }
+    return false;
+}
+
+void inspection_open_manual(App *app)
+{
+    if (app->panel != PANEL_LAUNCH_SUMMARY || !app->inspection || app->launch_requested)
+        return;
+    const Entry *entry = app_selected(app);
+    char path[PATH_CAP];
+    if (!entry || !inspection_find_manual(app, entry->path, path)) {
+        snprintf(app->message, sizeof app->message,
+                 "No readable manual. Put a matching .epub, .pdf or .txt beside the "
+                 "ROM or in its manuals folder.");
+        app_panel(app, PANEL_MESSAGE);
+        return;
+    }
+    app_panel(app, PANEL_NONE);
+    app_launch_file(app, path);
 }

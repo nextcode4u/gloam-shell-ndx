@@ -956,6 +956,17 @@ int main(int argc, char **argv)
     read_text(ini, text);
     assert(strstr(text, "MANUAL_PATH=\n") && !strstr(text, "sd:/custom.txt"));
     write_file(manual, "A title manual\n", 15);
+    char book[PATH_CAP], resolved[PATH_CAP];
+    assert(inspection_find_manual(&app, game, resolved) && !strcmp(manual, resolved));
+    assert(path_join(book, root, "roms/manuals") && !mkdir(book, 0777));
+    assert(path_join(book, root, "roms/manuals/Game with spaces.epub"));
+    write_file(book, "test", 4);
+    assert(inspection_find_manual(&app, game, resolved) && !strcmp(book, resolved));
+    app.storage_lost = true;
+    assert(!inspection_find_manual(&app, game, resolved) && !*resolved);
+    app.storage_lost = false;
+    assert(!remove(book));
+    assert(inspection_find_manual(&app, game, resolved) && !strcmp(manual, resolved));
     assert(bootstrap_commit(root, &plan, error));
     read_text(ini, text);
     assert(strstr(text, "MANUAL_PATH=sd:/roms/Game with spaces.txt\n"));

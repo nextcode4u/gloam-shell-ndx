@@ -109,5 +109,5 @@ void inspection_summary_render(const App *app, uint16_t *top, uint16_t *bottom)
                  details->logging == BOOTSTRAP_LOG_ON    ? "On"
                  : details->logging == BOOTSTRAP_LOG_OFF ? "Off"
                                                          : "Keep INI");
-    draw_text(bottom, 10, 179, "B: back", themes_footer_color(theme, p.muted), 33);
+    draw_text(bottom, 10, 179, "Y: manual       B: back", themes_footer_color(theme, p.muted), 33);
 }
