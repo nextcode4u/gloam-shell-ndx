@@ -1,7 +1,10 @@
 # Bounded folder browsing
 
-The native browser enumerates at most 16 directory records per frame, counting
-hidden and unsupported entries too. Until a batch is complete, the bottom
+The foreground browser starts with 16 directory records or roughly 3 ms per
+step. On DSi, four reads within 24 scanlines allow up to 128 records or
+roughly 9 ms. A slow read ends the extended step. Held navigation, recovery
+mode and active update checks keep the smaller budget. Hidden and unsupported
+records count too. A single blocking read can exceed either budget. Until a batch is complete, the bottom
 screen says Reading folder and does not publish a partially sorted list. Input,
 tab changes and Back remain available between steps. Changing folders/tabs
 closes the previous enumeration; SD loss cancels it. Icon, title and artwork

@@ -98,19 +98,37 @@ static FolderSnapshot *reserve(App *app, const Location *loc)
     return s;
 }
 
+// RAM only. A zero size or timestamp takes no payload. Preserve signed
+// host times and larger timestamps without taxing ordinary FAT entries.
+enum { FOLDER = 1, HAS_SIZE = 2, HAS_TIME = 4, LONG_TIME = 8 };
+
+static unsigned metadata_bytes(uint32_t size, int64_t modified)
+{
+    return 1 + (size ? 4 : 0) + (!modified ? 0 : (uint64_t)modified > UINT32_MAX ? 8 : 4);
+}
+
 static bool append(FolderSnapshot *s, const char *name, bool folder, uint32_t size,
                    int64_t modified)
 {
     size_t n = strlen(name) + 1;
-    if (s->count >= ENTRY_CAP ||
-        n + 1 + sizeof(size) + sizeof(modified) > sizeof(s->data) - s->used)
+    if (s->count >= ENTRY_CAP || n + metadata_bytes(size, modified) > sizeof(s->data) - s->used)
         return false;
     unsigned char *ptr = s->data + s->used;
-    *ptr++ = folder;
-    memcpy(ptr, &size, sizeof size);
-    ptr += sizeof size;
-    memcpy(ptr, &modified, sizeof modified);
-    ptr += sizeof modified;
+    bool wide = (uint64_t)modified > UINT32_MAX;
+    *ptr++ = (folder ? FOLDER : 0) | (size ? HAS_SIZE : 0) | (modified ? HAS_TIME : 0) |
+             (wide ? LONG_TIME : 0);
+    if (size) {
+        memcpy(ptr, &size, sizeof size);
+        ptr += sizeof size;
+    }
+    if (wide) {
+        memcpy(ptr, &modified, sizeof modified);
+        ptr += sizeof modified;
+    } else if (modified) {
+        uint32_t t = (uint32_t)modified;
+        memcpy(ptr, &t, sizeof t);
+        ptr += sizeof t;
+    }
     memcpy(ptr, name, n);
     s->used = (unsigned)(ptr - s->data + n);
     s->count++;
@@ -124,7 +142,8 @@ void folder_cache_store(App *app)
     const Location *loc = &app->locations[app->category];
     size_t bytes = 0;
     for (int i = 0; i < app->scan_count; i++)
-        bytes += 14 + strlen(app->entries[i].name);
+        bytes += metadata_bytes(app->entries[i].size, app->entries[i].modified) + 1 +
+                 strlen(app->entries[i].name);
     if (bytes > sizeof(app->folders->slots[0].data)) {
         app->folders->oversized++;
         return;
@@ -161,11 +180,21 @@ bool folder_cache_restore(App *app)
     for (unsigned i = 0; i < s->count; i++) {
         Entry *e = &app->entries[i];
         memset(e, 0, sizeof *e);
-        e->kind = *ptr++ ? ITEM_DIRECTORY : ITEM_FILE;
-        memcpy(&e->size, ptr, sizeof e->size);
-        ptr += sizeof e->size;
-        memcpy(&e->modified, ptr, sizeof e->modified);
-        ptr += sizeof e->modified;
+        unsigned flags = *ptr++;
+        e->kind = flags & FOLDER ? ITEM_DIRECTORY : ITEM_FILE;
+        if (flags & HAS_SIZE) {
+            memcpy(&e->size, ptr, sizeof e->size);
+            ptr += sizeof e->size;
+        }
+        if (flags & LONG_TIME) {
+            memcpy(&e->modified, ptr, sizeof e->modified);
+            ptr += sizeof e->modified;
+        } else if (flags & HAS_TIME) {
+            uint32_t t;
+            memcpy(&t, ptr, sizeof t);
+            e->modified = t;
+            ptr += sizeof t;
+        }
         path_copy(e->name, (const char *)ptr, sizeof e->name);
         ptr += strlen(e->name) + 1;
         if (!path_join(e->path, s->path, e->name))

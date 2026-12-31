@@ -242,7 +242,22 @@ void browser_scan_step(App *app)
     /* Count every directory record, including hidden/unsupported entries.
      * A folder full of rejected records must also yield to input each frame. */
     unsigned started = app_storage_now(app);
-    for (int work = 0; work < 16 && (!work || !app_storage_budget_used(app, started)); work++) {
+    // Probe four actual reads before borrowing more of an otherwise quiet
+    // frame. Keep the old limit without a clock, during input or on slow SD.
+    unsigned previous = started, limit = 16, budget = 48;
+    for (unsigned work = 0; work < limit; work++) {
+        if (work && app->storage_clock) {
+            unsigned now = app_storage_now(app);
+            unsigned elapsed = now - started;
+            if (work == 4 && elapsed <= 24 && !app->navigation_held && !app->updates.busy &&
+                app->dsi_mode && !app->recovery_mode) {
+                limit = 128;
+                budget = 144;
+            }
+            if (elapsed >= budget || (budget > 48 && now - previous >= 12))
+                break;
+            previous = now;
+        }
         DirectoryRecord record;
         errno = 0;
         if (!directory_scan_read(app->scan_directory, &record)) {

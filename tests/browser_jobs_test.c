@@ -261,6 +261,30 @@ int main(int argc, char **argv)
     app_category(&app, CATEGORY_GAMES);
     assert(app.entry_count == 512 && app.truncated);
     static FolderCache cache;
+    // This 512-row list overflowed a 32 KiB snapshot with fixed-width metadata.
+    static App compact;
+    compact.storage_ready = compact.dsi_mode = true;
+    compact.scan_count = ENTRY_CAP;
+    folder_cache_attach(&compact, &cache);
+    strcpy(compact.locations[0].path, "sd:/roms");
+    const int64_t dates[] = {0, 1234567890, UINT32_MAX, -1, INT64_MAX};
+    for (int i = 0; i < ENTRY_CAP; i++) {
+        Entry *e = &compact.entries[i];
+        snprintf(e->name, sizeof e->name, "%048d.nds", i);
+        e->kind = i % 2 ? ITEM_DIRECTORY : ITEM_FILE;
+        e->size = i % 2 ? 0 : UINT32_MAX;
+        e->modified = dates[i % 5];
+    }
+    folder_cache_store(&compact);
+    memset(compact.entries, 0, sizeof compact.entries);
+    assert(folder_cache_restore(&compact) && compact.scan_count == ENTRY_CAP);
+    for (int i = 0; i < ENTRY_CAP; i++) {
+        const Entry *e = &compact.entries[i];
+        assert(e->modified == dates[i % 5] && e->size == (i % 2 ? 0 : UINT32_MAX));
+        assert(e->kind == (i % 2 ? ITEM_DIRECTORY : ITEM_FILE));
+    }
+    folder_cache_clear(&compact);
+    memset(&cache, 0, sizeof cache);
     folder_cache_attach(&app, &cache);
     // A third tab should displace the least recently visited listing.
     assert(path_join(path, argv[1], "apps") && !mkdir(path, 0777));
@@ -414,7 +438,23 @@ int main(int argc, char **argv)
     simulated_read_cost = 0;
     reads_before_slice = total_reads;
     browser_scan_step(&app);
+    assert(total_reads == reads_before_slice + 128 && app.scan_directory);
+    app.navigation_held = true;
+    reads_before_slice = total_reads;
+    browser_scan_step(&app);
     assert(total_reads == reads_before_slice + 16 && app.scan_directory);
+    app.navigation_held = false;
+    app.updates.busy = true;
+    reads_before_slice = total_reads;
+    browser_scan_step(&app);
+    assert(total_reads == reads_before_slice + 16 && app.scan_directory);
+    app.updates.busy = false;
+    simulated_read_cost = 6;
+    simulated_clock = (unsigned)-30;
+    reads_before_slice = total_reads;
+    browser_scan_step(&app);
+    assert(total_reads == reads_before_slice + 24 && app.scan_directory);
+    simulated_read_cost = 0;
     app.storage_clock = NULL;
     browser_scan_cancel(&app);
     read_failures();
